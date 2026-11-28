@@ -1,34 +1,51 @@
-// Modo caneta: com a caneta (S Pen, Apple Pencil, caneta do Windows) passar sobre o texto vira grifo.
+// Modo caneta: com a caneta (S Pen, Apple Pencil, caneta do Windows) passar sobre o texto vira grifo
+// ou, na ferramenta Escrever, tinta à mão por cima do texto e nas margens (tinta-bloco.js).
 // O dedo continua rolando a página e o mouse continua selecionando como antes. O grifo é a mesma marca
 // do TipTap da bolha de seleção, então salva junto com o texto e aparece em qualquer aparelho.
 import { CORES } from './extensoes.js';
 import { el, guardar, ler } from './util.js';
 import { segurarCaneta } from '../segurar.js';
+import { TINTAS } from '../tinta.js';
+import { montarCamadaTinta } from './tinta-bloco.js';
 
 export { segurarCaneta };
 
 const NOMES = { amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul', rosa: 'Rosa' };
+const TINTAS_ESCREVER = ['preto', 'azul', 'vermelho', 'verde'];
 const LETRA = /[\p{L}\p{N}]/u;
 const MOVIMENTO_MINIMO = 6; // px: menos que isso é toque (abre link, citação etc.)
 
 export function montarCaneta(editor, alvo, botao) {
     let ligado = ler('livro-caneta') === '1';
     let cor = CORES.includes(ler('livro-caneta-cor')) ? ler('livro-caneta-cor') : 'amarelo';
+    let ferramenta = ler('livro-caneta-ferramenta') === 'escrever' ? 'escrever' : 'grifo';
+    let tinta = TINTAS_ESCREVER.includes(ler('livro-caneta-tinta')) ? ler('livro-caneta-tinta') : 'preto';
     let borracha = false;
     let traco = null; // { inicio, fim, x0, y0, moveu, apagar, id }
+    const camada = montarCamadaTinta(editor, alvo);
+    const zona = alvo.closest('.pagina') ?? alvo; // a tinta pode ir para as margens da página
 
     // ---- paleta flutuante ---------------------------------------------------------------------
     const paleta = el('div', { class: 'caneta-paleta', role: 'toolbar', 'aria-label': 'Caneta', hidden: true });
     const botoesCor = CORES.map(c => {
         const b = el('button', { type: 'button', title: `Caneta ${NOMES[c].toLowerCase()}`, 'aria-label': `Caneta ${NOMES[c].toLowerCase()}` }, el('span', { class: `cor ${c}` }));
-        b.addEventListener('click', () => { cor = c; borracha = false; guardar('livro-caneta-cor', c); pintar(); });
+        b.addEventListener('click', () => { cor = c; borracha = false; usar('grifo'); guardar('livro-caneta-cor', c); pintar(); });
         return [c, b];
     });
-    const bBorracha = el('button', { type: 'button', title: 'Borracha: passe a caneta sobre um grifo para tirar (o botão lateral da caneta também apaga)', 'aria-label': 'Borracha' }, '⌫');
+    const botoesTinta = TINTAS_ESCREVER.map(t => {
+        const b = el('button', { type: 'button', title: `Escrever com a caneta (${TINTAS[t].nome.toLowerCase()}) por cima do texto`, 'aria-label': `Escrever ${TINTAS[t].nome.toLowerCase()}` }, el('span', { class: `tinta ${t}` }, '✎'));
+        b.addEventListener('click', () => { tinta = t; borracha = false; usar('escrever'); guardar('livro-caneta-tinta', t); pintar(); });
+        return [t, b];
+    });
+    function usar(f) { ferramenta = f; guardar('livro-caneta-ferramenta', f); }
+    const bBorracha = el('button', { type: 'button', title: 'Borracha: tira o grifo ou a escrita, conforme a ferramenta escolhida (o botão lateral da caneta também apaga)', 'aria-label': 'Borracha' }, '⌫');
     bBorracha.addEventListener('click', () => { borracha = !borracha; pintar(); });
+    const bDesfazer = el('button', { type: 'button', title: 'Desfazer o último grifo ou traço', 'aria-label': 'Desfazer' }, '↶');
+    bDesfazer.addEventListener('click', () => editor.commands.undo());
     const bSair = el('button', { type: 'button', title: 'Desligar a caneta', 'aria-label': 'Desligar a caneta' }, '✕');
     bSair.addEventListener('click', () => alternar(false));
-    paleta.append(...botoesCor.map(([, b]) => b), bBorracha, bSair);
+    paleta.append(...botoesCor.map(([, b]) => b), el('span', { class: 'sep', 'aria-hidden': 'true' }), ...botoesTinta.map(([, b]) => b),
+        el('span', { class: 'sep', 'aria-hidden': 'true' }), bBorracha, bDesfazer, bSair);
     document.body.append(paleta);
 
     const previa = el('div', { class: 'caneta-previa', 'aria-hidden': 'true' });
@@ -37,8 +54,10 @@ export function montarCaneta(editor, alvo, botao) {
     function pintar() {
         paleta.hidden = !ligado;
         document.body.classList.toggle('caneta-ligada', ligado);
+        document.body.classList.toggle('caneta-escrevendo', ligado && ferramenta === 'escrever');
         botao?.setAttribute('aria-pressed', String(ligado));
-        botoesCor.forEach(([c, b]) => b.setAttribute('aria-pressed', String(!borracha && c === cor)));
+        botoesCor.forEach(([c, b]) => b.setAttribute('aria-pressed', String(!borracha && ferramenta === 'grifo' && c === cor)));
+        botoesTinta.forEach(([t, b]) => b.setAttribute('aria-pressed', String(!borracha && ferramenta === 'escrever' && t === tinta)));
         bBorracha.setAttribute('aria-pressed', String(borracha));
     }
 
@@ -54,11 +73,38 @@ export function montarCaneta(editor, alvo, botao) {
     const ehCaneta = e => e.pointerType === 'pen';
     const foraDoTexto = alvoEv => alvoEv.closest?.('.rascunho, .questao-livro button, .caixa-rotulo, .ponto-erro header');
 
-    // Enquanto a caneta encosta no texto, a página não rola (o dedo continua rolando).
-    segurarCaneta(e => ligado && alvo.contains(e.target) && !foraDoTexto(e.target));
+    const escrevendo = () => ligado && ferramenta === 'escrever';
+    const naZona = t => zona.contains(t) && !foraDoTexto(t) && !t.closest?.('a[href], button, input, textarea, select');
 
+    // Enquanto a caneta encosta no texto, a página não rola (o dedo continua rolando).
+    segurarCaneta(e => escrevendo() ? naZona(e.target) : ligado && alvo.contains(e.target) && !foraDoTexto(e.target));
+
+    // ---- escrever: tinta por cima do texto e nas margens ----------------------------------------
+    zona.addEventListener('pointerdown', e => {
+        if (!escrevendo() || !ehCaneta(e) || !naZona(e.target)) return;
+        const apagar = borracha || !!(e.buttons & 34);
+        if (apagar) camada.comecarApagar(e);
+        else if (!camada.comecar(e, tinta)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        try { zona.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já solto */ }
+    }, true);
+    zona.addEventListener('pointermove', e => {
+        if (!camada.ocupado(e.pointerId)) return;
+        camada.mover(e);
+        camada.apagarEm(e);
+    });
+    const soltarTinta = e => {
+        if (!camada.ocupado(e.pointerId)) return;
+        camada.terminar(e);
+        camada.terminarApagar(e);
+    };
+    zona.addEventListener('pointerup', soltarTinta);
+    zona.addEventListener('pointercancel', soltarTinta);
+
+    // ---- grifo --------------------------------------------------------------------------------
     alvo.addEventListener('pointerdown', e => {
-        if (!ligado || !ehCaneta(e) || foraDoTexto(e.target)) return;
+        if (!ligado || escrevendo() || !ehCaneta(e) || foraDoTexto(e.target)) return;
         const pos = posicao(e);
         if (pos == null) return;
         e.preventDefault();

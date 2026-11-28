@@ -2,6 +2,13 @@
 
 ## Antes do agente (sem IA, sem tokens)
 
+**Jeito simples:** dê dois cliques em **TEC - cadernos novos** na área de trabalho (é o
+`scripts/concursos/tec-cadernos-novos.bat`) ou use o botão **Buscar cadernos novos do TEC** na aba Revisões do app.
+Os dois ligam o receptor, se ele ainda não estiver ligado, e abrem o TEC no Chrome. A extensão roda o vigia sozinha.
+Uma vez só: em `chrome://extensions`, ligue o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e
+escolha a pasta `scripts/concursos/extensao-tec`. O Chrome precisa estar logado no TEC.
+
+Jeito manual (sem a extensão):
 1. Deixe o receptor aberto, numa janela de terminal na pasta do projeto:
    ```
    python -I scripts/concursos/receptor_tec.py --raiz storage/concursos/tec --importar

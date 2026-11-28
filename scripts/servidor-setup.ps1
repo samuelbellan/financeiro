@@ -1,4 +1,4 @@
-﻿# Deixa o sistema acessível de fora com endereço FIXO (Tailscale Funnel) e subindo sozinho com o Windows.
+﻿# Deixa o sistema acessível de fora com endereço FIXO (Tailscale Funnel) e subindo sozinho no login do Windows.
 # Rodar UMA vez, em um PowerShell ABERTO COMO ADMINISTRADOR, na pasta do projeto:
 #   powershell -ExecutionPolicy Bypass -File scripts\servidor-setup.ps1
 #
@@ -7,8 +7,8 @@
 #   2. Entrar na conta:       tailscale up   (abre o navegador para login)
 #
 # O que este script faz:
-#   - Cria a tarefa "Financeiro - Servidor", que sobe o php artisan serve na inicialização do Windows
-#     (mesmo sem ninguém fazer login) e o reinicia se cair.
+#   - Cria a tarefa "Financeiro - Servidor", que sobe o servidor (scripts\servidor.bat) no login do usuário
+#     (precisa da sessão do usuário: o G: do Google Drive só existe nela) e o reinicia se cair.
 #   - Liga o Funnel apontando para o servidor e grava o endereço público em APP_PUBLIC_URL no .env.
 
 param([int]$Porta = 0)
@@ -41,23 +41,34 @@ $dns = (($estado | ConvertFrom-Json).Self.DNSName).TrimEnd('.')
 if (-not $dns) { throw "Não consegui descobrir o nome deste PC no Tailscale (MagicDNS desligado?)." }
 $UrlPublica = "https://$dns"
 
-# --- 1. Servidor PHP como tarefa de inicialização ----------------------------------
-$php = (Get-Command php -ErrorAction Stop).Source
+# --- 1. Servidor PHP como tarefa de login ------------------------------------------
+# Roda como o usuário (não SYSTEM): os arquivos ficam no G: do Google Drive (DADOS_DIR),
+# que só existe na sessão do usuário. Como SYSTEM, todo upload dava "Unable to create a directory".
+$usuario = "$env:USERDOMAIN\$env:USERNAME"
 $log = Join-Path $Projeto "storage\logs\servidor.log"
-$argumentos = "/c cd /d `"$Projeto`" && `"$php`" -d upload_max_filesize=128M -d post_max_size=128M -d memory_limit=512M -d max_execution_time=0 artisan serve --host=0.0.0.0 --port=$Porta >> `"$log`" 2>&1"
-$acao = New-ScheduledTaskAction -Execute "cmd.exe" -Argument $argumentos -WorkingDirectory $Projeto
-$gatilho = New-ScheduledTaskTrigger -AtStartup
-$conta = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+$argumentos = "/c `"`"$Projeto\scripts\servidor.bat`" >> `"$log`" 2>&1`""
+# conhost --headless: sem janela. Rodando como o usuário a janela aparecia e, se fechada, derrubava o servidor
+$acao = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless cmd.exe $argumentos" -WorkingDirectory $Projeto
+$gatilho = New-ScheduledTaskTrigger -AtLogOn -User $usuario
+$conta = New-ScheduledTaskPrincipal -UserId $usuario -LogonType Interactive -RunLevel Limited
 $config = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
-Register-ScheduledTask -TaskName "Financeiro - Servidor" -Action $acao -Trigger $gatilho -Principal $conta -Settings $config -Force | Out-Null
 
-$ocupada = Get-NetTCPConnection -LocalPort $Porta -State Listen -ErrorAction SilentlyContinue
-if (-not $ocupada) {
-    Start-ScheduledTask -TaskName "Financeiro - Servidor"
-    Start-Sleep -Seconds 3
-}
-Write-Host "Servidor agendado na inicialização do Windows (porta $Porta)." -ForegroundColor Green
+# Derruba o servidor antigo (a tarefa velha rodava como SYSTEM e segura a porta)
+Stop-ScheduledTask -TaskName "Financeiro - Servidor" -ErrorAction SilentlyContinue
+Get-NetTCPConnection -LocalPort $Porta -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "name='php.exe'" |
+    Where-Object { $_.CommandLine -match "artisan serve|resources[\\/]server\.php" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Sleep -Seconds 1
+
+# Apaga e recria: com -Force a tarefa herdava as permissões da antiga (SYSTEM) e o usuário nem a enxergava
+Unregister-ScheduledTask -TaskName "Financeiro - Servidor" -Confirm:$false -ErrorAction SilentlyContinue
+Register-ScheduledTask -TaskName "Financeiro - Servidor" -Action $acao -Trigger $gatilho -Principal $conta -Settings $config -Force | Out-Null
+Start-ScheduledTask -TaskName "Financeiro - Servidor"
+Start-Sleep -Seconds 4
+Write-Host "Servidor agendado no login de $usuario (porta $Porta)." -ForegroundColor Green
 
 # --- 2. Funnel ------------------------------------------------------------------
 # --bg: a configuração fica salva no serviço do Tailscale e volta sozinha após reiniciar.

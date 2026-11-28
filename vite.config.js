@@ -13,6 +13,7 @@ export default defineConfig({
                 'resources/js/estudos/main.js',
                 'resources/js/concursos/livro.js',
                 'resources/js/concursos/lei-notas.js',
+                'resources/js/concursos/flashcards.js',
             ],
             refresh: true,
         }),

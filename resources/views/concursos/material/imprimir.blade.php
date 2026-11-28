@@ -9,6 +9,8 @@
         * { box-sizing: border-box; }
         body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.6 Georgia, 'Times New Roman', serif; }
         .folha { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
+        [data-tinta] { position: relative; }
+        [data-tinta] > svg.tinta-bloco { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; pointer-events: none; }
         .acoes { font: 14px system-ui, sans-serif; display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; }
         .acoes button, .acoes a { font: inherit; padding: 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
         .capa { text-align: center; padding: 18vh 0 12vh; page-break-after: always; }
@@ -40,6 +42,15 @@
         .caixa-rotulo { font: 700 11px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
         .caixa.pegadinha { border-color: var(--no); } .caixa.pegadinha .caixa-rotulo { color: var(--no); }
         .caixa.regra { border-color: var(--ok); } .caixa.regra .caixa-rotulo { color: var(--ok); }
+        .caixa.dica { border-color: #10b981; } .caixa.importante { border-color: #ef4444; } .caixa.resumo { border-color: #6366f1; }
+        .caixa.memorize { border-color: #ec4899; } .caixa.formula { border-color: #0891b2; } .caixa.comparativo { border-color: #d97706; } .caixa.observacao { border-color: #64748b; }
+        .cor-texto.vermelho { color: #dc2626; } .cor-texto.laranja { color: #ea580c; } .cor-texto.verde { color: #16a34a; }
+        .cor-texto.azul { color: #2563eb; } .cor-texto.roxo { color: #7c3aed; } .cor-texto.cinza { color: #6b7280; }
+        .tam-pequeno { font-size: .85em; } .tam-grande { font-size: 1.25em; } .tam-enorme { font-size: 1.6em; }
+        .al-centro { text-align: center; } .al-direita { text-align: right; } .al-justificar { text-align: justify; }
+        .colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; break-inside: avoid; }
+        figure.img-esquerda { float: left; max-width: 50%; margin: 4px 14px 6px 0; } figure.img-direita { float: right; max-width: 50%; margin: 4px 0 6px 14px; }
+        h2, h3, h4, hr, .colunas { clear: both; }
         .caixa.atencao { border-color: var(--warn); } .caixa.exemplo { border-color: var(--accent); } .caixa.macete { border-color: #8a5cf6; }
         .ponto-erro { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 1em 0; break-inside: avoid-page; }
         .ponto-erro header { font-size: 16px; }

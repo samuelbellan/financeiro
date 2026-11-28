@@ -69,6 +69,12 @@ class TecNovosCommand extends Command
             }
         }
 
+        // Data em que cada questão foi resolvida no TEC (lista que o vigia manda antes de baixar).
+        $datas = app(\App\Services\Concursos\TecDatas::class)->atualizar($user->id);
+        if ($datas['lista']) {
+            $this->line('Datas do TEC: ' . array_sum(array_column($datas['materiais'], 'atualizadas')) . ' questões atualizadas.');
+        }
+
         $pend = $tec->pendencias($user->id);
         $arquivo = $tec->escreverPendencias($pend);
         $semPonto = array_sum(array_map(fn ($p) => count($p['sem_ponto']), $pend));

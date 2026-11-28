@@ -455,8 +455,8 @@
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1795548878.4878466,
-    "ast_hash": "32215ccf74bef23420d2feb6499292a9",
+    "mtime": 1795778590.1857827,
+    "ast_hash": "50695caead0fb0d4aa50ddf6105727a6",
     "semantic_hash": ""
   },
   "resources/views/salary/index.blade.php": {
@@ -475,8 +475,8 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1795766014.2881336,
-    "ast_hash": "087ff32db9258612559eb3b69383828f",
+    "mtime": 1795862072.0025487,
+    "ast_hash": "6e50bbe62eb458e449b9e9ef0c4e7f13",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -500,8 +500,8 @@
     "semantic_hash": ""
   },
   "vite.config.js": {
-    "mtime": 1795542931.2187917,
-    "ast_hash": "5e73f2042237cc2b671772e5057f78dc",
+    "mtime": 1795862074.8568423,
+    "ast_hash": "a8500d75b86a0ea2160f0082b70039a4",
     "semantic_hash": ""
   },
   ".agents/rules/graphify.md": {
@@ -1065,7 +1065,7 @@
     "semantic_hash": ""
   },
   "resources/js/estudos/main.js": {
-    "mtime": 1795542931.221791,
+    "mtime": 1795861986.2230606,
     "ast_hash": "42224cb422009c76e473f16c3c564764",
     "semantic_hash": ""
   },
@@ -1080,7 +1080,7 @@
     "semantic_hash": ""
   },
   "resources/views/estudos/app.blade.php": {
-    "mtime": 1795080718.8217666,
+    "mtime": 1795861979.9499748,
     "ast_hash": "240ce747e9a50c9ec2e3073968b6504b",
     "semantic_hash": ""
   },
@@ -1950,8 +1950,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/BackupConcursosCommand.php": {
-    "mtime": 1795542992.971878,
-    "ast_hash": "2724d4c8596cdfe4583b8c826478f072",
+    "mtime": 1795778590.1494188,
+    "ast_hash": "6977ecf770bc56bb00691daf22a7b762",
     "semantic_hash": ""
   },
   "app/Console/Commands/BaixarLeisCommand.php": {
@@ -2030,8 +2030,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/LeisController.php": {
-    "mtime": 1795767103.2845857,
-    "ast_hash": "5e7c245453b59be5b0c7cb7bcd318fe2",
+    "mtime": 1795778590.1524265,
+    "ast_hash": "7cfb389bb278bded0ec0204a3ed014c0",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/LivroController.php": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/MaterialController.php": {
-    "mtime": 1795766014.2774339,
-    "ast_hash": "34d5bc34be6538027dafad0f690fdfe1",
+    "mtime": 1795791923.9944866,
+    "ast_hash": "a46c1cf398a14cf9ec93bd58f8efa1ed",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/MetaController.php": {
@@ -2060,8 +2060,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/RefazerController.php": {
-    "mtime": 1795766014.2789998,
-    "ast_hash": "c0849546a19bb405f471497b1b1a3556",
+    "mtime": 1795860846.2000914,
+    "ast_hash": "ce39628b0988af6799166965330416b3",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/SimuladosController.php": {
@@ -2175,8 +2175,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialQuestao.php": {
-    "mtime": 1795683141.8369474,
-    "ast_hash": "121831ddf871245898b0e26ce23da157",
+    "mtime": 1795807133.744676,
+    "ast_hash": "4cfafdd511c7dd78b174b65627f20023",
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialSecao.php": {
@@ -2310,8 +2310,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Documento.php": {
-    "mtime": 1795776227.1233797,
-    "ast_hash": "fe95b874153967c34d5117c0ecc43748",
+    "mtime": 1795860591.6071491,
+    "ast_hash": "4e7381f87354dd23badd8d0eacf165b1",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Grifador.php": {
@@ -2325,12 +2325,12 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/MaterialImportador.php": {
-    "mtime": 1795776260.0326653,
+    "mtime": 1795776481.7230012,
     "ast_hash": "7c51f518cb603d02ff847f4151d82526",
     "semantic_hash": ""
   },
   "app/Services/Concursos/MaterialQuestoesImportador.php": {
-    "mtime": 1795776236.4974782,
+    "mtime": 1795776481.7250075,
     "ast_hash": "4709b5ff682d15c75b9611180e5b7ae0",
     "semantic_hash": ""
   },
@@ -2390,8 +2390,8 @@
     "semantic_hash": ""
   },
   "config/concursos.php": {
-    "mtime": 1795776213.0357332,
-    "ast_hash": "2304a4f6934cb19ff68a403544af01aa",
+    "mtime": 1795778796.5827508,
+    "ast_hash": "2a97d0695816135cd98e3adec3cd5c5f",
     "semantic_hash": ""
   },
   "config/modulos.php": {
@@ -2485,18 +2485,18 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro.js": {
-    "mtime": 1795725715.471499,
-    "ast_hash": "fbba964a0b3aa7eafb1d789d884262d9",
+    "mtime": 1795857567.7636395,
+    "ast_hash": "6c6df99d851a67f173ade45720653246",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/editor.js": {
-    "mtime": 1795705425.429945,
-    "ast_hash": "730e0560b5e7965f5d90413c59a783f2",
+    "mtime": 1795860640.7586668,
+    "ast_hash": "c31351eda4b27c83790792694fa2701d",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/extensoes.js": {
-    "mtime": 1795459195.2061074,
-    "ast_hash": "473c8930eae63ed9465362d071f44e1e",
+    "mtime": 1795778590.173133,
+    "ast_hash": "2aa4a5092b6e08737c80eba8b4235dbd",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/util.js": {
@@ -2555,8 +2555,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/layout.blade.php": {
-    "mtime": 1795766014.282619,
-    "ast_hash": "209dd6a8ec2104f8bc0608124b97c98b",
+    "mtime": 1795862073.4435716,
+    "ast_hash": "a2597fd1df1d6da7c6dfb1f35ec499dd",
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/acervo.blade.php": {
@@ -2580,8 +2580,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/show.blade.php": {
-    "mtime": 1795725715.4765046,
-    "ast_hash": "7c96501368ddc10081725728cd3282ec",
+    "mtime": 1795778590.1785853,
+    "ast_hash": "8b31ce2930219600d18f6d657ec7136f",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/_sumario.blade.php": {
@@ -2590,8 +2590,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/imprimir.blade.php": {
-    "mtime": 1795459195.208781,
-    "ast_hash": "876d81f5cf185425eff2070f7de37508",
+    "mtime": 1795860773.5442643,
+    "ast_hash": "822d3cf56ea02f757a0ca8217d8600d9",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/index.blade.php": {
@@ -2600,13 +2600,13 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/livro.blade.php": {
-    "mtime": 1795776255.763201,
-    "ast_hash": "72fe05f7d3ec4e13a2f851fc0bfd5b86",
+    "mtime": 1795860773.5432656,
+    "ast_hash": "ed4f8df36bf4e1fe2ae608b2f891ff9f",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/refazer.blade.php": {
-    "mtime": 1795766014.2861347,
-    "ast_hash": "765e47540c5725443385d412d841f7d6",
+    "mtime": 1795860896.2561915,
+    "ast_hash": "f824754d4f13a9aa9aa46831dfb0785a",
     "semantic_hash": ""
   },
   "resources/views/concursos/meta/index.blade.php": {
@@ -2660,8 +2660,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos-setup.ps1": {
-    "mtime": 1795271339.3060553,
-    "ast_hash": "72fda8054967bf2060b7efcc22d05d95",
+    "mtime": 1795778958.896979,
+    "ast_hash": "62cd69eadb1b8070092ea146e6a763fe",
     "semantic_hash": ""
   },
   "scripts/concursos/converter_tec.py": {
@@ -2700,8 +2700,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/BackupConcursosCommandTest.php": {
-    "mtime": 1795268168.1645396,
-    "ast_hash": "dd087aa57610a4c5af0c424dd2f1901d",
+    "mtime": 1795778590.189784,
+    "ast_hash": "1fd0d16393e520551393bd5656007f96",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosBaseTeoricaTest.php": {
@@ -2710,13 +2710,13 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosLivroTest.php": {
-    "mtime": 1795776256.922064,
-    "ast_hash": "5e2c740810b335b5566807ad2ee394da",
+    "mtime": 1795860801.3238068,
+    "ast_hash": "4e81f43652569ca64ef666f79f4703e2",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosMaterialTest.php": {
-    "mtime": 1795683141.8534713,
-    "ast_hash": "de2a83c06a559ea8252ea9ee40b9ae4f",
+    "mtime": 1795860905.8453653,
+    "ast_hash": "24dc201db26ff23f345b8092770ae957",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosQuestoesTest.php": {
@@ -2825,8 +2825,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/BackupDriveCommand.php": {
-    "mtime": 1795542992.9728777,
-    "ast_hash": "6b3d0570c9f2cb4c3f8ba599a1ee3638",
+    "mtime": 1795778732.7785873,
+    "ast_hash": "798a51da2c6ca8df3019352d3dddd03f",
     "semantic_hash": ""
   },
   "app/Console/Commands/ImportarGrifosCommand.php": {
@@ -2845,8 +2845,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/VadeMecumController.php": {
-    "mtime": 1795683141.8349476,
-    "ast_hash": "bcb3c150c400b12ed22e9bf8455aeddb",
+    "mtime": 1795778590.1554248,
+    "ast_hash": "3c52531af00dec79acd226162d0e0b2a",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ContaController.php": {
@@ -2880,8 +2880,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Leis/Reancorador.php": {
-    "mtime": 1795683141.838456,
-    "ast_hash": "7f11ee1c2c1bbe6441c15424237588ef",
+    "mtime": 1795778590.1564262,
+    "ast_hash": "aa2eb24c7d7bd37d0e6fdadcd03e5a24",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/GrifosQuestoes.php": {
@@ -2900,8 +2900,8 @@
     "semantic_hash": ""
   },
   "config/backup.php": {
-    "mtime": 1795542992.977899,
-    "ast_hash": "a53b6ebee586e47a199685f15df05c59",
+    "mtime": 1795778590.159426,
+    "ast_hash": "e69c21cf4d870c15e146834a7bd5ab5b",
     "semantic_hash": ""
   },
   "config/dados.php": {
@@ -2945,8 +2945,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/caneta.js": {
-    "mtime": 1795705425.4289463,
-    "ast_hash": "5fdf26184035c99d614195bcd6d28095",
+    "mtime": 1795776896.4382892,
+    "ast_hash": "537ce1a38f64e6973038c34456673704",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/leitura.js": {
@@ -2965,8 +2965,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/rascunho.js": {
-    "mtime": 1795705425.4329455,
-    "ast_hash": "60ac7ae4147a58409795fe07e5733e8d",
+    "mtime": 1795776896.4402885,
+    "ast_hash": "ea4d693836461ac0c4a79cf797d870ac",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/_estilo.blade.php": {
@@ -2975,8 +2975,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/revisoes.blade.php": {
-    "mtime": 1795766014.287133,
-    "ast_hash": "3e7ed73d522f0c34dab7298c33bfacf9",
+    "mtime": 1795792024.7471104,
+    "ast_hash": "ff1864c85bee2e9e4ff84728c8ac50e5",
     "semantic_hash": ""
   },
   "resources/views/conta/senha.blade.php": {
@@ -2985,8 +2985,8 @@
     "semantic_hash": ""
   },
   "scripts/backup-drive-setup.ps1": {
-    "mtime": 1795542992.981522,
-    "ast_hash": "2d6cf0fd005d15c976ff4dac052b9b51",
+    "mtime": 1795778959.204294,
+    "ast_hash": "9a4a9b82ec1710a277fb56ff1e7a232f",
     "semantic_hash": ""
   },
   "scripts/concursos/extrair_tec.js": {
@@ -2995,8 +2995,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/receptor_tec.py": {
-    "mtime": 1795725715.4819088,
-    "ast_hash": "848d7192593e8cf8397e27515b24c398",
+    "mtime": 1795792518.6035438,
+    "ast_hash": "2465d0648da53cd2a2e79654e90a27b4",
     "semantic_hash": ""
   },
   "scripts/concursos/validar_grifos.py": {
@@ -3005,8 +3005,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/BackupDriveCommandTest.php": {
-    "mtime": 1795542992.9825277,
-    "ast_hash": "55793f9d1079d7352daaed379d4c32a4",
+    "mtime": 1795778590.1912935,
+    "ast_hash": "64f447f48b6965986077c3888bd97498",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosGrifosQuestoesTest.php": {
@@ -3015,8 +3015,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosVadeMecumTest.php": {
-    "mtime": 1795767130.1512775,
-    "ast_hash": "d9d2eabd83c820e2bf5ad19c932a617d",
+    "mtime": 1795778590.1942992,
+    "ast_hash": "622e41c1ed0d1aca1e036f427b406892",
     "semantic_hash": ""
   },
   "tests/Feature/SemNuvemTest.php": {
@@ -3052,6 +3052,1726 @@
   "app/Services/Concursos/TecCadernosNovos.php": {
     "mtime": 1795776305.0930612,
     "ast_hash": "1f0bcb4914b1a8162e9509a3377c16d6",
+    "semantic_hash": ""
+  },
+  ".agents/scratch/gen.py": {
+    "mtime": 1795777499.9726162,
+    "ast_hash": "3912201874488ee1b1a0df9a00302258",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/BackupConferirCommand.php": {
+    "mtime": 1795778342.080882,
+    "ast_hash": "51d3b0531d45583fe49cc62ee4c0cb10",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/BackupRestaurarCommand.php": {
+    "mtime": 1795778763.3341765,
+    "ast_hash": "5c44f4aeba0d3861e5df5cf78d69683c",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/BackupTestarCommand.php": {
+    "mtime": 1795778792.3474455,
+    "ast_hash": "bbfac58af452a19131f75bb28f2e2116",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/ImportarPontosCommand.php": {
+    "mtime": 1795776327.8744423,
+    "ast_hash": "0e0abf5c2dd1006d7b0da58e1bf26495",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/TecDatasCommand.php": {
+    "mtime": 1795792555.8774588,
+    "ast_hash": "d760ebbe15d63e1ecce08762b790159a",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/TecNovosCommand.php": {
+    "mtime": 1795792560.0318775,
+    "ast_hash": "b047aa3bc414d73c3f655c8e7b7c4895",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/TrechosImportarCommand.php": {
+    "mtime": 1795777008.1800165,
+    "ast_hash": "2bd4feab96441e95d1169e5594cab617",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/TrechosPacotesCommand.php": {
+    "mtime": 1795776998.1779191,
+    "ast_hash": "0e7c5c7f741887d78bc0bed74d34a385",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/LeiNota.php": {
+    "mtime": 1795777043.4171574,
+    "ast_hash": "a0d9e1115354e59d8427750021a70725",
+    "semantic_hash": ""
+  },
+  "app/Services/AvisoBackup.php": {
+    "mtime": 1795778289.3511004,
+    "ast_hash": "1d91d122a0771208a37adbd19fed50cd",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/ComentarioGemini.php": {
+    "mtime": 1795778194.0742235,
+    "ast_hash": "62f863ecc43da2383ef3012d4c945367",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/DesempenhoQuestoes.php": {
+    "mtime": 1795791777.3731673,
+    "ast_hash": "8ea1fe04f686a393caab0084691f267a",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/HtmlComentario.php": {
+    "mtime": 1795859585.9661396,
+    "ast_hash": "c8c74cee97d494595b2d0a70e00db64e",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/TecDatas.php": {
+    "mtime": 1795792594.676776,
+    "ast_hash": "36b2380b510bc9555f9f3769b36a6201",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/TrechosErrados.php": {
+    "mtime": 1795776962.3381941,
+    "ast_hash": "4d008686e38fb6f93a67c3f5f8f01add",
+    "semantic_hash": ""
+  },
+  "app/Services/FlashcardSrsService.php": {
+    "mtime": 1795861212.2979639,
+    "ast_hash": "fc1d0ecea503d8ae18d055bd723dd6d8",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_28_063000_create_study_flashcards_tables.php": {
+    "mtime": 1795861211.3111713,
+    "ast_hash": "452a63dd294dbddd49da3ad7336d1013",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_27_000001_add_trechos_errados_to_material_questoes.php": {
+    "mtime": 1795776618.4135745,
+    "ast_hash": "645d29341b36f59a219b8809360ba739",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_27_000002_create_concursos_lei_notas.php": {
+    "mtime": 1795777043.3889754,
+    "ast_hash": "cc2be93926b6e7395c456efbe89b1983",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_27_000003_add_comentario_html_to_material_questoes.php": {
+    "mtime": 1795777942.1814337,
+    "ast_hash": "5ded4b23745b6a80cf39267f005bf90a",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_27_000004_add_data_tec_to_material_questoes.php": {
+    "mtime": 1795792534.3093867,
+    "ast_hash": "34cdab58a1326c743e7670f87f2704da",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_27_000005_add_enunciado_html_to_material_questoes.php": {
+    "mtime": 1795807133.715398,
+    "ast_hash": "4102d7cb10a021a6c716188ae03ef5d6",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_28_000001_add_meu_comentario_to_material_questoes.php": {
+    "mtime": 1795860846.011608,
+    "ast_hash": "e86a66d782120e23c64a05526769b2a0",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/lei-notas.js": {
+    "mtime": 1795777110.0373158,
+    "ast_hash": "f3ef8fde9ed323738cfee6c871e754a2",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/formatacao.js": {
+    "mtime": 1795860732.961896,
+    "ast_hash": "d8982f821d7b234f67f9b4dbbaa10c8a",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/nota-ponto-no.js": {
+    "mtime": 1795778590.1741774,
+    "ast_hash": "67f81e0f536f9bc0ff27f132ab69f0f3",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/nota-ponto.js": {
+    "mtime": 1795776953.6786623,
+    "ast_hash": "e6b7079fc8be77cbc01cc6ae68b250dc",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/segurar.js": {
+    "mtime": 1795776896.4392886,
+    "ast_hash": "eed57947fc0cf37097bd8ab6075a8fc0",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/tinta.js": {
+    "mtime": 1795776903.8774161,
+    "ast_hash": "7d090e04c997a80e79a161ebb66f118d",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/_questoes_painel.blade.php": {
+    "mtime": 1795792588.896327,
+    "ast_hash": "17dd4af56026a1e298665fe5a8257e5e",
+    "semantic_hash": ""
+  },
+  "scratch/gerar_respostas.py": {
+    "mtime": 1795777685.6048837,
+    "ast_hash": "7ecb9fcb24c37461d6e26c3b000fe5a0",
+    "semantic_hash": ""
+  },
+  "scratch/pacote_72.py": {
+    "mtime": 1795777673.3935716,
+    "ast_hash": "b805300c471479b12c65485aeda85225",
+    "semantic_hash": ""
+  },
+  "scratch_pacote.py": {
+    "mtime": 1795777696.2532728,
+    "ast_hash": "a93aa748a3fcc4e2c6106a41fae0a5d4",
+    "semantic_hash": ""
+  },
+  "scripts/backup-teste-setup.ps1": {
+    "mtime": 1795778959.2444415,
+    "ast_hash": "aca8ebace8c68776fc6a4792dcaaab6c",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/vigiar_tec.js": {
+    "mtime": 1795792522.2446103,
+    "ast_hash": "f215572794c5ae2d85a00544959a4365",
+    "semantic_hash": ""
+  },
+  "scripts/import_flashcards_apkg.py": {
+    "mtime": 1795861359.0827024,
+    "ast_hash": "b2b6b90e89cd28a1a484d9370458b27f",
+    "semantic_hash": ""
+  },
+  "tests/Feature/BackupRestaurarCommandTest.php": {
+    "mtime": 1795778845.903203,
+    "ast_hash": "1ef81ca9a991fcf0e023e61f5b0e522d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosTecNovosTest.php": {
+    "mtime": 1795776532.0315695,
+    "ast_hash": "e10e7e80564d1351f4fc52c02f4ad3f6",
+    "semantic_hash": ""
+  },
+  "tests/Feature/EstudosFlashcardsTest.php": {
+    "mtime": 1795862202.5182486,
+    "ast_hash": "41365d9b509f2e28a7b4dbec014f1f57",
+    "semantic_hash": ""
+  },
+  "docs/plano-backup-recuperacao.md": {
+    "mtime": 1795778959.0213544,
+    "ast_hash": "3cc5a37d50913cb7c15c47f8eabfaa8e",
+    "semantic_hash": ""
+  },
+  "docs/recuperacao.md": {
+    "mtime": 1795778959.1492202,
+    "ast_hash": "dad104be20f357213ebf9d953ae56bd8",
+    "semantic_hash": ""
+  },
+  "resources/schemas/concursos/prompts/gemini-trechos-errados.md": {
+    "mtime": 1795776980.3837745,
+    "ast_hash": "72ad9148b2eb5e7149e946e4d17ed535",
+    "semantic_hash": ""
+  },
+  "scratch/dump_final.txt": {
+    "mtime": 1795777808.992757,
+    "ast_hash": "f2228172c3747c5a4f41bb01b123aa10",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/PROMPT-antigravity-cadernos-novos.md": {
+    "mtime": 1795776562.8878915,
+    "ast_hash": "4405e1124cbbc47f87f93ee737467dda",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/00012f45b4043b2a.jpg": {
+    "mtime": 1795861367.178337,
+    "ast_hash": "e473b72e006c8224049ef82e99bf13d2",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/002155b8ab8bdb41.png": {
+    "mtime": 1795861371.3177013,
+    "ast_hash": "2187bd9bf40b8d0512600c9fba4b6a33",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/003a2fe4db43402c.jpg": {
+    "mtime": 1795861367.13793,
+    "ast_hash": "031340aba8b9fb5b6f444b65c525d04c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/00472433657eb18c.jpg": {
+    "mtime": 1795861367.13993,
+    "ast_hash": "54315e85d6930f73e78ce4100794e26f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/007bbf63f5da1a59.jpg": {
+    "mtime": 1795861367.1803465,
+    "ast_hash": "4248f2ff04f5cdd46684cff866efde23",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/03785832c101b629.png": {
+    "mtime": 1795861371.319706,
+    "ast_hash": "c58f5e8197f59e124fdc5873fb35672c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/03aeb00612142165.png": {
+    "mtime": 1795861370.2727695,
+    "ast_hash": "c875da02d05bb5bcc9bbc7a01294c605",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0429996cd0c02984.jpg": {
+    "mtime": 1795861369.907019,
+    "ast_hash": "104c2474cd7190c4c3bbcde209eb8d17",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/060f47bfc5db59ed.jpg": {
+    "mtime": 1795861370.0609136,
+    "ast_hash": "0440de160c3bd2f34a9d3acc31a86346",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0670e2fa1c1feee0.jpg": {
+    "mtime": 1795861369.8509555,
+    "ast_hash": "035c2996aea12efcc8da724ce51c9af4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/067c0062860ee902.jpg": {
+    "mtime": 1795861369.9080143,
+    "ast_hash": "3c5c2af2832dda46a89104ab83095779",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/069716fe4fe7c6c4.jpg": {
+    "mtime": 1795861367.5327554,
+    "ast_hash": "d940da4e251a8a8f65a6f5c6543b480d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0718f2f5a1502039.png": {
+    "mtime": 1795861370.2499692,
+    "ast_hash": "48ba08648caf0bae4b3410afa763e49e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/073f6a56469e436c.png": {
+    "mtime": 1795861370.351802,
+    "ast_hash": "dfbf83d31ff756f605c3e4f26af925f8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/08035599ffb08cac.png": {
+    "mtime": 1795861370.290157,
+    "ast_hash": "9baa978d30f2e76590f071e57daff052",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/08172436f4c84c53.png": {
+    "mtime": 1795861371.3187048,
+    "ast_hash": "904a09c4ed5e3c7c182f9950aa9aa399",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/089fc6dedcb4ca47.jpg": {
+    "mtime": 1795861371.428799,
+    "ast_hash": "1696e663e663ac3c4b4122454d6e5254",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/098fcdcc33f4cab2.png": {
+    "mtime": 1795861370.2968175,
+    "ast_hash": "85ef7274fbb5079bde02e62e1e91e944",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/09aa5e6007c3b295.jpg": {
+    "mtime": 1795861367.1272504,
+    "ast_hash": "3514002ae78548c87d9bd0484c791ecb",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0b3cb9fe6498b8de.png": {
+    "mtime": 1795861371.3207085,
+    "ast_hash": "4f179b0e39384e6d48903800ba0d2eba",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0b93554c642a1488.png": {
+    "mtime": 1795861370.2519705,
+    "ast_hash": "ac0685b88c7856ef1bba8e6b9897ebbc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/0d3299f010bc2805.png": {
+    "mtime": 1795861367.122857,
+    "ast_hash": "78a4a09b7fb9012d85b52ce2d0237a6a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/112a810410e0dda9.png": {
+    "mtime": 1795861371.3237033,
+    "ast_hash": "41c17d741f677824cc9ec3775bf7b787",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/11a9ee4904333a01.png": {
+    "mtime": 1795861370.263123,
+    "ast_hash": "6aa213467999fbbca196837827045e6c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/13858f79a9bdaf3a.jpg": {
+    "mtime": 1795861371.3258305,
+    "ast_hash": "8a20c99c21fb5dbe2ab1dd69bbac08cf",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/13b914561be91859.png": {
+    "mtime": 1795861370.3563247,
+    "ast_hash": "e843472f9121b65333335e5da1585131",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/13f5f4a812fd27bd.png": {
+    "mtime": 1795861370.267769,
+    "ast_hash": "af1e5f32949d832e0ff66548ef5976d2",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1407c37cb8d35c64.jpg": {
+    "mtime": 1795861367.5347538,
+    "ast_hash": "543267e6454085e88eaed9b4c0391152",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1482d40b1537c8bc.png": {
+    "mtime": 1795861370.2554862,
+    "ast_hash": "6410545e8c9d885d11ae27dba5ff81e4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/15723d3b523c8cef.png": {
+    "mtime": 1795861366.619914,
+    "ast_hash": "bfeb4c5166138614ab917a16854669b3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1813871e091380c6.jpg": {
+    "mtime": 1795861367.1563146,
+    "ast_hash": "12e7e9e28599b647edb1b40d0f3f2a77",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/182ffa61038b3f08.jpg": {
+    "mtime": 1795861370.5720046,
+    "ast_hash": "40cb72abdb3d6d5e4d454a7b9910653a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/190e2c51ca8fbe04.jpg": {
+    "mtime": 1795861370.247968,
+    "ast_hash": "7a2e9483803c2a10ef0e0e72540394da",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1930175486c5605a.png": {
+    "mtime": 1795861370.2931528,
+    "ast_hash": "1ec1506702d9517a557ac2ec741325a0",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1a233f3c4beb4a1a.jpg": {
+    "mtime": 1795861369.9028754,
+    "ast_hash": "5b0c9aa1533bc306d24ea5e7a75ddbe4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1ac5eb5e4537eeaa.png": {
+    "mtime": 1795861370.2747688,
+    "ast_hash": "a0f47f713efe844deea3613ee87e38b1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1b5675d9283f2584.png": {
+    "mtime": 1795861370.2717698,
+    "ast_hash": "91dfed721460a52897b8c0b13779384e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1b702bf97dbe07cc.jpg": {
+    "mtime": 1795861371.4307978,
+    "ast_hash": "34a58ce5ebcc7fdc2bb96c221baf95d5",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1b8d39cd75261afe.png": {
+    "mtime": 1795861370.2611241,
+    "ast_hash": "be652f5df53fdff25f13cb8a8bc1513b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1d7b85f47ff247fa.jpg": {
+    "mtime": 1795861367.197777,
+    "ast_hash": "2da5781cf3be69d464443e00a2af7df3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1d7df06d79ca056d.png": {
+    "mtime": 1795861370.3694167,
+    "ast_hash": "cc928b6cff3859db13a5e6b71e22d745",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1ea851265f166261.jpg": {
+    "mtime": 1795861367.1910417,
+    "ast_hash": "d75014e515d1a1645908a85f38af2d2c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/1fda18953b9bf72d.png": {
+    "mtime": 1795861370.3724115,
+    "ast_hash": "279e83b541120cce5846cbace4729c9c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2054b4f9c4d6376b.jpg": {
+    "mtime": 1795861369.8477385,
+    "ast_hash": "f607a33a81d663910b10358ff3886a5d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2151bd79cab52ff2.jpg": {
+    "mtime": 1795861371.4318032,
+    "ast_hash": "ecbb32804c6beda78d2033845a8e2c76",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/234ab1660b1e45cd.jpg": {
+    "mtime": 1795861371.4347982,
+    "ast_hash": "6282308b282a1889c2e871c232d1ebf1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/23a712de395a506e.png": {
+    "mtime": 1795861370.623077,
+    "ast_hash": "7d4cc37144612fbaea41324aa2c239e5",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/25c04fa72a6d96c0.jpg": {
+    "mtime": 1795861367.5327554,
+    "ast_hash": "5702a6161c225af2f74fd99df88a1252",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2680502d3e194004.png": {
+    "mtime": 1795861370.3664136,
+    "ast_hash": "b581625d5affb6e9997546b4d89b63ac",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/26f108197c3a1bd0.jpg": {
+    "mtime": 1795861371.4246318,
+    "ast_hash": "6356bbd1b9ba0c035e44c9e9f44a9014",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/285b7cc8685668c7.png": {
+    "mtime": 1795861370.2499692,
+    "ast_hash": "09bf5bd6688820dbb2ae9ddac54d38c3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2a17d6a42ef446d1.jpg": {
+    "mtime": 1795861367.1987717,
+    "ast_hash": "f0e98a49a04766e06c80a2f40eecc97d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2ba43f523097758a.jpg": {
+    "mtime": 1795861367.1238563,
+    "ast_hash": "f1ab5ba02496d50d0d7127a56facfd37",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2bf28a1893a42bde.jpg": {
+    "mtime": 1795861371.2789662,
+    "ast_hash": "a60c4efb4906e00f58fe4331d6670d53",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2c0a88add2057ecd.jpg": {
+    "mtime": 1795861369.9110177,
+    "ast_hash": "dce32cb03381ddc60a015ca1a3d5e630",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2c0d3acc610e04d5.jpg": {
+    "mtime": 1795861371.4268,
+    "ast_hash": "bbfe3ff2b281a51e543321d09b1e3b07",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2c550b266d83b2f7.jpg": {
+    "mtime": 1795861371.428799,
+    "ast_hash": "136a6c81bf69a7f451155956b8995943",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2cad528b77a303e4.jpg": {
+    "mtime": 1795861371.2733364,
+    "ast_hash": "62cfc362db241790a43390a7150a5cd4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2da5e15eda8a9d74.jpg": {
+    "mtime": 1795861367.1696684,
+    "ast_hash": "6c7308aea24a89fc3baa019f559568fc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/2eec3d3c90eed393.jpg": {
+    "mtime": 1795861370.3456864,
+    "ast_hash": "06c25420def34c62460e6bf15a8bb3f1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/309c9a139ac5390b.jpg": {
+    "mtime": 1795861371.276961,
+    "ast_hash": "b448d5d92734b038bd1c8b67475b52f8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3165a8ccd20aa905.jpg": {
+    "mtime": 1795861371.3177013,
+    "ast_hash": "f0f5ec9ecced0376a8c725c99f9459b0",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/31719e2176b8aa46.png": {
+    "mtime": 1795861370.2591243,
+    "ast_hash": "24e7f27b66928d5b13a05e69ebe74db1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/323cd81e5f9acbb3.jpg": {
+    "mtime": 1795861367.13476,
+    "ast_hash": "535a34b2108c85f5c62db5fe72b9df57",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/32b56d90305f1a0b.jpg": {
+    "mtime": 1795861370.368411,
+    "ast_hash": "9866d3a6cf8e865af0107b6070e6790a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/33098df0ad0fdf8e.png": {
+    "mtime": 1795861370.623077,
+    "ast_hash": "9ba05fc18386b7875e2c068337f6af78",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/334182960d1623b5.png": {
+    "mtime": 1795861370.3563247,
+    "ast_hash": "8dd491d848eeb5fd7dbfc50bc96a1c50",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/347c998245b5e44c.jpg": {
+    "mtime": 1795861371.7412102,
+    "ast_hash": "a21cd555195f48e5a08184b61cdcac41",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/34873c5d4179f79a.jpg": {
+    "mtime": 1795861371.3268325,
+    "ast_hash": "1ce1a26c462442b3637aaab07aac2182",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/35d963442210a3b2.png": {
+    "mtime": 1795861370.2835186,
+    "ast_hash": "02ed5f056daf6bda0dedb93d80a4ba4e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/35f15281733e3241.jpg": {
+    "mtime": 1795861367.1828532,
+    "ast_hash": "0b49a7800c7f6942713e73dbb3a5e1b3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/368db7ef1b0797ca.png": {
+    "mtime": 1795861370.295672,
+    "ast_hash": "e7b0cc16cf334c37b7f01bcdb78f3850",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3747806a61c6eb35.png": {
+    "mtime": 1795861370.8037424,
+    "ast_hash": "c3c6a0479d3f0d4f1b995d908661a468",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/37cf9416df41d416.png": {
+    "mtime": 1795861370.3674133,
+    "ast_hash": "58235001552a1d89e14dd3a8193ccbf7",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/39422faa23037b44.png": {
+    "mtime": 1795861370.2529695,
+    "ast_hash": "6ec946816c92be81f562c357dd2f2561",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/39b2da2699e972e5.jpg": {
+    "mtime": 1795861367.13893,
+    "ast_hash": "14eea207985e5b61091ca3e800e8d509",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3ae406c2b0608670.png": {
+    "mtime": 1795861371.322704,
+    "ast_hash": "2e15bbaea5ea63aa71d63f68f8a2032a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3beb469affb51cbb.jpg": {
+    "mtime": 1795861371.739215,
+    "ast_hash": "007a987c0ec88933b24ce49d02bdaa35",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3c14f77768401e57.jpg": {
+    "mtime": 1795861371.740211,
+    "ast_hash": "ecd37182b51a03959f0644a39ddd013d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3e24b0c94d5ed5d4.png": {
+    "mtime": 1795861370.2717698,
+    "ast_hash": "c326abb4c813c9e4d809a0497be50962",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/3f3bc5510f34267b.jpg": {
+    "mtime": 1795861370.5745122,
+    "ast_hash": "247e70e6def4888c6bb147b67f55014d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4161f5a95885fae5.png": {
+    "mtime": 1795861370.2667701,
+    "ast_hash": "c878e95eb6c1cd55161901321319dc4b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4275177a32fe2710.jpg": {
+    "mtime": 1795861367.1322513,
+    "ast_hash": "0ea596fbb55dbb030ac30c1a4ddd8055",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/43198be48ce88679.jpg": {
+    "mtime": 1795861371.7432098,
+    "ast_hash": "8267d943d512db9745b610e8681a22fd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4390eff3690ce59f.jpg": {
+    "mtime": 1795861371.1586452,
+    "ast_hash": "0ada01f94149200b9e3d08bb7e821e86",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/46374ce1329d33ef.png": {
+    "mtime": 1795861370.355314,
+    "ast_hash": "bef08402b94f3df5e4a271ef1a61657a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4997acf74b67ef19.png": {
+    "mtime": 1795861370.2911592,
+    "ast_hash": "39c61ee4b61b33a7e2a33d46ed8e5f9a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/49b9260a6a27e973.jpg": {
+    "mtime": 1795861367.147056,
+    "ast_hash": "ec73eb45ed368267dab0015d2965558e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4a0bf1ff8b3dfbc5.jpg": {
+    "mtime": 1795861371.1576478,
+    "ast_hash": "68fd5f12d5e7512997bae49390ed8eb4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4b03aa22e1c26989.jpg": {
+    "mtime": 1795861371.2683346,
+    "ast_hash": "cf05dc1f80da392c0029a55bac3f6d94",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4c9c24ef15afa2e3.png": {
+    "mtime": 1795861370.3652792,
+    "ast_hash": "5517def296c21e8443b3a42eb130dfca",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4e34bb8e115fc0a5.jpg": {
+    "mtime": 1795861367.1955574,
+    "ast_hash": "fb0c37d4de323152b496b06d96c169d3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4e430e0867e2e48d.jpg": {
+    "mtime": 1795861369.9186862,
+    "ast_hash": "a89fa0ad3c3f90c3bf4f79cc69f3e968",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/4ec39b1e2b685a41.jpg": {
+    "mtime": 1795861371.2733364,
+    "ast_hash": "221f67b8d40173bfef6d8f3569d8bda6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5298c8acb332832b.jpg": {
+    "mtime": 1795861367.1632593,
+    "ast_hash": "d90b7078daff7b2ce511b7b14658a7c1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/54076723e2392177.png": {
+    "mtime": 1795861370.3456864,
+    "ast_hash": "302a544183fbd8667f267f0b200fa9f6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/54451e499bd79494.jpg": {
+    "mtime": 1795861367.2007701,
+    "ast_hash": "87042169fdf921c1ccc990abe73a3d3d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/54646052f5693984.png": {
+    "mtime": 1795861370.2795196,
+    "ast_hash": "858bdcb2225a2ce256fd34503dbd75e0",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/555c23b61da34041.png": {
+    "mtime": 1795861367.1930406,
+    "ast_hash": "33d6cdcaac5f2d9d701bea0e3e526271",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/55fc6d004f2afd70.jpg": {
+    "mtime": 1795861367.1685965,
+    "ast_hash": "aaf5402255448b3f99d736291de767ee",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5658e077be2c2265.png": {
+    "mtime": 1795861370.3508036,
+    "ast_hash": "5b4a259d9155783a58ce57e3bd80d773",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/56e16b469c94f399.jpg": {
+    "mtime": 1795861368.1298392,
+    "ast_hash": "6f0c4b7c451493e1e4c281bc6d9486fd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5746b547b56d8577.jpg": {
+    "mtime": 1795861371.1576478,
+    "ast_hash": "411345d70745dfa11af90f7fe64d3b38",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/581cf2dc2efc78ed.jpg": {
+    "mtime": 1795861371.4297998,
+    "ast_hash": "a2a917bdc4ded0af8b45d6736a6d8ce0",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/58767dfdf8d09555.png": {
+    "mtime": 1795861370.2775164,
+    "ast_hash": "aecf0f78b90a26a3619688e6ac74937c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/589533fa39184e49.png": {
+    "mtime": 1795861370.3538015,
+    "ast_hash": "27f0af856e91db0574da705f4f27f971",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/59161b0d469c937e.png": {
+    "mtime": 1795861370.3538015,
+    "ast_hash": "c63940858a718e04e72e0ecd66fbaedf",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5aad6eb056d58190.jpg": {
+    "mtime": 1795861369.8527868,
+    "ast_hash": "fe5a86c05ce3212a79302accee2ef868",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5c0f3607f32ed19c.jpg": {
+    "mtime": 1795861371.2673383,
+    "ast_hash": "591801ba02a8de259abbe9e20e3e192b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5c50b93bfe975522.jpg": {
+    "mtime": 1795861371.3258305,
+    "ast_hash": "20d9e0cd427d06d28d6f5456f384ed0b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5cbe2ed33dd057d5.png": {
+    "mtime": 1795861370.3446794,
+    "ast_hash": "5defc51d53557b3b7af8f277883df0cd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5d28680c383ca0f6.png": {
+    "mtime": 1795861370.3734102,
+    "ast_hash": "1478b9036d7762eb459997e83b455ced",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5e04d1621126100b.jpg": {
+    "mtime": 1795861371.276961,
+    "ast_hash": "ced62cbc257db43d0820bd1bc8952eb4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5e4757a5d09f7183.png": {
+    "mtime": 1795861370.256613,
+    "ast_hash": "fbdf2b4da12d9256af54a0eb22557101",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5edc620ea5c86cc6.jpg": {
+    "mtime": 1795861370.5730038,
+    "ast_hash": "f1a76736f630b9f8fd9b29ce5cb531dd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/5f31ed6e23a87c4b.jpg": {
+    "mtime": 1795861371.7457256,
+    "ast_hash": "5d85af042cd91c82b2e997b86bdba469",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/60b7f145e003b0fb.jpg": {
+    "mtime": 1795861371.2809656,
+    "ast_hash": "93d836cb440b8f3781516e8835f9ae87",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/60c110fd48c9b6d5.jpg": {
+    "mtime": 1795861367.1460533,
+    "ast_hash": "08a1fb961e8b89660f59bfe7c7c52feb",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/60ca1cbb76d149cd.jpg": {
+    "mtime": 1795861367.1838646,
+    "ast_hash": "010d57e5b3b39e2f7d75decf1a80165f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6100e6cda5a67940.jpg": {
+    "mtime": 1795861371.7478516,
+    "ast_hash": "fb2ab2662f18c77a2e93a9d06660528c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/62a8616cf818dac3.png": {
+    "mtime": 1795861370.3478036,
+    "ast_hash": "218e01108830038244a068e0be02c6a8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/647d1d67b2a0f9a6.png": {
+    "mtime": 1795861370.2825186,
+    "ast_hash": "9b9b5ee5583b177365a7a33b6911dee3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6534092dc330b8c8.jpg": {
+    "mtime": 1795861371.2683346,
+    "ast_hash": "c6cc4deb018c6eb449b35a7737bdbfc8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/65a69e2fa29d10fd.jpg": {
+    "mtime": 1795861371.327835,
+    "ast_hash": "6788c663651a50557473bd75c48395f7",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/66febca99a0ddebd.jpg": {
+    "mtime": 1795861371.270333,
+    "ast_hash": "6b6139183b3f8d9afa71906382c7ef20",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/67c8363bcb971e4e.png": {
+    "mtime": 1795861370.3617673,
+    "ast_hash": "6654acde7d5b4dd478d244e94a32ecec",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6942f378575e36de.jpg": {
+    "mtime": 1795861367.124858,
+    "ast_hash": "359f6300f08b6322a18542ad4cebc0ed",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6ab6002042146891.jpg": {
+    "mtime": 1795861367.1282518,
+    "ast_hash": "14d075755a88e6472faca79c148efb50",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6b37cead036ff4ea.jpg": {
+    "mtime": 1795861369.9145286,
+    "ast_hash": "f68b8e6752ceacc941c4dfa6d3629380",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6b6713b5c0456546.png": {
+    "mtime": 1795861370.3597665,
+    "ast_hash": "06b132b0707e74ea8c63021d44d5ec21",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6b92cfdb24d35453.jpg": {
+    "mtime": 1795861367.178337,
+    "ast_hash": "57d74aa18f5477af258c2d71edaf8cde",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6c48bba9f4176afc.png": {
+    "mtime": 1795861370.268768,
+    "ast_hash": "5407e7475dcd90e47e4aff333d8c4587",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6d1c414e6436deb9.jpg": {
+    "mtime": 1795861371.9168236,
+    "ast_hash": "b29a6e0f255ee12a20cdb4c3dd4172e9",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/6dbc6c3b669c7b1c.png": {
+    "mtime": 1795861370.2891588,
+    "ast_hash": "bd64c76720c9487ba6ca80f767cdbb3a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/732f0a88017c29ba.png": {
+    "mtime": 1795861370.3498044,
+    "ast_hash": "eb07aa9896f5df42c121d00fabd20c32",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7336282a75536a7c.jpg": {
+    "mtime": 1795861367.5368984,
+    "ast_hash": "2da851343df1d7398c886e6235b110cc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7376eb7b3a87e94b.jpg": {
+    "mtime": 1795861369.849892,
+    "ast_hash": "700acd4534db452b9316a32120ebfbad",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/737e8480b4252617.png": {
+    "mtime": 1795861370.3724115,
+    "ast_hash": "73fab6ff8b0fdf3939db72df7de348ad",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/745dda32ac4fac22.png": {
+    "mtime": 1795861370.3583207,
+    "ast_hash": "16aa8525601d60bd5680e295a43cc591",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/74fa6f0f1bdaff8d.png": {
+    "mtime": 1795861370.2544768,
+    "ast_hash": "63480f41dee9f58e208cf5409ac99067",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/75003e267fa4dced.png": {
+    "mtime": 1795861370.2835186,
+    "ast_hash": "66a5cc64383693a6b1fc26cecec91f80",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7517a11b5fbd0cd4.jpg": {
+    "mtime": 1795861367.1583147,
+    "ast_hash": "5cebef8f70675c0b2f711feb82502bff",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/77e53069be36d0fe.png": {
+    "mtime": 1795861370.297817,
+    "ast_hash": "1fc64c6ffb0ffb41a711915cc0747e0b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/79c84b74e5c40940.png": {
+    "mtime": 1795861370.3468015,
+    "ast_hash": "5cc5e0b4eb0893e8b2695a5537a7f94a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/79e38e00f7fcb08f.png": {
+    "mtime": 1795861370.3674133,
+    "ast_hash": "07b891d26f1871748096855fb9db3ba4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7a0421afbb555412.png": {
+    "mtime": 1795861370.3421738,
+    "ast_hash": "2e7b7ac20de0ffe1f89520c52b24804f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7a2509bb45946923.jpg": {
+    "mtime": 1795861371.2626565,
+    "ast_hash": "a09b79d77e7570dc5b622e7fd411189a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7c0bc02d65277a7a.png": {
+    "mtime": 1795861371.3247035,
+    "ast_hash": "6714f471760cb68e46998ee6f16cdd64",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7c198ced742d3d4c.png": {
+    "mtime": 1795861370.3694167,
+    "ast_hash": "2463f65fa5a5fe2148ade8434decc6bd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7cb2eb321a8ebd9d.jpg": {
+    "mtime": 1795861369.9090168,
+    "ast_hash": "5c1984503812ff370b8978faf8cc12a5",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7ce4b054288d386b.png": {
+    "mtime": 1795861370.2601247,
+    "ast_hash": "49215f83435aff65750b09e423725941",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7d38db9790c7e810.png": {
+    "mtime": 1795861370.3617673,
+    "ast_hash": "7cfe7609406a6f3aad2e1cf9bc8b562a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7d3a9d46462c28f6.jpg": {
+    "mtime": 1795861367.131252,
+    "ast_hash": "5836b1b3b0aa0045604bfacb0e456d31",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7d4e990ec278e1a1.jpg": {
+    "mtime": 1795861371.4278035,
+    "ast_hash": "8878be6653a328145e435391fee9f396",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7d770863056fefd1.png": {
+    "mtime": 1795861370.2775164,
+    "ast_hash": "1ae4b46ca875fd715c91ed58de95d693",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7db5b9362da417f3.jpg": {
+    "mtime": 1795861367.1531434,
+    "ast_hash": "39a485fb1843fbaee272be2055895ff4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/7f5055e7f28429a8.png": {
+    "mtime": 1795861370.284518,
+    "ast_hash": "4d90f9070f268b526e03eefce16189f7",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/80164c84a4505982.jpg": {
+    "mtime": 1795861367.1900446,
+    "ast_hash": "22411b5a2b77c7ba6fc48ff6712b43b9",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/821b306799fa569c.jpg": {
+    "mtime": 1795861371.7447164,
+    "ast_hash": "44be177a37b69e178dc1da0e067fe161",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/835bf8438207c915.png": {
+    "mtime": 1795861370.3734102,
+    "ast_hash": "bf3ef15efbc78b796d0b4d9e223a8666",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/84474b7a1d7e9f94.png": {
+    "mtime": 1795861370.297817,
+    "ast_hash": "00130f84f9f8c98563cb99b5f28a816f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8464e80f01038b3e.png": {
+    "mtime": 1795861370.3734102,
+    "ast_hash": "373abdb7ae24cc7abaf1d52408ac8c62",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/84d5ca7759f6f3b1.jpg": {
+    "mtime": 1795861371.4257996,
+    "ast_hash": "813a29955598e0601c35d1edfc140d9a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8560ef54ad20799b.jpg": {
+    "mtime": 1795861371.74221,
+    "ast_hash": "c0f54bb3ba12c3207e3de44100ede06b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/85a82d14710e4470.jpg": {
+    "mtime": 1795861367.1302521,
+    "ast_hash": "e23dc6b0b61ab677601079ce3490532b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/85e196b570abde6b.jpg": {
+    "mtime": 1795861367.1429305,
+    "ast_hash": "1555c687472a2cecf21b57ca8e9489cb",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/86986fda2de53829.jpg": {
+    "mtime": 1795861371.2651727,
+    "ast_hash": "68b7c956616ea5ef2680b3e8134da4ba",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8837958f9979b167.jpg": {
+    "mtime": 1795861367.16025,
+    "ast_hash": "066a7fbac671bc2310a373ee268e42c2",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/884097d9202845a1.jpg": {
+    "mtime": 1795861367.196773,
+    "ast_hash": "e5b6ee16439fcb5269efa2c5f711c09c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/885bce889ca594cf.png": {
+    "mtime": 1795861370.2859938,
+    "ast_hash": "ddf93961a7cc46c68c1844709175adf6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/89cfc97336fe7632.jpg": {
+    "mtime": 1795861369.904879,
+    "ast_hash": "90f380b3b599ab4fcca8a7c998684e13",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8aa67f5fb9811c74.jpg": {
+    "mtime": 1795861371.2713342,
+    "ast_hash": "0cca497c4f5c5316dc7ae107e3838d6d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8c3c14c070400850.jpg": {
+    "mtime": 1795861367.1669874,
+    "ast_hash": "d03a9e587068b473bbcfd8d8503d5143",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8c68ab6d88b3d564.png": {
+    "mtime": 1795861370.2946618,
+    "ast_hash": "d66d21f59ffb0a5c101bb6b7ff9fbfbd",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8d6c1ca5f9d2adab.png": {
+    "mtime": 1795861370.8027287,
+    "ast_hash": "ef1cb8d172a921935af08fe03668703c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8dc8e02fb03ac074.png": {
+    "mtime": 1795861370.2881558,
+    "ast_hash": "9be880090d2ea130b353dd00fc534ded",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8f52f342be727fd3.png": {
+    "mtime": 1795861367.1485658,
+    "ast_hash": "29939f33374d33aa83ca78c84fa7f9ba",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/8f667ad6d8e826f1.png": {
+    "mtime": 1795861370.2765114,
+    "ast_hash": "b0b297825537541bfdddc0bd2dcd1683",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/91ddcd377b821e4a.jpg": {
+    "mtime": 1795861371.27585,
+    "ast_hash": "c9d12360b2bf317a16824706cdbdbd5a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/93ffc01a0aa6ddda.png": {
+    "mtime": 1795861367.136929,
+    "ast_hash": "78dc59419c15851ae183a31c0281eebc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/965a61cfc4f8ac7d.png": {
+    "mtime": 1795861370.8037424,
+    "ast_hash": "6f78e66e54ad81684060440bd49d0773",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9696b6cfa0576415.jpg": {
+    "mtime": 1795861367.16126,
+    "ast_hash": "f95201a238f451eac7d12a8615432e2d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/969f9443b6b334e7.png": {
+    "mtime": 1795861370.3573234,
+    "ast_hash": "e1b6eef4ea673422d9b40b75f80bc564",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/96c481e197964f20.png": {
+    "mtime": 1795861370.2747688,
+    "ast_hash": "2b36bf2a983f85c50e2c5808a375f1c3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/971b62823a80f7d7.png": {
+    "mtime": 1795861370.348807,
+    "ast_hash": "a87fb86f8316b81ee124e6dee40b431e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9845512e10ccb0c8.jpg": {
+    "mtime": 1795861370.059409,
+    "ast_hash": "701ace84b02884c8228c3025bb6db669",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9922a993e3a9421f.jpg": {
+    "mtime": 1795861371.4347982,
+    "ast_hash": "18c45e5a8cc96a8eec3f4e926db97050",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/99d52df430a36685.jpg": {
+    "mtime": 1795861367.1880403,
+    "ast_hash": "eb39a834231e109b65ddf399b9a04c35",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9a1077d3a077ad78.jpg": {
+    "mtime": 1795861369.8472025,
+    "ast_hash": "1b6750c1d527580c57c114f99fae2a72",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9b73aba8d409689c.png": {
+    "mtime": 1795861370.2707708,
+    "ast_hash": "4a6719a9bf7bac17b3ef654f75440044",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9db83d5368d87417.jpg": {
+    "mtime": 1795861367.1551754,
+    "ast_hash": "0250d8d3ae9b419971bf6368255170ab",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9f6cb7ac305accd0.png": {
+    "mtime": 1795861367.185507,
+    "ast_hash": "d5293f3b43c9466fbb4a61e8e4796884",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9fab3fb18a87c25c.png": {
+    "mtime": 1795861370.3528032,
+    "ast_hash": "cf13f1e7a059012b5329f6782f97c861",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9fdb5050a8414e73.jpg": {
+    "mtime": 1795861367.1738746,
+    "ast_hash": "705c25164c23121051a8bf1aa8eb0a6c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/9ff25408eaaf7509.png": {
+    "mtime": 1795861367.1722994,
+    "ast_hash": "ef75edbd2fa8570e65823b5c2625b940",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a137d4f50575436e.jpg": {
+    "mtime": 1795861371.2626565,
+    "ast_hash": "921404fefd6fe32e41543e6ade00f68a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a2b40b12d9b50646.png": {
+    "mtime": 1795861370.2621233,
+    "ast_hash": "002e4fc00cec33b29b0dd5fd9de68e17",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a3c7a7fdec36af6f.png": {
+    "mtime": 1795861370.26577,
+    "ast_hash": "cec6a80ea3125be6a6c7ea99e84fa73a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a4cd75d188500e14.jpg": {
+    "mtime": 1795861367.129253,
+    "ast_hash": "85fea2661bf725da76dc0ccb7013f833",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a527e29fd58b74fe.png": {
+    "mtime": 1795861370.3749156,
+    "ast_hash": "e57908a939c2bd2deed96afca1b7475b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a54d6b4dcb54f18a.png": {
+    "mtime": 1795861367.1409302,
+    "ast_hash": "3c542f4d1e5e3ebd6aa7b1991c60c564",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a74ad5725493c0bb.jpg": {
+    "mtime": 1795861370.3431728,
+    "ast_hash": "9395fe4cec685e7d83a4b254d4a15f57",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a840ae940b843d69.jpg": {
+    "mtime": 1795861370.3652792,
+    "ast_hash": "bf932aaf9fa674e0fbbefdcfaa764567",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a8da4d03aaf13564.jpg": {
+    "mtime": 1795861367.1583147,
+    "ast_hash": "09cb479ec416a15886047d5543bf93a6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/a9ebd5f35b9cb714.jpg": {
+    "mtime": 1795861369.9060204,
+    "ast_hash": "be52434a88b5e434c5b12f8d19280b1a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/aab0cefeedc0ee24.jpg": {
+    "mtime": 1795861370.295672,
+    "ast_hash": "1fb0eb5b638f28c935c1f0af5a04e40d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ab3fe34a138a44ce.png": {
+    "mtime": 1795861370.2601247,
+    "ast_hash": "bbc9b3a6dd0d0041bf4b82bb4c814694",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ab961b6bf7b2eba5.jpg": {
+    "mtime": 1795861367.1521423,
+    "ast_hash": "6f59811f991690c54e9ff4506f242ab4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ac6605fe7a63f565.png": {
+    "mtime": 1795861370.3508036,
+    "ast_hash": "e6ee9859767f74cb0a5c52f6e0c56817",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ae40cabf6d6bd141.jpg": {
+    "mtime": 1795861370.3597665,
+    "ast_hash": "014f04e40a7753598f6658a9ad9d4ab1",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ae59841a3548c38f.png": {
+    "mtime": 1795861370.247968,
+    "ast_hash": "4e5e9e0a81745fbd20c1e2d6701731f6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/af8902dc4bd9d141.jpg": {
+    "mtime": 1795861367.1632593,
+    "ast_hash": "46667c377aeee2ab04cbc1503a069487",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b0500125fcd7fac6.jpg": {
+    "mtime": 1795861371.2663276,
+    "ast_hash": "58651a52a91cffcd8f0a2d412eefe90a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b12954d49f3d60aa.jpg": {
+    "mtime": 1795861367.1707258,
+    "ast_hash": "e5629749df97ffae76df613f12a4cf84",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b18ce2373d9025d3.jpg": {
+    "mtime": 1795861371.4236283,
+    "ast_hash": "3b51c04766cb2b7ec79b6ef437c29d3a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b220a2a5eae1ac9f.png": {
+    "mtime": 1795861370.363772,
+    "ast_hash": "0ecdd4db34d93d3fb18f24993fed300f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b2718836946da434.jpg": {
+    "mtime": 1795861371.428799,
+    "ast_hash": "0d3e5cf05e8ab0f437715df5e810525e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b37be92271d047c6.jpg": {
+    "mtime": 1795861367.124858,
+    "ast_hash": "85ee94f8aaba4fee380860b72d68aa00",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b4a15f64e7f8dc49.png": {
+    "mtime": 1795861370.3411734,
+    "ast_hash": "b065ca8b014c42c71b16171ae817dc3c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b839981082b9c796.jpg": {
+    "mtime": 1795861371.4327989,
+    "ast_hash": "1ac0be4e2250e9b3ea75546a67c3e67b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b84e759b08e7186b.png": {
+    "mtime": 1795861370.263123,
+    "ast_hash": "4fc21c3b9ae5197f39e6bbc384da4648",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b94b4973d160f748.png": {
+    "mtime": 1795861370.2805185,
+    "ast_hash": "f02e5e68d87949815d9fbc327f86fc47",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/b9a353708db5b496.png": {
+    "mtime": 1795861370.3647697,
+    "ast_hash": "58fa34b4898a442a2d7f92409eba625b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/bd1df303d37d84b2.png": {
+    "mtime": 1795861370.2849863,
+    "ast_hash": "b3211e1bc7707fd4f042eaaac676ebdb",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/be0f4d8ad00e26c2.jpg": {
+    "mtime": 1795861367.192043,
+    "ast_hash": "e57c2389e5ec5554b2825542918eeff3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/be5f78b66943f84a.png": {
+    "mtime": 1795861370.2737696,
+    "ast_hash": "2ef7f142decc600a0858ff26a7711962",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/be8da8ba7d4e27d6.png": {
+    "mtime": 1795861370.2911592,
+    "ast_hash": "601eef47dc3c83662f11b0d7602d5ae4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/beb8db79140fc0fc.jpg": {
+    "mtime": 1795861369.9155378,
+    "ast_hash": "8cdde2a4a5ac6891b759cfe850dec635",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/bed3273af57b8cca.jpg": {
+    "mtime": 1795861367.179346,
+    "ast_hash": "ef7ba5efaa7d839e5bb58604de65a31e",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/bedc375262ef495d.jpg": {
+    "mtime": 1795861371.4307978,
+    "ast_hash": "96777ef54ba1d279fd2f0f93d9b9e2ad",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c0f5d36b1f66d17e.jpg": {
+    "mtime": 1795861370.5730038,
+    "ast_hash": "f17a0de6ea1d70dd0f048446937780be",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c30e592848852635.png": {
+    "mtime": 1795861370.2697718,
+    "ast_hash": "4cb07b43cd847633d1657d08da409d27",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c31cba232ce99cbc.jpg": {
+    "mtime": 1795861369.913017,
+    "ast_hash": "3e10799873e24f33c5a350c8bba27892",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c3bfd895a49315ac.png": {
+    "mtime": 1795861370.281518,
+    "ast_hash": "1974eff756dc6a5ceb58fb26bd7c7c1a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c4a96b0978bbeabc.png": {
+    "mtime": 1795861370.3597665,
+    "ast_hash": "7cc3a3529439993398ae78444c540410",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c6755dcf1bc2a2f7.jpg": {
+    "mtime": 1795861369.8488276,
+    "ast_hash": "677dc388b22180c34e87dc05c820ff1a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c6789474d76f867e.jpg": {
+    "mtime": 1795861371.746852,
+    "ast_hash": "236e3a11a6f75aaaa8b22b745fbc6232",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c6a12ea203ba48cc.png": {
+    "mtime": 1795861370.6255894,
+    "ast_hash": "d462d7c2eea14a51fafcb60102d8532f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c6c4c7a53ce65cae.jpg": {
+    "mtime": 1795861370.3607652,
+    "ast_hash": "be93173830236f339f378c78775544d7",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c7fb2f323a8ddfe5.jpg": {
+    "mtime": 1795861371.2799628,
+    "ast_hash": "75ff9ba28bafc749dc0e9210fed540ef",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/c8665a80f1c63354.jpg": {
+    "mtime": 1795861369.907019,
+    "ast_hash": "9845c1c1d6aea8f3ff8ee835a53721b8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ca7e0a425b3ba83e.jpg": {
+    "mtime": 1795861369.8515017,
+    "ast_hash": "47d8b24caa1bac3af5aec99899a5b67a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/cac7631584d67eba.png": {
+    "mtime": 1795861367.1754625,
+    "ast_hash": "8fd7f1c813104cc60ee3fbc29bc4b568",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/cb4c7b10834f42b4.jpg": {
+    "mtime": 1795861367.1945472,
+    "ast_hash": "7967334b5c005369785cd996b06ff5ba",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ce436e57177e9112.jpg": {
+    "mtime": 1795861367.1501367,
+    "ast_hash": "a4dfa3d151c6ddc8cdbbc31188f0aaa2",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ce563cda97c95751.png": {
+    "mtime": 1795861367.151142,
+    "ast_hash": "011e0417389d74f1c27c18341699e1dc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d09dd7080179908d.png": {
+    "mtime": 1795861370.351802,
+    "ast_hash": "a79b288cc0908bdf071280fa200bbb05",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d12d4841041e775a.png": {
+    "mtime": 1795861370.2825186,
+    "ast_hash": "bfb6cce58306e99e750badef5702fb37",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d5f8ee80ffbb3fe8.jpg": {
+    "mtime": 1795861367.1870418,
+    "ast_hash": "89c5367e74d638686afa188a8a16e23f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d79d22fb3d6798a9.jpg": {
+    "mtime": 1795861367.1761155,
+    "ast_hash": "43b9772cf1066590c3c4a8c6e9865e80",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d852e995f5b6d1f6.png": {
+    "mtime": 1795861371.3298328,
+    "ast_hash": "190ec0d7222be6e5dc01211bb9345252",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/d9a019df8f88c368.jpg": {
+    "mtime": 1795861367.533755,
+    "ast_hash": "1d5e518383e88dc49350b7c5278c8c72",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/da840388d7f11d2c.jpg": {
+    "mtime": 1795861367.5379007,
+    "ast_hash": "947ec1c916ca561bcc3f28e5d8016e96",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ddad5127702c51ae.png": {
+    "mtime": 1795861370.275896,
+    "ast_hash": "7c71f97c0b8af69816fa1d4cfc8fc090",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/de0228ef8985fcb6.jpg": {
+    "mtime": 1795861371.263655,
+    "ast_hash": "a9bb4ea9d7e4ae4cdf637d2979aeee7d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/de138a67547acef4.jpg": {
+    "mtime": 1795861370.3431728,
+    "ast_hash": "cf48c81403310735bc68531c77e586d3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/de6c4d15a352f9df.png": {
+    "mtime": 1795861370.290157,
+    "ast_hash": "68ef0dfc589c7dab81be31aec71a0990",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e08536825a965f43.png": {
+    "mtime": 1795861370.2785192,
+    "ast_hash": "bfae95f79729688375b7ee331bcebc29",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e0c20d22cdb106c1.png": {
+    "mtime": 1795861370.263123,
+    "ast_hash": "230127dad9275e032dded805c000f1e0",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e2a2b41cd775bfea.png": {
+    "mtime": 1795861370.3468015,
+    "ast_hash": "4778705008299278bb537e0f48a721cb",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e2c9a47ac68d37cb.png": {
+    "mtime": 1795861369.6768682,
+    "ast_hash": "fc84d3cb23e42118a5609e5bf2c4dec3",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e2fa4d396f1dd33d.png": {
+    "mtime": 1795861370.3573234,
+    "ast_hash": "9e652b93d6a23e9dc0063751a42833d9",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e3937f682182eaa3.png": {
+    "mtime": 1795861370.2871556,
+    "ast_hash": "fc06c15d4ff6be8c3d4c9a4dc7e16d88",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e3d5c10c742cb773.png": {
+    "mtime": 1795861370.2667701,
+    "ast_hash": "7ae7ffc1af80ae7858d7c195e4516d13",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e434983ff966260e.jpg": {
+    "mtime": 1795861370.371415,
+    "ast_hash": "53924739d2463c58e10301c184a5ea61",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e52786d2dfa437d8.jpg": {
+    "mtime": 1795861371.269333,
+    "ast_hash": "a1c2cf2026de8a0a0d73ab25d2f71b4b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e653699abfc06e1c.png": {
+    "mtime": 1795861370.3664136,
+    "ast_hash": "54931048662789ebb87eef008d84f7a6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e6a76c1d812fc6fc.png": {
+    "mtime": 1795861370.2529695,
+    "ast_hash": "a1443d556a2ecfe54ee63302c7b3c1b2",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e7d9692e90a9effd.png": {
+    "mtime": 1795861370.3627698,
+    "ast_hash": "a1e41c0e92ab2fa311b470dd593afbdc",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e85b3be4434f1f37.png": {
+    "mtime": 1795861370.256613,
+    "ast_hash": "ad62927b9df6e7c1fa71ae50751a5e8f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e8e0d5d890c5c59b.jpg": {
+    "mtime": 1795861371.74221,
+    "ast_hash": "6d63fd690bf6b90263a27ba9ddf82c50",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e91f025c1c529db2.jpg": {
+    "mtime": 1795861367.1860323,
+    "ast_hash": "0b2b52959793f7ad7db31fa6c7a5bd2b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/e9593ae0647f450b.png": {
+    "mtime": 1795861370.2921565,
+    "ast_hash": "35a994fbdaa27402362cbeac262f9211",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ebc905d7d5b78fc3.jpg": {
+    "mtime": 1795861367.1449306,
+    "ast_hash": "73565aaa2665e6f9ab78c191fc073d45",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ed0b74d6cb5cd94f.png": {
+    "mtime": 1795861367.133253,
+    "ast_hash": "5c108a6302928d2feda4cf9573209854",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/ef24535548cfdc07.png": {
+    "mtime": 1795861370.3431728,
+    "ast_hash": "95b8ed4596934766982a6809ed83f8d6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f1125c67dc000056.png": {
+    "mtime": 1795861370.2509687,
+    "ast_hash": "9289c2e429627894b45e1027f0084890",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f2fecaec381b91ad.jpg": {
+    "mtime": 1795861367.5368984,
+    "ast_hash": "7e2548bf15a3685b9f93363369d50aec",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f333e383d0526230.png": {
+    "mtime": 1795861371.3217058,
+    "ast_hash": "c16ae35ee51f521db888b274ef61949a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f3ae8cc1ecb97b53.png": {
+    "mtime": 1795861367.1208584,
+    "ast_hash": "86a33ec62a71b9d7124fa2a19c296f2c",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f3d1d231824b5284.jpg": {
+    "mtime": 1795861369.5515268,
+    "ast_hash": "3c1b394fbaccbc3312e8cdfcbe9cae57",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f4c2b2fca5bfe56b.jpg": {
+    "mtime": 1795861367.1997707,
+    "ast_hash": "a3fe46ea189d14358f77dc2a45f57069",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f5f7d86dfac8a275.png": {
+    "mtime": 1795861370.2489681,
+    "ast_hash": "9cfe6081adc3d6e0aa885a6fc0c30298",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f5fa6a5b3aac3a8f.png": {
+    "mtime": 1795861370.3446794,
+    "ast_hash": "f190ef614981645391f2cd3fb323dfb6",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f6eca79669e135b5.png": {
+    "mtime": 1795861370.2968175,
+    "ast_hash": "11ebcf5937e27312258dd2004f0b69ef",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f72af9866dd50896.png": {
+    "mtime": 1795861367.1429305,
+    "ast_hash": "2dbc895cc6aae6f35e00fc2976735025",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f7cb4b54117c6cc6.jpg": {
+    "mtime": 1795861369.9155378,
+    "ast_hash": "b4ebbc15b393ab8a2d11e0165702e55a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f865f10f4c188704.png": {
+    "mtime": 1795861370.6245818,
+    "ast_hash": "86c0988ea9975919653dbb713529a00a",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/f8af507775ca5aa8.png": {
+    "mtime": 1795861370.264629,
+    "ast_hash": "3efafc738ea8f1f78e292e8c31edf8c8",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fa5ce4190e86f8d4.png": {
+    "mtime": 1795861370.3583207,
+    "ast_hash": "aa6c4f34abeaf29ed0349ce313d0736f",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fb118b1f8ebfd346.jpg": {
+    "mtime": 1795861367.1659343,
+    "ast_hash": "c19696859d1dae9fc06494b5cac2e7f4",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fb144a2135490303.png": {
+    "mtime": 1795861370.2554862,
+    "ast_hash": "c8f2ccdc4a5041daf2d682aaa44a2244",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fb4337507aded72c.png": {
+    "mtime": 1795861370.3704152,
+    "ast_hash": "4799c61196b9f55b2eba7ddb8943164d",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fca6f97de9479b2c.jpg": {
+    "mtime": 1795861368.1298392,
+    "ast_hash": "2935008688885792842c900d2e04498b",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/feceb7070a373243.png": {
+    "mtime": 1795861370.258118,
+    "ast_hash": "c30146a6327f87f2cd4905facf14d240",
+    "semantic_hash": ""
+  },
+  "public/img/flashcards-media/fed5c30ff95b852f.jpg": {
+    "mtime": 1795861367.143928,
+    "ast_hash": "76a95298e70d11e204aec79689a912ae",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/FlashcardsController.php": {
+    "mtime": 1795862069.199653,
+    "ast_hash": "b1a310be91ef9efc52d39086289853b0",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/flashcards.js": {
+    "mtime": 1795862201.1629179,
+    "ast_hash": "4e3ce49ada86e2a03b622a1090375cad",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/flashcards/index.blade.php": {
+    "mtime": 1795862199.7306726,
+    "ast_hash": "385faf11d288fd69306ba7177b17d484",
     "semantic_hash": ""
   }
 }

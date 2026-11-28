@@ -31,10 +31,6 @@ return [
             'nome' => 'Projetor Salarial',
             'prefixos' => ['salario'],
         ],
-        'treinos' => [
-            'nome' => 'Treinos & Exercícios',
-            'prefixos' => ['treinos', 'tracker', 'api/tracker'],
-        ],
     ],
 
     // Módulos de quem entra pela primeira vez por convite.

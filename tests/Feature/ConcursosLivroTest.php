@@ -206,6 +206,74 @@ class ConcursosLivroTest extends TestCase
         $this->assertNull(MaterialQuestao::where('chave', 'q900001')->value('ponto_id'));
     }
 
+    public function test_imagem_guarda_a_largura_escolhida(): void
+    {
+        $material = $this->material();
+        $this->abrir($material);
+        $cap = MaterialCapitulo::where('titulo', 'Estoques')->firstOrFail();
+
+        $doc = ['type' => 'doc', 'content' => [
+            ['type' => 'image', 'attrs' => ['src' => '/concursos/material/anexos/5', 'alt' => 'a', 'width' => 312.6, 'height' => 200]],
+            ['type' => 'image', 'attrs' => ['src' => '/concursos/material/anexos/6', 'width' => 99999]],
+            ['type' => 'image', 'attrs' => ['src' => '/concursos/material/anexos/7', 'width' => 'x']],
+        ]];
+        $this->actingAs($this->user)->putJson(route('concursos.material.capitulos.conteudo', $cap), ['conteudo' => $doc])->assertOk();
+
+        $salvo = $cap->fresh()->conteudo['content'];
+        $this->assertSame(313, $salvo[0]['attrs']['width']);
+        $this->assertArrayNotHasKey('height', $salvo[0]['attrs']); // altura segue a proporção
+        $this->assertSame(2000, $salvo[1]['attrs']['width']);
+        $this->assertArrayNotHasKey('width', $salvo[2]['attrs']);
+
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$material, $cap]))
+            ->assertOk()->assertSee('width="313"', false);
+    }
+
+    public function test_formatacao_cor_tamanho_alinhamento_colunas_e_imagem_ao_lado(): void
+    {
+        $material = $this->material();
+        $this->abrir($material);
+        $cap = MaterialCapitulo::where('titulo', 'Estoques')->firstOrFail();
+        $col = fn (string $t) => ['type' => 'coluna', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $t]]]]];
+
+        $doc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'attrs' => ['alinhar' => 'centro'], 'content' => [
+                ['type' => 'text', 'text' => 'Vermelho', 'marks' => [['type' => 'corTexto', 'attrs' => ['cor' => 'vermelho']], ['type' => 'tamanhoTexto', 'attrs' => ['tam' => 'grande']]]],
+                ['type' => 'text', 'text' => ' ruim', 'marks' => [['type' => 'corTexto', 'attrs' => ['cor' => 'red;x:y']], ['type' => 'tamanhoTexto', 'attrs' => ['tam' => '99px']]]],
+            ]],
+            ['type' => 'heading', 'attrs' => ['level' => 2, 'alinhar' => 'meio'], 'content' => [['type' => 'text', 'text' => 'T']]],
+            ['type' => 'colunas', 'content' => [$col('A'), ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'solto']]], $col('B'), $col('C'), $col('D'), $col('E')]],
+            ['type' => 'colunas', 'content' => [$col('sozinha')]],
+            $col('fora'),
+            ['type' => 'caixa', 'attrs' => ['tipo' => 'dica'], 'content' => [['type' => 'paragraph']]],
+            ['type' => 'image', 'attrs' => ['src' => '/concursos/material/anexos/5', 'alinhar' => 'esquerda']],
+            ['type' => 'image', 'attrs' => ['src' => '/concursos/material/anexos/6', 'alinhar' => 'cima']],
+        ]];
+        $this->actingAs($this->user)->putJson(route('concursos.material.capitulos.conteudo', $cap), ['conteudo' => $doc])->assertOk();
+
+        $c = $cap->fresh()->conteudo['content'];
+        $this->assertSame(['alinhar' => 'centro'], $c[0]['attrs']);
+        $this->assertCount(2, $c[0]['content'][0]['marks']);
+        $this->assertArrayNotHasKey('marks', $c[0]['content'][1]); // cor e tamanho inválidos saem
+        $this->assertArrayNotHasKey('alinhar', $c[1]['attrs']);
+        // Colunas: bloco solto entra na anterior; a 5ª vai para a 4ª.
+        $this->assertSame('colunas', $c[2]['type']);
+        $this->assertCount(4, $c[2]['content']);
+        $this->assertCount(2, $c[2]['content'][0]['content']);
+        $this->assertCount(2, $c[2]['content'][3]['content']);
+        // Uma coluna só e coluna fora de "colunas" viram parágrafos soltos.
+        $this->assertSame(['paragraph', 'paragraph', 'caixa'], [$c[3]['type'], $c[4]['type'], $c[5]['type']]);
+        $this->assertSame('dica', $c[5]['attrs']['tipo']);
+        $this->assertSame('esquerda', $c[6]['attrs']['alinhar']);
+        $this->assertArrayNotHasKey('alinhar', $c[7]['attrs']);
+
+        $this->actingAs($this->user)->get(route('concursos.material.imprimir', $material))->assertOk()
+            ->assertSee('<p class="al-centro"><span class="tam-grande"><span class="cor-texto vermelho">Vermelho</span></span>', false)
+            ->assertSee('<div class="colunas" data-colunas="4"><div class="coluna">', false)
+            ->assertSee('<figure class="img-esquerda">', false)
+            ->assertSee('Dica');
+    }
+
     public function test_rascunho_a_mao_e_limpo_salvo_e_desenhado(): void
     {
         $material = $this->material();
@@ -232,6 +300,39 @@ class ConcursosLivroTest extends TestCase
 
         $this->actingAs($this->user)->get(route('concursos.material.imprimir', $material))
             ->assertOk()->assertSee('viewBox="0 0 1000 6000"', false)->assertSee('M10 20 L30 40.6', false)->assertDontSee('"><script>', false);
+    }
+
+    public function test_tinta_a_mao_por_cima_do_bloco_e_limpa_salva_e_desenhada(): void
+    {
+        $material = $this->material();
+        $this->abrir($material);
+        $cap = MaterialCapitulo::where('titulo', 'Estoques')->firstOrFail();
+
+        $doc = ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'attrs' => ['tinta' => [
+                ['c' => 'vermelho', 'p' => [-300, 12.04, 0.5, 1200, 30, 0.7]], // margens valem
+                ['c' => 'azul', 'p' => [9000, -9000, 0.5]],                   // preso aos limites
+                'lixo',
+            ]], 'content' => [['type' => 'text', 'text' => 'Simples Nacional']]],
+            ['type' => 'paragraph', 'attrs' => ['tinta' => []], 'content' => [['type' => 'text', 'text' => 'Sem tinta']]],
+            ['type' => 'horizontalRule', 'attrs' => ['tinta' => [['c' => 'preto', 'p' => [1, 2, 0.5]]]]],
+            ['type' => 'rascunho', 'attrs' => ['tinta' => [['c' => 'preto', 'p' => [1, 2, 0.5]]]]], // rascunho não leva
+        ]];
+        $this->actingAs($this->user)->putJson(route('concursos.material.capitulos.conteudo', $cap), ['conteudo' => $doc])->assertOk();
+
+        $c = $cap->fresh()->conteudo['content'];
+        $this->assertEquals([
+            ['c' => 'vermelho', 'p' => [-300.0, 12.0, 0.5, 1200.0, 30.0, 0.7]],
+            ['c' => 'azul', 'p' => [1600.0, -600.0, 0.5]],
+        ], $c[0]['attrs']['tinta']);
+        $this->assertArrayNotHasKey('attrs', $c[1]);
+        $this->assertArrayHasKey('tinta', $c[2]['attrs']);
+        $this->assertArrayNotHasKey('tinta', $c[3]['attrs']);
+
+        $this->actingAs($this->user)->get(route('concursos.material.imprimir', $material))->assertOk()
+            ->assertSee('<p data-tinta><svg class="tinta-bloco" viewBox="0 0 1000 1000"', false)
+            ->assertSee('M-300 12 L1200 30', false)
+            ->assertSee('<div data-tinta><hr><svg', false);
     }
 
     public function test_nota_num_ponto_do_texto_e_limpa_e_some_quando_vazia(): void

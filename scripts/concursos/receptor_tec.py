@@ -19,6 +19,8 @@ Rotas:
     GET  /vigiar.js           -> o script do vigia (o favorito carrega daqui)
     GET  /feitos              -> ids dos cadernos já gravados (o navegador pula esses)
     POST /salvar?nome=...[&pasta=dpen] -> grava o JSON do caderno
+    POST /cadernos            -> lista da pasta do TEC (com a data de cada caderno) em cadernos-tec.json;
+                                 com --importar roda o concursos:tec-datas (data em que resolveu cada questão)
     POST /fim                 -> (com --importar) roda o concursos:tec-novos e devolve a saída
 Os POST só são aceitos vindos da página do TEC.
 """
@@ -28,7 +30,7 @@ import os
 import re
 import subprocess
 import tempfile
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 ORIGEM = 'https://www.tecconcursos.com.br'
@@ -111,6 +113,8 @@ def main():
             u = urlparse(self.path)
             if u.path == '/fim':
                 return self.fim()
+            if u.path == '/cadernos':
+                return self.cadernos()
             q = parse_qs(u.query)
             nome = q.get('nome', [''])[0]
             pasta = q.get('pasta', [''])[0]
@@ -136,6 +140,30 @@ def main():
             print(f'salvo {onde}{nome}: {len(dados["questoes"])} questões, {erradas} erradas', flush=True)
             self.responder(200, b'ok')
 
+        def cadernos(self):
+            """Lista da pasta do TEC (id, nome, datas) -> cadernos-tec.json; dá a data de cada caderno."""
+            try:
+                lista = json.loads(self.rfile.read(int(self.headers.get('Content-Length', 0))))
+                if not isinstance(lista, list):
+                    raise ValueError
+            except ValueError:
+                return self.responder(400, b'json invalido')
+            fd, temp = tempfile.mkstemp(dir=base, suffix='.tmp')
+            with os.fdopen(fd, 'w', encoding='utf-8') as f:
+                json.dump(lista, f, ensure_ascii=False, indent=1)
+            os.replace(temp, os.path.join(base, 'cadernos-tec.json'))
+            print(f'lista do TEC salva: {len(lista)} cadernos', flush=True)
+            saida = f'{len(lista)} cadernos na lista.'
+            if a.importar:
+                try:
+                    p = subprocess.run(['php', 'artisan', 'concursos:tec-datas'], cwd=REPO, capture_output=True,
+                                       text=True, encoding='utf-8', errors='replace', timeout=300)
+                    saida = re.sub(r'\x1b\[[0-9;]*m', '', (p.stdout + p.stderr)).strip()
+                    print(saida, flush=True)
+                except (OSError, subprocess.TimeoutExpired) as e:
+                    saida = f'Falhou ao rodar o php artisan: {e}'
+            self.responder(200, saida.encode())
+
         def fim(self):
             if not a.importar:
                 return self.responder(200, 'Receptor sem --importar: rode php artisan concursos:tec-novos.'.encode())
@@ -152,7 +180,8 @@ def main():
         def log_message(self, fmt, *args):
             pass
 
-    class Servidor(HTTPServer):
+    class Servidor(ThreadingHTTPServer):
+        daemon_threads = True  # um pedido preso (ex.: o php demorando) não trava os outros
         # No Windows o padrão (SO_REUSEADDR) deixa dois receptores na mesma porta e o antigo
         # continua atendendo: sem reuso, um segundo receptor falha logo avisando.
         allow_reuse_address = False

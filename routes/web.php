@@ -14,7 +14,6 @@ use App\Http\Controllers\ConcursosController;
 use App\Http\Controllers\StudyRoomsController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\MercadoController;
-use App\Http\Controllers\TreinosController;
 use App\Http\Controllers\Api\TvWidgetController;
 
 Route::get('/', function () {
@@ -196,6 +195,18 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'index'])->name('material.index');
         Route::post('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'store'])->name('material.store');
         Route::get('/revisoes', [\App\Http\Controllers\Concursos\MaterialController::class, 'revisoes'])->name('revisoes');
+        Route::post('/tec/cadernos-novos', [\App\Http\Controllers\Concursos\TecVigiaController::class, 'iniciar'])->name('tec.vigia');
+
+        // Flashcards (Anki/SRS) separados por matéria e assunto
+        Route::prefix('flashcards')->name('flashcards.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'index'])->name('index');
+            Route::get('/overview', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'overview'])->name('overview');
+            Route::get('/queue', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'queue'])->name('queue');
+            Route::post('/review', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'review'])->name('review');
+            Route::post('/suspend', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'suspend'])->name('suspend');
+            Route::post('/cards', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'storeCard'])->name('cards.store');
+            Route::get('/metrics', [\App\Http\Controllers\Concursos\FlashcardsController::class, 'metrics'])->name('metrics');
+        });
         // Material de resumo como livro: capítulos, editor visual, notas na margem e imagens.
         Route::get('/material/{material}', [\App\Http\Controllers\Concursos\LivroController::class, 'show'])->whereNumber('material')->name('material.show');
         Route::get('/material/{material}/capitulos/{capitulo}', [\App\Http\Controllers\Concursos\LivroController::class, 'capitulo'])->whereNumber(['material', 'capitulo'])->name('material.capitulo');
@@ -217,6 +228,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material/questoes/{questao}/trechos', [\App\Http\Controllers\Concursos\RefazerController::class, 'trechos'])->whereNumber('questao')->name('material.questoes.trechos');
         Route::get('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'comentario'])->whereNumber('questao')->name('material.questoes.comentario');
         Route::put('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarComentario'])->whereNumber('questao')->name('material.questoes.comentario.salvar');
+        Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
+        Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
@@ -265,44 +278,5 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     Route::patch('/salario/holerites/{mesAno}/outlier', [SalaryController::class, 'toggleOutlier'])
         ->where('mesAno', '\d{4}-\d{2}')
         ->name('salary.payslips.outlier');
-
-    // Sistema 10 - Treinos & Exercícios Físicos & BodyTracker
-    Route::get('/treinos', [TreinosController::class, 'index'])->name('treinos.index');
-    Route::post('/treinos/plans', [TreinosController::class, 'storePlan'])->name('treinos.plans.store');
-    Route::delete('/treinos/plans/{id}', [TreinosController::class, 'destroyPlan'])->name('treinos.plans.destroy');
-    Route::post('/treinos/plans/generate-default', [TreinosController::class, 'generateDefaultPlans'])->name('treinos.plans.generate-default');
-
-    Route::post('/treinos/gears', [TreinosController::class, 'storeGear'])->name('treinos.gears.store');
-    Route::delete('/treinos/gears/{id}', [TreinosController::class, 'destroyGear'])->name('treinos.gears.destroy');
-
-    Route::post('/treinos/prs', [TreinosController::class, 'storePr'])->name('treinos.prs.store');
-    Route::delete('/treinos/prs/{id}', [TreinosController::class, 'destroyPr'])->name('treinos.prs.destroy');
-
-    Route::post('/treinos/sessions', [TreinosController::class, 'storeSession'])->name('treinos.sessions.store');
-    Route::delete('/treinos/sessions/{id}', [TreinosController::class, 'destroySession'])->name('treinos.sessions.destroy');
-
-    // Módulo Coach IA Gemini (Almoço/Refeição Livre, Treino Extra, Revisão Diária)
-    Route::post('/treinos/ai/analyze-meal', [TreinosController::class, 'analyzeMeal'])->name('treinos.ai.analyze-meal');
-    Route::post('/treinos/ai/analyze-workout', [TreinosController::class, 'analyzeWorkout'])->name('treinos.ai.analyze-workout');
-    Route::post('/treinos/ai/daily-review', [TreinosController::class, 'dailyReview'])->name('treinos.ai.daily-review');
-    Route::post('/treinos/ai/apply-suggestion', [TreinosController::class, 'applyAiSuggestion'])->name('treinos.ai.apply-suggestion');
-
-    Route::get('/tracker/photos/{id}', [\App\Http\Controllers\BodyTrackerController::class, 'showPhotoFile'])->name('tracker.photo.show');
-
-    // Endpoints REST do BodyTracker (documentação técnica)
-    Route::prefix('api/tracker')->group(function () {
-        Route::post('/daily-log', [\App\Http\Controllers\BodyTrackerController::class, 'saveDailyLog'])->name('api.tracker.daily-log.save');
-        Route::get('/daily-log/today', [\App\Http\Controllers\BodyTrackerController::class, 'todayDailyLog'])->name('api.tracker.daily-log.today');
-        Route::get('/daily-log/by-date', [\App\Http\Controllers\BodyTrackerController::class, 'getDailyLogByDate'])->name('api.tracker.daily-log.by-date');
-        Route::get('/daily-log', [\App\Http\Controllers\BodyTrackerController::class, 'getDailyLogs'])->name('api.tracker.daily-log.index');
-
-        Route::post('/measurements', [\App\Http\Controllers\BodyTrackerController::class, 'saveMeasurement'])->name('api.tracker.measurements.save');
-        Route::get('/measurements/latest', [\App\Http\Controllers\BodyTrackerController::class, 'latestMeasurement'])->name('api.tracker.measurements.latest');
-        Route::get('/measurements/summary-deltas', [\App\Http\Controllers\BodyTrackerController::class, 'summaryDeltas'])->name('api.tracker.measurements.summary-deltas');
-
-        Route::post('/photos', [\App\Http\Controllers\BodyTrackerController::class, 'uploadPhoto'])->name('api.tracker.photos.upload');
-        Route::get('/photos', [\App\Http\Controllers\BodyTrackerController::class, 'getPhotos'])->name('api.tracker.photos.index');
-        Route::delete('/photos/{id}', [\App\Http\Controllers\BodyTrackerController::class, 'deletePhoto'])->name('api.tracker.photos.delete');
-    });
 });
 

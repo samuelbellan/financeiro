@@ -22,7 +22,7 @@ class ModulosAccessTest extends TestCase
     {
         $u = $this->convidado();
 
-        foreach (['/financas', '/financas/mercado', '/salario', '/treinos', '/api/tracker/daily-log/today'] as $url) {
+        foreach (['/financas', '/financas/mercado', '/salario'] as $url) {
             $this->actingAs($u)->get($url)->assertForbidden();
         }
     }
@@ -43,7 +43,6 @@ class ModulosAccessTest extends TestCase
             ->assertOk()
             ->assertDontSee(route('financas.index'), false)
             ->assertDontSee(route('salary.index'), false)
-            ->assertDontSee(route('treinos.index'), false)
             ->assertSee(route('estudos.index'), false);
     }
 

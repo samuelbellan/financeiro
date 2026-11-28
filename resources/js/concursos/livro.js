@@ -42,6 +42,14 @@ async function montarCapitulo() {
             titulo.contentEditable = editando ? 'plaintext-only' : 'false';
         },
     });
+    // O topo (Caneta, Foco, Editar/Concluir e a barra de formatação) fica grudado enquanto rola; a
+    // sombra só aparece quando ele já saiu do lugar (e, no celular, as migalhas somem para ocupar menos).
+    const topo = document.querySelector('[data-topo-fixo]');
+    if (topo) {
+        const marca = el('div', { 'aria-hidden': 'true' });
+        topo.before(marca);
+        new IntersectionObserver(([e]) => topo.classList.toggle('grudado', !e.isIntersecting)).observe(marca);
+    }
     estatico.remove();
     alvo.hidden = false;
     montarPainel(editor);

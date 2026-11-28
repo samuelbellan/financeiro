@@ -87,15 +87,6 @@
                     </a>
                     @endif
 
-                    @if (auth()->user()->podeAcessar('treinos'))
-                    <a href="{{ route('treinos.index') }}" class="nav-item">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"></path>
-                        </svg>
-                        <span>Treinos & Exercícios</span>
-                    </a>
-                    @endif
-
                     @if(auth()->user()->is_admin)
                     <a href="{{ route('admin.convites') }}" class="nav-item" style="color: #60a5fa;">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -265,19 +256,6 @@
                         <a href="{{ route('salary.index') }}" class="card-link">Acessar →</a>
                     </div>
                                         @endif
-
-                    @if (auth()->user()->podeAcessar('treinos'))
-                    <div class="info-card">
-                        <div class="card-icon card-icon-blue" style="background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M6 5v14M18 5v14M2 9v6M22 9v6M6 12h12"></path>
-                            </svg>
-                        </div>
-                        <h3>Treinos & Exercícios</h3>
-                        <p>Acompanhamento completo de musculação, corrida, alongamento, composição corporal e PRs.</p>
-                        <a href="{{ route('treinos.index') }}" class="card-link">Acessar →</a>
-                    </div>
-                    @endif
 
                     @if(auth()->user()->is_admin)
                     <div class="info-card">
