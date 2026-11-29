@@ -19,11 +19,17 @@ class TrechosErrados
 
     protected const BUDGET_SECONDS = 40;
 
-    /** @return array<string, array{trechos: list<string>, motivo: string}>|null */
+    /**
+     * Gera uma vez e guarda. Marcações antigas (sem "corrigida") são refeitas na próxima vez; se o
+     * Gemini falhar, vale a antiga (os grifos continuam, só sem a versão corrigida).
+     *
+     * @return array<string, array{trechos: list<string>, motivo: string, corrigida?: string}>|null
+     */
     public function para(MaterialQuestao $q): ?array
     {
-        if ($q->trechos_errados !== null) {
-            return $q->trechos_errados;
+        $salvo = $q->trechos_errados;
+        if ($salvo !== null && !self::semCorrigida($salvo)) {
+            return $salvo;
         }
         $textos = self::textosErrados($q);
         if (!$textos) {
@@ -31,7 +37,19 @@ class TrechosErrados
         }
         $itens = $this->perguntar($q, $textos);
 
-        return $itens === null ? null : self::aplicar($q, $itens);
+        return $itens === null ? $salvo : self::aplicar($q, $itens);
+    }
+
+    /** Marcação de antes da versão corrigida: alguma alternativa sem o campo. */
+    public static function semCorrigida(array $salvo): bool
+    {
+        foreach ($salvo as $item) {
+            if (is_array($item) && !array_key_exists('corrigida', $item)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -55,7 +73,10 @@ class TrechosErrados
                 array_map(fn ($t) => trim((string) $t), (array) ($item['trechos'] ?? [])),
                 fn ($t) => $t !== '' && self::contem($textos[$chave], $t),
             )));
-            $saida[$chave] = ['trechos' => $trechos, 'motivo' => mb_substr(trim((string) ($item['motivo'] ?? '')), 0, 500)];
+            $saida[$chave] = ['trechos' => $trechos, 'motivo' => mb_substr(trim((string) ($item['motivo'] ?? '')), 0, 600)];
+            if (array_key_exists('corrigida', $item)) { // pacotes antigos do chat não trazem
+                $saida[$chave]['corrigida'] = mb_substr(trim((string) $item['corrigida']), 0, 1500);
+            }
         }
         $q->forceFill(['trechos_errados' => $saida])->save();
 
@@ -111,7 +132,10 @@ class TrechosErrados
         $prompt .= "\nRegras para \"trechos\": copie LITERALMENTE do texto, sem mudar nenhuma letra, acento ou pontuação; "
             . 'use o menor trecho que carrega o erro (uma palavra ou expressão curta, não a alternativa inteira), salvo quando o erro '
             . "for a alternativa toda (ex.: ordem invertida); no máximo 3 trechos por alternativa.\n"
-            . "\"motivo\": uma frase curta, em português, dizendo qual seria o certo.";
+            . "\"motivo\": em português, uma ou duas frases explicando POR QUE está errada (qual é a regra certa e, se souber "
+            . "com certeza, o dispositivo: \"art. 71, X, CF\"). Sem \"a alternativa está errada porque\" e sem repetir o enunciado.\n"
+            . "\"corrigida\": a alternativa reescrita para ficar CORRETA, mantendo o máximo da redação da banca e trocando só o "
+            . "necessário (em Certo/Errado, o item reescrito como certo, sem o comando \"julgue o item\").";
 
         $schema = [
             'type' => 'OBJECT',
@@ -121,8 +145,9 @@ class TrechosErrados
                     'letra' => ['type' => 'STRING'],
                     'trechos' => ['type' => 'ARRAY', 'items' => ['type' => 'STRING']],
                     'motivo' => ['type' => 'STRING'],
+                    'corrigida' => ['type' => 'STRING'],
                 ],
-                'required' => ['letra', 'trechos', 'motivo'],
+                'required' => ['letra', 'trechos', 'motivo', 'corrigida'],
             ]]],
             'required' => ['itens'],
         ];

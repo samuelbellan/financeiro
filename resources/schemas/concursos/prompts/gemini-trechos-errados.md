@@ -34,7 +34,9 @@ Use só as questões do pacote: não pule nenhuma e não acrescente outras.
 5. **`motivo`:** uma frase curta, em português, dizendo qual seria o certo e, se souber com
    certeza, o dispositivo ("Interrompe, não suspende (art. 202, VI, CC)."). Sem "a alternativa está
    errada porque" e sem repetir o enunciado. Máximo de 300 caracteres.
-6. **Questão sem alternativas legíveis, anulada ou ininteligível:** devolva `"itens": []`.
+6. **`corrigida`:** a alternativa reescrita para ficar CORRETA, mantendo o máximo da redação da
+   banca e trocando só o necessário. Em C/E, o item reescrito como certo, sem o "julgue o item".
+7. **Questão sem alternativas legíveis, anulada ou ininteligível:** devolva `"itens": []`.
 
 ## 4. EXEMPLO
 Pacote:
@@ -49,10 +51,10 @@ Pacote:
 Resposta para essa questão:
 ```
 {"id": 776, "itens": [
-  {"letra": "B", "trechos": ["presidencialismo"], "motivo": "Presidencialismo é sistema de governo; a forma de governo é a República."},
-  {"letra": "C", "trechos": ["presidencialismo"], "motivo": "Presidencialismo é sistema de governo; a forma de Estado é a Federação."},
-  {"letra": "D", "trechos": ["República e Federação"], "motivo": "Ordem invertida: o enunciado pede, respectivamente, Estado (Federação) e governo (República)."},
-  {"letra": "E", "trechos": ["República", "presidencialismo"], "motivo": "A forma de Estado é a Federação, e presidencialismo é sistema, não forma de governo."}
+  {"letra": "B", "trechos": ["presidencialismo"], "motivo": "Presidencialismo é sistema de governo; a forma de governo é a República.", "corrigida": "Federação e República"},
+  {"letra": "C", "trechos": ["presidencialismo"], "motivo": "Presidencialismo é sistema de governo; a forma de Estado é a Federação.", "corrigida": "Federação e República"},
+  {"letra": "D", "trechos": ["República e Federação"], "motivo": "Ordem invertida: o enunciado pede, respectivamente, Estado (Federação) e governo (República).", "corrigida": "Federação e República"},
+  {"letra": "E", "trechos": ["República", "presidencialismo"], "motivo": "A forma de Estado é a Federação, e presidencialismo é sistema, não forma de governo.", "corrigida": "Federação e República"}
 ]}
 ```
 
@@ -62,7 +64,7 @@ Responda SOMENTE com JSON válido, sem texto antes ou depois e sem bloco de cód
 {
   "lote": <lote do pacote>,
   "questoes": [
-    {"id": <id do pacote, número>, "itens": [{"letra": "B", "trechos": ["..."], "motivo": "..."}]}
+    {"id": <id do pacote, número>, "itens": [{"letra": "B", "trechos": ["..."], "motivo": "...", "corrigida": "..."}]}
   ]
 }
 ```

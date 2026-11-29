@@ -141,9 +141,15 @@
     .etq { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
     mark.errado { background: var(--no-soft); color: var(--no); font-weight: 600; border-radius: 4px; padding: 0 2px; box-shadow: inset 0 -2px 0 var(--no); animation: surgir .3s var(--mola); cursor: help; }
     .opt.travada:has(mark.errado) { opacity: .9; }
-    .porque { font-size: 14px; margin: -2px 0 10px; display: grid; gap: 4px; }
-    .porque b { color: var(--no); }
+    .porque { font-size: 14px; margin: -2px 0 12px; display: grid; gap: 8px; }
     .porque.carregando { color: var(--muted); }
+    .porque .pq-tit { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .porque .pq-alt { border: 1px solid var(--line); border-left: 3px solid var(--no); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; animation: surgir .3s var(--mola); }
+    .porque .pq-alt.marcada { background: var(--no-soft); }
+    .porque .pq-letra { font-weight: 700; color: var(--no); margin-right: 4px; }
+    .porque .pq-corr { color: var(--muted); }
+    .porque .pq-corr b { color: var(--ok); font-weight: 700; margin-right: 4px; }
+    .porque .pq-corr span { color: var(--ink); }
     .ponto-card + .ponto-card { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
 @endsection
 
@@ -635,12 +641,12 @@
         $('[data-prox]').focus({ preventScroll: true });
     }
 
-    // Depois de responder: grifa em vermelho o que torna cada alternativa errada (gerado uma vez pelo
-    // Gemini e guardado na questão). Em Certo/Errado, o grifo vai no próprio item. No erro, também
-    // explica por que a marcada está errada; no acerto, só grifa as outras, sem aviso de espera.
+    // Depois de responder: grifa em vermelho o que torna cada alternativa errada e explica, uma a uma,
+    // por que está errada e como ficaria certa (gerado uma vez pelo Gemini e guardado na questão). Em
+    // Certo/Errado, o grifo e a explicação são do próprio item. A marcada (no erro) vem primeiro.
     async function grifarErros(q, letra, acertou) {
         const box = $('[data-porque]');
-        if (!acertou) { box.className = 'porque carregando'; box.textContent = 'Procurando o erro das alternativas…'; box.hidden = false; }
+        box.className = 'porque carregando'; box.textContent = 'Analisando as alternativas erradas…'; box.hidden = false;
         let t = null;
         try {
             const resp = await fetch(q.trechos, { headers: { 'Accept': 'application/json' } });
@@ -653,14 +659,22 @@
         } else {
             document.querySelectorAll('.opt').forEach(b => { if (t[b.dataset.letra]) grifar(b.querySelector('.tx'), t[b.dataset.letra]); });
         }
-        const marcada = acertou ? null : (q.tipo === 'CE' ? t.enunciado : t[letra]);
         box.className = 'porque';
         box.replaceChildren();
-        if (marcada?.motivo) {
-            const p = document.createElement('div');
-            const b = document.createElement('b'); b.textContent = q.tipo === 'CE' ? 'Por que está errado: ' : `Por que ${letra} está errada: `;
-            p.append(b, marcada.motivo);
-            box.append(p);
+        const el = (tag, cls, ...filhos) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...filhos); return e; };
+        const chaves = q.tipo === 'CE' ? ['enunciado'] : Object.keys(t).sort((x, y) => (x === letra ? -1 : y === letra ? 1 : x.localeCompare(y)));
+        const itens = chaves.map(k => [k, t[k]]).filter(([, v]) => v && (v.motivo || v.corrigida));
+        if (itens.length) {
+            box.append(el('div', 'pq-tit', q.tipo === 'CE' ? 'Por que o item está errado' : (acertou ? 'Por que as outras estão erradas' : 'Por que as alternativas estão erradas')));
+            itens.forEach(([k, v]) => {
+                const card = el('div', 'pq-alt' + (!acertou && (k === letra || q.tipo === 'CE') ? ' marcada' : ''));
+                const motivo = el('div', '');
+                if (q.tipo !== 'CE') motivo.append(el('span', 'pq-letra', k + ')'));
+                motivo.append(v.motivo || '');
+                card.append(motivo);
+                if (v.corrigida) card.append(el('div', 'pq-corr', el('b', '', 'Corrigida:'), el('span', '', v.corrigida)));
+                box.append(card);
+            });
         }
         box.hidden = !box.childElementCount;
     }

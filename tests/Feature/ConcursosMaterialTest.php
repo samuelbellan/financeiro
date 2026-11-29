@@ -337,7 +337,7 @@ MD;
         $this->importarQuestoes();
         $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
         $resposta = ['itens' => [
-            ['letra' => 'A', 'trechos' => ['DEZ  dias', 'inexistente'], 'motivo' => 'São cinco dias.'],
+            ['letra' => 'A', 'trechos' => ['DEZ  dias', 'inexistente'], 'motivo' => 'São cinco dias.', 'corrigida' => 'O prazo é de cinco dias.'],
             ['letra' => 'B', 'trechos' => ['cinco'], 'motivo' => 'É o gabarito, não entra.'],
         ]];
         $gemini = fn ($json) => ['candidates' => [['content' => ['parts' => [['text' => json_encode($json)]]]]]];
@@ -346,10 +346,11 @@ MD;
 
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertForbidden();
         $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A'])->assertOk();
-        $esperado = ['trechos' => ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.']]];
+        $esperado = ['trechos' => ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.', 'corrigida' => 'O prazo é de cinco dias.']]];
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson($esperado);
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson($esperado);
         Http::assertSentCount(1); // a segunda vem do banco
+        $this->assertStringContainsString('"corrigida"', json_encode(Http::recorded()[0][0]->data()));
 
         // Certo/Errado com gabarito E: o grifo vai no enunciado.
         $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
@@ -359,6 +360,28 @@ MD;
 
         $outro = User::factory()->create();
         $this->actingAs($outro)->getJson(route('concursos.material.questoes.trechos', $q1))->assertNotFound();
+    }
+
+    public function test_marcacao_antiga_sem_corrigida_e_refeita_e_fica_se_o_gemini_falhar(): void
+    {
+        config(['services.gemini.key' => 'chave-teste']);
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $antiga = ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'Velho.']];
+        $q1->forceFill(['trechos_errados' => $antiga])->save();
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B'])->assertOk();
+
+        $novo = ['itens' => [['letra' => 'A', 'trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.', 'corrigida' => 'Cinco dias.']]];
+        $falha = Http::sequence();
+        for ($k = 0; $k < 4; $k++) {
+            $falha->push('erro', 500); // os quatro modelos falham na primeira vez
+        }
+        Http::fake(['generativelanguage.googleapis.com/*' => $falha->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($novo)]]]]]])]);
+        $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson(['trechos' => $antiga]);
+
+        $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()
+            ->assertJsonPath('trechos.A.corrigida', 'Cinco dias.');
+        $this->assertSame('Cinco dias.', $q1->fresh()->trechos_errados['A']['corrigida']);
     }
 
     public function test_painel_de_desempenho_filtros_por_assunto_e_data_e_historico(): void
