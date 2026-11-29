@@ -475,8 +475,8 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1795861294.5236537,
-    "ast_hash": "0f2f4f9bae5a35ccca8d6a463f9c075d",
+    "mtime": 1795862072.0025487,
+    "ast_hash": "6e50bbe62eb458e449b9e9ef0c4e7f13",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -500,8 +500,8 @@
     "semantic_hash": ""
   },
   "vite.config.js": {
-    "mtime": 1795778590.1952991,
-    "ast_hash": "c546ec8776a79e206bb63ece38211459",
+    "mtime": 1795862074.8568423,
+    "ast_hash": "a8500d75b86a0ea2160f0082b70039a4",
     "semantic_hash": ""
   },
   ".agents/rules/graphify.md": {
@@ -1065,8 +1065,8 @@
     "semantic_hash": ""
   },
   "resources/js/estudos/main.js": {
-    "mtime": 1795861494.1445692,
-    "ast_hash": "ae272fd120050d672d3acb1ed4a5a341",
+    "mtime": 1795861986.2230606,
+    "ast_hash": "42224cb422009c76e473f16c3c564764",
     "semantic_hash": ""
   },
   "resources/js/estudos/metrics.js": {
@@ -1080,8 +1080,8 @@
     "semantic_hash": ""
   },
   "resources/views/estudos/app.blade.php": {
-    "mtime": 1795861488.0777154,
-    "ast_hash": "63a94c57e4499abc0265f31189cbb6b0",
+    "mtime": 1795861979.9499748,
+    "ast_hash": "240ce747e9a50c9ec2e3073968b6504b",
     "semantic_hash": ""
   },
   "tests/Feature/BackupEstudosCommandTest.php": {
@@ -2555,8 +2555,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/layout.blade.php": {
-    "mtime": 1795766014.282619,
-    "ast_hash": "209dd6a8ec2104f8bc0608124b97c98b",
+    "mtime": 1795862073.4435716,
+    "ast_hash": "a2597fd1df1d6da7c6dfb1f35ec499dd",
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/acervo.blade.php": {
@@ -3099,11 +3099,6 @@
     "ast_hash": "0e7c5c7f741887d78bc0bed74d34a385",
     "semantic_hash": ""
   },
-  "app/Http/Controllers/EstudosFlashcardsController.php": {
-    "mtime": 1795861293.2908955,
-    "ast_hash": "b0097f3cd18b9fc2669e7078a0b1f512",
-    "semantic_hash": ""
-  },
   "app/Models/Concursos/LeiNota.php": {
     "mtime": 1795777043.4171574,
     "ast_hash": "a0d9e1115354e59d8427750021a70725",
@@ -3209,11 +3204,6 @@
     "ast_hash": "7d090e04c997a80e79a161ebb66f118d",
     "semantic_hash": ""
   },
-  "resources/js/estudos/flashcards.js": {
-    "mtime": 1795861485.699406,
-    "ast_hash": "c4c3c503350f5ab1efe5f0134e40c1ae",
-    "semantic_hash": ""
-  },
   "resources/views/concursos/material/_questoes_painel.blade.php": {
     "mtime": 1795792588.896327,
     "ast_hash": "17dd4af56026a1e298665fe5a8257e5e",
@@ -3260,8 +3250,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/EstudosFlashcardsTest.php": {
-    "mtime": 1795861551.4202406,
-    "ast_hash": "a77281f07f0a81d3f2a21958ff415613",
+    "mtime": 1795862202.5182486,
+    "ast_hash": "41365d9b509f2e28a7b4dbec014f1f57",
     "semantic_hash": ""
   },
   "docs/plano-backup-recuperacao.md": {
@@ -4767,6 +4757,21 @@
   "public/img/flashcards-media/fed5c30ff95b852f.jpg": {
     "mtime": 1795861367.143928,
     "ast_hash": "76a95298e70d11e204aec79689a912ae",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/FlashcardsController.php": {
+    "mtime": 1795862069.199653,
+    "ast_hash": "b1a310be91ef9efc52d39086289853b0",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/flashcards.js": {
+    "mtime": 1795862201.1629179,
+    "ast_hash": "4e3ce49ada86e2a03b622a1090375cad",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/flashcards/index.blade.php": {
+    "mtime": 1795862199.7306726,
+    "ast_hash": "385faf11d288fd69306ba7177b17d484",
     "semantic_hash": ""
   }
 }

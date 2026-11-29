@@ -83,6 +83,69 @@ class TecDatas
     }
 
     /**
+     * Grava em cada questão os cadernos do TEC em que ela estava (material_questoes.cadernos_tec:
+     * [{id, nome, data}], do mais antigo ao mais novo). Não depende da lista da pasta: sem ela o nome
+     * vem do próprio arquivo do caderno e a data fica vazia. Devolve quantas questões mudaram.
+     */
+    public function cadernos(int $userId): int
+    {
+        $lista = [];
+        if (is_file($this->arquivoLista())) {
+            foreach (json_decode((string) file_get_contents($this->arquivoLista()), true) ?: [] as $c) {
+                if (is_array($c) && isset($c['id'])) {
+                    $lista[(string) $c['id']] = $c;
+                }
+            }
+        }
+
+        // slug do material → nº da questão no TEC → [id do caderno → {id, nome, data}]
+        $porMaterial = [];
+        foreach (config('concursos.tec.subpastas', []) as $sub => $conf) {
+            foreach (glob($this->raiz . "/{$sub}/*.json") ?: [] as $arq) {
+                $cad = json_decode((string) file_get_contents($arq), true);
+                if (! is_array($cad['questoes'] ?? null)) {
+                    continue;
+                }
+                $id = (string) ($cad['cadernoId'] ?? explode('-', basename($arq), 2)[0]);
+                $data = isset($lista[$id]) ? self::dataDo($lista[$id]) : null;
+                $info = [
+                    'id' => $id,
+                    'nome' => (string) ($lista[$id]['nome'] ?? $cad['caderno'] ?? $id),
+                    'data' => $data?->toDateString(),
+                ];
+                foreach ($cad['questoes'] as $q) {
+                    if (isset($q['id'])) {
+                        $porMaterial[$conf['material']][(string) $q['id']][$id] = $info + ['errou' => ! empty($q['errou'])];
+                    }
+                }
+            }
+        }
+
+        $n = 0;
+        foreach ($porMaterial as $slug => $mapa) {
+            $material = Material::where('user_id', $userId)->where('slug', $slug)->first();
+            if (! $material) {
+                continue;
+            }
+            MaterialQuestao::where('material_id', $material->id)->whereNotNull('id_externo')
+                ->get(['id', 'id_externo', 'cadernos_tec'])
+                ->each(function ($q) use ($mapa, &$n) {
+                    $cads = $mapa[$q->id_externo] ?? null;
+                    if (! $cads) {
+                        return;
+                    }
+                    $cads = collect($cads)->sortBy(fn ($c) => ($c['data'] ?? '9999') . '-' . str_pad($c['id'], 12, '0', STR_PAD_LEFT))->values()->all();
+                    if ($cads !== $q->cadernos_tec) {
+                        $q->forceFill(['cadernos_tec' => $cads])->save();
+                        $n++;
+                    }
+                });
+        }
+
+        return $n;
+    }
+
+    /**
      * Grava data_tec nas questões do usuário. Devolve contagens por material.
      *
      * @return array{lista: int, materiais: array<string, array{questoes: int, atualizadas: int}>}

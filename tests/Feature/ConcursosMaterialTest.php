@@ -399,6 +399,36 @@ MD;
             ->assertSee('Desempenho por matéria')->assertSee('Prazos Inventados');
     }
 
+    public function test_filtra_pelo_caderno_do_tec_mesmo_com_nomes_iguais(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $raiz = sys_get_temp_dir() . '/tec-cads-' . uniqid();
+        mkdir("{$raiz}/inv", 0777, true);
+        config(['concursos.tec.subpastas' => ['inv' => ['material' => $material->slug, 'prefixo' => '']]]);
+        file_put_contents("{$raiz}/cadernos-tec.json", json_encode([
+            ['id' => '900', 'nome' => 'C01. INV (Teste)', 'data' => '05/01/2026'],
+            ['id' => '901', 'nome' => 'C01. INV (Teste)', 'data' => '22/11/2026'],
+        ]));
+        file_put_contents("{$raiz}/inv/900-C01.json", json_encode(['cadernoId' => '900', 'caderno' => 'C01. INV (Teste)', 'questoes' => [['id' => 111111, 'errou' => true], ['id' => 222222]]]));
+        file_put_contents("{$raiz}/inv/901-C01.json", json_encode(['cadernoId' => '901', 'caderno' => 'C01. INV (Teste)', 'questoes' => [['id' => 222222]]]));
+        // Sem a lista da pasta o nome vem do arquivo.
+        file_put_contents("{$raiz}/inv/902-C09.json", json_encode(['cadernoId' => '902', 'caderno' => 'C09. Avulso', 'questoes' => [['id' => 111111]]]));
+
+        $tec = new \App\Services\Concursos\TecDatas($raiz);
+        $this->assertSame(2, $tec->cadernos($this->user->id));
+        $this->assertSame(0, $tec->cadernos($this->user->id));
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $this->assertSame(['900', '901'], array_column($q2->cadernos_tec, 'id'));
+
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertOk()
+            ->assertSee('C01. INV (Teste) · 05/01/2026 (2, 1 erradas)')->assertSee('C01. INV (Teste) · 22/11/2026 (1')->assertSee('C09. Avulso · nº 902 (1');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '901', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '902', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+    }
+
     public function test_data_do_tec_vem_da_lista_de_cadernos_e_filtra(): void
     {
         $this->importarQuestoes();

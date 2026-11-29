@@ -47,6 +47,7 @@ class RefazerController extends Controller
         abort_unless($material->user_id === $request->user()->id, 404);
         $f = $request->validate([
             'secao' => ['nullable', 'integer'],
+            'caderno_tec' => ['nullable', 'string', 'max:20'], // id de um caderno do TEC (a seção junta vários)
             'ponto' => ['nullable', 'integer'],
             'capitulo' => ['nullable', 'integer'],
             'banca' => ['nullable', 'string', 'max:80'],
@@ -74,6 +75,7 @@ class RefazerController extends Controller
             ->when($f['ids'] ?? null, fn ($c, $ids) => $c->whereIn('id', array_map('intval', explode(',', $ids))))
             ->when($f['tec'] ?? null, fn ($c, $tec) => $c->whereIn('id_externo', explode(',', $tec)))
             ->when($f['secao'] ?? null, fn ($c, $s) => $c->where('secao_id', $s))
+            ->when($f['caderno_tec'] ?? null, fn ($c, $id) => $c->filter(fn ($q) => in_array($id, array_column($q->cadernos_tec ?? [], 'id'), true)))
             ->when($f['ponto'] ?? null, fn ($c, $p) => $c->where('ponto_id', $p))
             ->when($f['capitulo'] ?? null, fn ($c, $cap) => $c->whereIn('capitulo_id', $this->comSubcapitulos($material, (int) $cap)))
             ->when($f['banca'] ?? null, fn ($c, $b) => $c->filter(fn ($q) => self::banca($q) === $b))
@@ -129,6 +131,7 @@ class RefazerController extends Controller
             'capitulos' => $todas->whereNotNull('capitulo_id')->groupBy('capitulo_id')
                 ->map(fn ($qs) => ['id' => $qs->first()->capitulo_id, 'titulo' => $qs->first()->capitulo->titulo, 'n' => $qs->count()])
                 ->sortBy('titulo')->values(),
+            'cadernosTec' => $this->cadernosTec($todas),
             'bancas' => $todas->map(fn ($q) => self::banca($q))->filter()->countBy()->sortKeys(),
             'disponiveis' => $filtradas->count(),
             'fila' => $fila->map(fn ($q) => $this->paraTela($q))->all(),
@@ -378,6 +381,33 @@ class RefazerController extends Controller
             'caixa' => $q->caixa >= 1 && $q->caixa <= 3 ? $q->caixa : null,
             'refazer' => route('concursos.material.refazer', [$q->material_id, 'ids' => $q->id, 'situacao' => 'todas', 'iniciar' => 1]),
         ];
+    }
+
+    /**
+     * Cadernos do TEC de onde vieram as questões, na ordem das seções e da data, com o total de
+     * questões e de erradas de cada um. A data entra no rótulo porque há cadernos com o mesmo nome.
+     *
+     * @return Collection<int, array{id: string, titulo: string, total: int, erradas: int}>
+     */
+    private function cadernosTec(Collection $todas): Collection
+    {
+        $out = [];
+        foreach ($todas as $q) {
+            foreach ($q->cadernos_tec ?? [] as $c) {
+                $out[$c['id']] ??= ['id' => $c['id'], 'nome' => $c['nome'], 'data' => $c['data'] ?? null, 'total' => 0, 'erradas' => 0];
+                $out[$c['id']]['total']++;
+                $out[$c['id']]['erradas'] += ! empty($c['errou']) ? 1 : 0; // errou naquele caderno
+            }
+        }
+
+        return collect($out)
+            ->sortBy(fn ($c) => mb_strtolower($c['nome']) . '|' . ($c['data'] ?? '9999'))
+            ->map(fn ($c) => [
+                'id' => $c['id'],
+                'titulo' => $c['nome'] . ($c['data'] ? ' · ' . Carbon::parse($c['data'])->format('d/m/Y') : ' · nº ' . $c['id']),
+                'total' => $c['total'],
+                'erradas' => $c['erradas'],
+            ])->values();
     }
 
     /** "CESPE · 2024 · …" → banca (primeiro pedaço da origem). */

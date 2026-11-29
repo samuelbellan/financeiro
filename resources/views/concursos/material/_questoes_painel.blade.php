@@ -139,12 +139,20 @@
                     @foreach ($porAssunto as $a)<option value="{{ $a['id'] }}" @selected(($f['assunto'] ?? null) === $a['id'])>{{ $a['titulo'] }} ({{ $a['total'] }})</option>@endforeach
                 </select>
             </label>
-            <label>Caderno importado
+            <label>Seção (junta os cadernos de mesmo nº)
                 <select name="secao">
-                    <option value="">Todos</option>
+                    <option value="">Todas</option>
                     @foreach ($resumo as $r)<option value="{{ $r['id'] }}" @selected(($f['secao'] ?? null) == $r['id'])>{{ $r['titulo'] }} ({{ $r['total'] }})</option>@endforeach
                 </select>
             </label>
+            @if ($cadernosTec->isNotEmpty())
+            <label>Caderno do TEC
+                <select name="caderno_tec">
+                    <option value="">Todos</option>
+                    @foreach ($cadernosTec as $c)<option value="{{ $c['id'] }}" @selected(($f['caderno_tec'] ?? null) === $c['id'])>{{ $c['titulo'] }} ({{ $c['total'] }}{{ $c['erradas'] ? ', ' . $c['erradas'] . ' erradas' : '' }})</option>@endforeach
+                </select>
+            </label>
+            @endif
             @if ($capitulos->isNotEmpty())
             <label>Capítulo do livro
                 <select name="capitulo">

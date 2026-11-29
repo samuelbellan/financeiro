@@ -18,12 +18,57 @@ if (dados.editor) {
 }
 
 // ---------------------------------------------------------------------------------------------
+/**
+ * Abas "Resumo | PDF da aula" do capítulo que tem aula em PDF. O PDF só é carregado na primeira
+ * vez que a aba abre; "#pdf" no endereço lembra a aba ao recarregar ou compartilhar o link.
+ */
+function montarAbasAula() {
+    const secao = document.querySelector('[data-pdf]');
+    const pagina = document.querySelector('.livro-pagina');
+    const abas = [...document.querySelectorAll('[data-aba]')];
+    if (!secao || !pagina || !abas.length) return () => {};
+    let carregado = false;
+    const trocar = (aba, { endereco = true, rolar = true } = {}) => {
+        const pdf = aba === 'pdf';
+        const mudou = pagina.classList.contains('aba-pdf') !== pdf;
+        pagina.classList.toggle('aba-pdf', pdf);
+        abas.forEach(b => {
+            b.setAttribute('aria-selected', String(b.dataset.aba === aba));
+            b.tabIndex = b.dataset.aba === aba ? 0 : -1;
+        });
+        if (pdf && !carregado) {
+            carregado = true;
+            import('./livro/pdf-aula.js').then(m => m.montarPdfAula(secao));
+        }
+        if (endereco) history.replaceState(history.state, '', location.pathname + location.search + (pdf ? '#pdf' : ''));
+        if (mudou) {
+            window.dispatchEvent(new Event('resize')); // notas da margem se reposicionam
+            if (rolar && pagina.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + pagina.getBoundingClientRect().top });
+        }
+    };
+    abas.forEach((b, i) => {
+        b.addEventListener('click', () => trocar(b.dataset.aba));
+        b.addEventListener('keydown', e => {
+            if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+            const outra = abas[(i + (e.key === 'ArrowRight' ? 1 : abas.length - 1)) % abas.length];
+            outra.focus();
+            trocar(outra.dataset.aba);
+        });
+    });
+    document.querySelector('[data-caneta]')?.addEventListener('click', () => trocar('resumo'));
+    // Link de busca (?q=) ou âncora de outro lugar abre no resumo; sem nada, vale o padrão do servidor.
+    const params = new URLSearchParams(location.search);
+    const inicial = location.hash === '#pdf' ? 'pdf'
+        : (location.hash || params.has('q') || params.has('editar')) ? 'resumo'
+        : pagina.classList.contains('aba-pdf') ? 'pdf' : 'resumo';
+    trocar(inicial, { endereco: false, rolar: false });
+
+    return trocar;
+}
+
 async function montarCapitulo() {
     guardar(chaveUltimo, JSON.stringify({ url: location.pathname, titulo: dados.editor.titulo }));
-    const secaoPdf = document.querySelector('[data-pdf]');
-    if (secaoPdf) {
-        import('./livro/pdf-aula.js').then(m => m.montarPdfAula(secaoPdf));
-    }
+    const trocarAba = montarAbasAula();
     const { criarEditor } = await import('./livro/editor.js');
     const alvo = document.querySelector('[data-editor]');
     const estatico = document.querySelector('[data-estatico]');
@@ -40,6 +85,7 @@ async function montarCapitulo() {
             btn.textContent = editando ? 'Concluir' : 'Editar';
             btn.setAttribute('aria-pressed', String(editando));
             titulo.contentEditable = editando ? 'plaintext-only' : 'false';
+            if (editando) trocarAba('resumo');
         },
     });
     // O topo (Caneta, Foco, Editar/Concluir e a barra de formatação) fica grudado enquanto rola; a

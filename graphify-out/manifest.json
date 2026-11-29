@@ -135,8 +135,8 @@
     "semantic_hash": ""
   },
   "app/Models/User.php": {
-    "mtime": 1795540040.1083307,
-    "ast_hash": "a204acb0f5640041f75c5a74ee9bcb35",
+    "mtime": 1795902774.964698,
+    "ast_hash": "f70bd4117c3f84c7454e8e63118cc823",
     "semantic_hash": ""
   },
   "app/Models/WhatsappLog.php": {
@@ -440,28 +440,28 @@
     "semantic_hash": ""
   },
   "resources/views/financas/cartoes.blade.php": {
-    "mtime": 1795769364.7643523,
-    "ast_hash": "380f650c2350fce6a0206f36b569ac2d",
+    "mtime": 1795902819.391898,
+    "ast_hash": "1de3bff5c16615331c93ac8056e33322",
     "semantic_hash": ""
   },
   "resources/views/financas/categorias.blade.php": {
-    "mtime": 1795769365.9656916,
-    "ast_hash": "3f4613be7e563a83e8037022222151d1",
+    "mtime": 1795902820.680954,
+    "ast_hash": "63747df9658b666419a6eca7913a7146",
     "semantic_hash": ""
   },
   "resources/views/financas/index.blade.php": {
-    "mtime": 1795769363.4781196,
-    "ast_hash": "52b91c3216c983074ea1ae51718770ac",
+    "mtime": 1795902818.1231105,
+    "ast_hash": "5952021a2e886a1fff05ace757292688",
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1795778590.1857827,
-    "ast_hash": "50695caead0fb0d4aa50ddf6105727a6",
+    "mtime": 1795902816.765361,
+    "ast_hash": "bd25a999f087e84023ff9addb1e0c8f8",
     "semantic_hash": ""
   },
   "resources/views/salary/index.blade.php": {
-    "mtime": 1795423978.6475475,
-    "ast_hash": "8bb18e6362f3000093d22adc121db348",
+    "mtime": 1795902823.32746,
+    "ast_hash": "80bf556d5b4f31dfa4b80d5d35e883bc",
     "semantic_hash": ""
   },
   "resources/views/welcome.blade.php": {
@@ -475,8 +475,8 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1795862072.0025487,
-    "ast_hash": "6e50bbe62eb458e449b9e9ef0c4e7f13",
+    "mtime": 1795902809.7902813,
+    "ast_hash": "3d06cfd1d696fd231ebc3e06421f39e3",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -580,8 +580,8 @@
     "semantic_hash": ""
   },
   "resources/views/financas/mercado.blade.php": {
-    "mtime": 1795769366.9842587,
-    "ast_hash": "5ab6d943ea5f93622ddd7ff4e0e6a1e3",
+    "mtime": 1795902821.9465415,
+    "ast_hash": "8ec0ce3736fc8b663dba81ce52d6ec1e",
     "semantic_hash": ""
   },
   "tests/Feature/MercadoModuleTest.php": {
@@ -590,8 +590,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/ExportProductionDataCommand.php": {
-    "mtime": 1794988897.9162574,
-    "ast_hash": "f983a3c92d0844aa7d0cc1843da5c72c",
+    "mtime": 1795902775.9572227,
+    "ast_hash": "31fd0477159d66a5f08246ab20473763",
     "semantic_hash": ""
   },
   "database/seeders/ProductionDataSeeder.php": {
@@ -624,96 +624,6 @@
     "ast_hash": "e00f85750219d0aa1a8aaeab5cd194b2",
     "semantic_hash": ""
   },
-  "app/Models/Exercise.php": {
-    "mtime": 1788706090.3700058,
-    "ast_hash": "78c0d01789c0c53b20834c57d3828ae8",
-    "semantic_hash": ""
-  },
-  "app/Models/ExercisePersonalRecord.php": {
-    "mtime": 1788706090.3709817,
-    "ast_hash": "f7fcc0d153fd8fded5acbbf9a7a3c099",
-    "semantic_hash": ""
-  },
-  "app/Models/GearItem.php": {
-    "mtime": 1788706090.3709817,
-    "ast_hash": "24305d5f1620149263925acd8465a0d9",
-    "semantic_hash": ""
-  },
-  "app/Models/RunningLog.php": {
-    "mtime": 1788706090.3709817,
-    "ast_hash": "c8d221cf50050375495a929971244e5f",
-    "semantic_hash": ""
-  },
-  "app/Models/RunningSplit.php": {
-    "mtime": 1788706090.3724866,
-    "ast_hash": "590de18485cab4d2901a370a00bb06f7",
-    "semantic_hash": ""
-  },
-  "app/Models/StretchingLog.php": {
-    "mtime": 1788706090.3724866,
-    "ast_hash": "778a50db74a55c59ef8000a7ea717e04",
-    "semantic_hash": ""
-  },
-  "app/Models/UserBodyMetric.php": {
-    "mtime": 1788706090.374444,
-    "ast_hash": "9dace96bda6347d9154f8e6306edd880",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutGoal.php": {
-    "mtime": 1788706090.374444,
-    "ast_hash": "7abc693749c62ac6303743e9f90d5d91",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutPlan.php": {
-    "mtime": 1788706090.3754225,
-    "ast_hash": "fe1a4c60283c84da461712863d45a8a3",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutPlanItem.php": {
-    "mtime": 1788706090.3754225,
-    "ast_hash": "62853294091105b14c10a6146f7328e6",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutSession.php": {
-    "mtime": 1788706090.3763971,
-    "ast_hash": "3baef6e78cd6a350c51355d6ea41d15d",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutSessionExercise.php": {
-    "mtime": 1788706090.3763971,
-    "ast_hash": "b96f12b233bd20a6e08e5c5b82dd9b7a",
-    "semantic_hash": ""
-  },
-  "app/Models/WorkoutSet.php": {
-    "mtime": 1788706090.3773758,
-    "ast_hash": "003e4e6cdd52c4758800577024d4b93d",
-    "semantic_hash": ""
-  },
-  "database/migrations/2026_09_04_060000_create_workout_and_fitness_tables.php": {
-    "mtime": 1788706090.3864596,
-    "ast_hash": "90f32ea420263cd2219918e17e1462fd",
-    "semantic_hash": ""
-  },
-  "database/seeders/ExerciseCatalogSeeder.php": {
-    "mtime": 1788706090.3864596,
-    "ast_hash": "22ffdc4e124bc2e45d997e558e0ef8ae",
-    "semantic_hash": ""
-  },
-  "tests/Feature/WorkoutModuleTest.php": {
-    "mtime": 1789936244.1478162,
-    "ast_hash": "0e903629ee20f251775130fea62e81a1",
-    "semantic_hash": ""
-  },
-  "app/Http/Controllers/TreinosController.php": {
-    "mtime": 1790001333.8163843,
-    "ast_hash": "3919c499d5f736c676fe0033de59a27c",
-    "semantic_hash": ""
-  },
-  "resources/views/treinos/index.blade.php": {
-    "mtime": 1795423978.650548,
-    "ast_hash": "85a222eb118a0829da95ecfc0e6e2252",
-    "semantic_hash": ""
-  },
   "tests/Feature/TelegramWebhookTest.php": {
     "mtime": 1791554511.337271,
     "ast_hash": "e0188247162ae2adb6d19f31215d5d5f",
@@ -737,51 +647,6 @@
   "tests/Feature/TransactionSuggestionTest.php": {
     "mtime": 1789569249.944625,
     "ast_hash": "81b3ee9197770ad3c6e304bf5fcd514c",
-    "semantic_hash": ""
-  },
-  "app/Http/Controllers/BodyTrackerController.php": {
-    "mtime": 1790001775.794366,
-    "ast_hash": "72593c899c19e08234941f029e87b511",
-    "semantic_hash": ""
-  },
-  "app/Models/DailyLog.php": {
-    "mtime": 1790001751.904725,
-    "ast_hash": "50c33cf7c7461efe2ba9453f1b1caf4f",
-    "semantic_hash": ""
-  },
-  "app/Models/Measurement.php": {
-    "mtime": 1789934673.5899737,
-    "ast_hash": "4efed7bd844d83cbfb17d5e7806d3e4a",
-    "semantic_hash": ""
-  },
-  "app/Models/ProgressPhoto.php": {
-    "mtime": 1789934676.5519497,
-    "ast_hash": "228d4d557ef5cc47fd8f8df6e921286e",
-    "semantic_hash": ""
-  },
-  "app/Services/BodyTrackerService.php": {
-    "mtime": 1789935715.540714,
-    "ast_hash": "1cfac0f24848d2b2ca1e3156dc14dfcf",
-    "semantic_hash": ""
-  },
-  "database/migrations/2026_09_20_170000_create_body_tracker_tables.php": {
-    "mtime": 1789934663.1873047,
-    "ast_hash": "e8b5c478c7b14a2b3ef76feac0eedb67",
-    "semantic_hash": ""
-  },
-  "tests/Feature/BodyTrackerTest.php": {
-    "mtime": 1790001781.0259402,
-    "ast_hash": "d6e13267fb94dd3be6b06cd664b4b61e",
-    "semantic_hash": ""
-  },
-  "app/Services/FitnessAiService.php": {
-    "mtime": 1790001769.4755864,
-    "ast_hash": "d09d655dc9fa069fe756c795c2a0b647",
-    "semantic_hash": ""
-  },
-  "tests/Feature/FitnessAiModuleTest.php": {
-    "mtime": 1790001498.585772,
-    "ast_hash": "58e01c354afa3fd7865b48094cc1de44",
     "semantic_hash": ""
   },
   "app/Console/Commands/TelegramRegisterLocalCommand.php": {
@@ -2310,8 +2175,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Documento.php": {
-    "mtime": 1795860591.6071491,
-    "ast_hash": "4e7381f87354dd23badd8d0eacf165b1",
+    "mtime": 1795900689.0764244,
+    "ast_hash": "b2629ac1c01b3c047ac067a8c8bb1f29",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Grifador.php": {
@@ -2395,8 +2260,8 @@
     "semantic_hash": ""
   },
   "config/modulos.php": {
-    "mtime": 1795268040.7983823,
-    "ast_hash": "cd40b3f494ca500d0c23d36b8663cd1c",
+    "mtime": 1795902774.0750704,
+    "ast_hash": "f15b295e9a40640116ba9c39f21d7da8",
     "semantic_hash": ""
   },
   "database/migrations/2026_11_21_100000_add_modulos_to_users_table.php": {
@@ -2485,13 +2350,13 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro.js": {
-    "mtime": 1795857567.7636395,
-    "ast_hash": "6c6df99d851a67f173ade45720653246",
+    "mtime": 1795901195.9483716,
+    "ast_hash": "ea2ae232f28c08a40a68cb6af0672be8",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/editor.js": {
-    "mtime": 1795860640.7586668,
-    "ast_hash": "c31351eda4b27c83790792694fa2701d",
+    "mtime": 1795900667.6697934,
+    "ast_hash": "8c27aee08795083bf5bde84bf31979cd",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/extensoes.js": {
@@ -2590,8 +2455,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/imprimir.blade.php": {
-    "mtime": 1795860773.5442643,
-    "ast_hash": "822d3cf56ea02f757a0ca8217d8600d9",
+    "mtime": 1795900706.8757403,
+    "ast_hash": "9ee2197991c905db9119e5fd1c7996cf",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/index.blade.php": {
@@ -2600,8 +2465,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/livro.blade.php": {
-    "mtime": 1795860773.5432656,
-    "ast_hash": "ed4f8df36bf4e1fe2ae608b2f891ff9f",
+    "mtime": 1795901195.9473724,
+    "ast_hash": "419645360c406d6553fd7774739442d4",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/refazer.blade.php": {
@@ -2680,8 +2545,8 @@
     "semantic_hash": ""
   },
   "scripts/servidor-setup.ps1": {
-    "mtime": 1795270177.5231667,
-    "ast_hash": "3f24757fac3212424095cc9ec41c1bfe",
+    "mtime": 1795900047.946597,
+    "ast_hash": "9ac3cd0b7fd4a2081ca004b1fe35c33b",
     "semantic_hash": ""
   },
   "tests/Concerns/UsaBancoConcursos.php": {
@@ -2710,8 +2575,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosLivroTest.php": {
-    "mtime": 1795860801.3238068,
-    "ast_hash": "4e81f43652569ca64ef666f79f4703e2",
+    "mtime": 1795900706.8767452,
+    "ast_hash": "8ddfa77171bc775645c6fa15e636e626",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosMaterialTest.php": {
@@ -2760,8 +2625,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/ModulosAccessTest.php": {
-    "mtime": 1795270788.8091338,
-    "ast_hash": "7ea7fe67e03463a95fb6928eb05ef486",
+    "mtime": 1795902778.2635682,
+    "ast_hash": "5157e003ec34cc716b4ab7d72b6ac8f8",
     "semantic_hash": ""
   },
   "tests/Feature/MotorMetaTest.php": {
@@ -2945,8 +2810,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/caneta.js": {
-    "mtime": 1795776896.4382892,
-    "ast_hash": "537ce1a38f64e6973038c34456673704",
+    "mtime": 1795900654.9716837,
+    "ast_hash": "e70c1c5d74a8b7206a5741cb1e7b1696",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/leitura.js": {
@@ -2975,8 +2840,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/revisoes.blade.php": {
-    "mtime": 1795792024.7471104,
-    "ast_hash": "ff1864c85bee2e9e4ff84728c8ac50e5",
+    "mtime": 1795864629.5691562,
+    "ast_hash": "6d803600e8b5d6503895b393e704054f",
     "semantic_hash": ""
   },
   "resources/views/conta/senha.blade.php": {
@@ -2985,8 +2850,8 @@
     "semantic_hash": ""
   },
   "scripts/backup-drive-setup.ps1": {
-    "mtime": 1795778959.204294,
-    "ast_hash": "9a4a9b82ec1710a277fb56ff1e7a232f",
+    "mtime": 1795902657.2447176,
+    "ast_hash": "4feb06f38a24649f58fe618bef04681f",
     "semantic_hash": ""
   },
   "scripts/concursos/extrair_tec.js": {
@@ -2995,8 +2860,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/receptor_tec.py": {
-    "mtime": 1795792518.6035438,
-    "ast_hash": "2465d0648da53cd2a2e79654e90a27b4",
+    "mtime": 1795868860.9989207,
+    "ast_hash": "2cc70f7029773d78c284641f29420472",
     "semantic_hash": ""
   },
   "scripts/concursos/validar_grifos.py": {
@@ -3005,8 +2870,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/BackupDriveCommandTest.php": {
-    "mtime": 1795778590.1912935,
-    "ast_hash": "64f447f48b6965986077c3888bd97498",
+    "mtime": 1795902679.30338,
+    "ast_hash": "dc5a1b7eeae5d00bbfaa0bc09e435d4f",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosGrifosQuestoesTest.php": {
@@ -3075,8 +2940,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/ImportarPontosCommand.php": {
-    "mtime": 1795776327.8744423,
-    "ast_hash": "0e0abf5c2dd1006d7b0da58e1bf26495",
+    "mtime": 1795869211.4955933,
+    "ast_hash": "3bbefbb8fa1878359920a6f36cf11d64",
     "semantic_hash": ""
   },
   "app/Console/Commands/TecDatasCommand.php": {
@@ -3105,8 +2970,8 @@
     "semantic_hash": ""
   },
   "app/Services/AvisoBackup.php": {
-    "mtime": 1795778289.3511004,
-    "ast_hash": "1d91d122a0771208a37adbd19fed50cd",
+    "mtime": 1795902675.9921894,
+    "ast_hash": "d42cdf6f036810dd23d3c9b00408bca4",
     "semantic_hash": ""
   },
   "app/Services/Concursos/ComentarioGemini.php": {
@@ -3275,8 +3140,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/PROMPT-antigravity-cadernos-novos.md": {
-    "mtime": 1795776562.8878915,
-    "ast_hash": "4405e1124cbbc47f87f93ee737467dda",
+    "mtime": 1795864884.6600208,
+    "ast_hash": "35be92965ecb4b2f73e538b16839452f",
     "semantic_hash": ""
   },
   "public/img/flashcards-media/00012f45b4043b2a.jpg": {
@@ -4765,13 +4630,38 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/flashcards.js": {
-    "mtime": 1795862201.1629179,
-    "ast_hash": "4e3ce49ada86e2a03b622a1090375cad",
+    "mtime": 1795887456.899372,
+    "ast_hash": "9c80321acc6be685026c3a59a59408fe",
     "semantic_hash": ""
   },
   "resources/views/concursos/flashcards/index.blade.php": {
-    "mtime": 1795862199.7306726,
-    "ast_hash": "385faf11d288fd69306ba7177b17d484",
+    "mtime": 1795887463.131367,
+    "ast_hash": "dd9ce2c1423629e18698bce08e54cf4c",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/TecVigiaController.php": {
+    "mtime": 1795864618.675344,
+    "ast_hash": "4bf01c2820f89fdc222c3f6f71a4830c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_28_180000_drop_workout_and_body_tracker_tables.php": {
+    "mtime": 1795902779.539017,
+    "ast_hash": "62c4ffe745c4a7150cb7e5802c98c5f3",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/tinta-bloco.js": {
+    "mtime": 1795900629.1147592,
+    "ast_hash": "847a66edd66b070bdb018ffefc3ffb12",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/extensao-tec/manifest.json": {
+    "mtime": 1795864606.9387116,
+    "ast_hash": "4482b5570d197a76c69deee9f211dd91",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/extensao-tec/vigia.js": {
+    "mtime": 1795864606.9640546,
+    "ast_hash": "6475cb554bb9f12e07f1762305e102c0",
     "semantic_hash": ""
   }
 }

@@ -29,6 +29,7 @@ class TecDatasCommand extends Command
             return self::FAILURE;
         }
 
+        $this->info('Cadernos de origem: ' . $datas->cadernos($user->id) . ' questões atualizadas.');
         $r = $datas->atualizar($user->id);
         if (! $r['lista']) {
             $this->warn('Sem datas: falta ' . $datas->arquivoLista() . ' (rode o favorito do vigia logado no TEC) ou a lista não tem campo de data.');

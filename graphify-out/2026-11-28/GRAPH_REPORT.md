@@ -1,12 +1,12 @@
 # Graph Report - financeiro  (2026-11-28)
 
 ## Corpus Check
-- 662 files · ~2,368,770 words
+- 663 files · ~2,370,000 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 6468 nodes · 12840 edges · 496 communities (433 shown, 63 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 470 edges (avg confidence: 0.78)
+- 6483 nodes · 12877 edges · 506 communities (428 shown, 78 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 469 edges (avg confidence: 0.78)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
@@ -15,26 +15,26 @@
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Cartao
+- Carbon\Carbon
 - Illuminate\Http\JsonResponse
 - EventoAuxilioDTO
-- CartoesController
+- today
 - composer.json
 - EstudosGurujaTest
 - scripts
 - OfxImportService
 - dependencies
 - NBC TSP Estrutura Conceitual (R1)
-- formatDuration
-- Conta
+- addDays
+- concursos/flashcards.js
 - Carbon\CarbonImmutable
 - NBC TG Estrutura Conceitual para Relatório Financeiro
 - caderno.js
 - esc
-- LivroController
+- WorkoutSession
 - TelegramWebhookController
 - README.md
-- Illuminate\Database\Seeder
+- Exercise
 - TestCase
 - 🚀 Guia de Deploy em Nuvem - Sistema Financeiro & Concursos
 - metrics.js
@@ -56,10 +56,10 @@
 - main.js
 - GurujaMcpService
 - DailyLog
-- Exercise
+- WorkoutModuleTest
 - Constituição da República Federativa do Brasil de 1988
 - setup
-- web.php
+- AppServiceProvider
 - rules/graphify.md
 - workflows/graphify.md
 - entrypoint.sh
@@ -73,7 +73,7 @@
 - financas/index.blade.php
 - components.celular-modal
 - post-meta.js
-- GearItem
+- static
 - SalaryCalculatorService
 - NBC TG 26 (R5) — Apresentação das Demonstrações Contábeis
 - transaction-autocomplete.js
@@ -84,16 +84,16 @@
 - TÍTULO III
 - Instrução: post da meta da semana (carrossel) sem IA
 - Illuminate\Database\Migrations\Migration
-- Transacao
+- TransactionDeduplicationService
 - Tentativa
-- Perfil
+- Illuminate\Database\Eloquent\Relations\BelongsTo
 - SalaryProjectionTest.php
-- Categoria
+- Illuminate\Database\Eloquent\Relations\BelongsToMany
 - StudySyncService
 - bootstrap/app.php
 - psr-4
 - .count
-- dayStats
+- bosses.js
 - 24. INSTRUMENTOS FINANCEIROS
 - Lei Complementar nº 101/2000 — Lei de Responsabilidade Fiscal
 - require
@@ -105,7 +105,7 @@
 - Definições
 - Aplicação e outros materiais explicativos
 - gerar_dados.py
-- Illuminate\Support\Collection
+- ConcursosTecApiTest
 - Lei nº 4.320/1964 — Normas gerais de direito financeiro
 - render
 - NBC TG 03 (R3) — Demonstração dos Fluxos de Caixa
@@ -115,38 +115,40 @@
 - Módulo de estudos estilo YPT (offline)
 - refazer.js
 - ServidorDTO
-- FlashcardSrsService
+- TelegramWebhookRoutingTest
 - post-create-project-cmd
 - SalaryController
 - planImport
+- BackupConcursosCommand
 - Plano: backup completo no Google Drive e recuperação se o PC queimar
 - estudos-sw.js
 - Sabatina 2026-11-08 — Calculadora de projeção e gerador de mídias (Instagram)
-- CreditCardReconciliationTest
+- AvisoBackup
+- MaterialGrifoQuestao
 - TecCadernosNovos
-- CartaoCompra
+- Cartao
 - lei-notas.js
 - QualificacaoPermanenteDTO
 - /post-estudos semanal | semanal --parcial | diario [YYYY-MM-DD]
-- Subtopico
+- GeminiImportadorTest
 - BaseTeorica
 - Reancorador
 - Illuminate\Database\Eloquent\Relations\HasMany
 - Convite para teste — Horas de Estudo
-- studyTypeName
+- WorkoutSessionExercise
 - EditalTopico
 - editor.js
 - NotaFiscal
-- TreinosController.php
-- CartaoParcela
+- ExercisePersonalRecord
+- CreditCardReconciliationService
 - 11. ATIVO IMOBILIZADO
 - 2026_11_01_170000_add_is_owner_to_users_table.php
-- HtmlComentario
+- MaterialQuestao
 - 12. ATIVO INTANGÍVEL
 - inicio.js
 - NBC TSP 07 — Ativo Imobilizado
 - NBC TG 27 (R4) — Ativo Imobilizado
-- ConcursosController.php
+- BackupRestaurarCommandTest
 - Lei nº 9.784/1999 — Processo administrativo federal
 - Parte Geral — Contabilidade Aplicada ao Setor Público
 - NBC TG 23 (R2) — Políticas Contábeis, Mudança de Estimativa e Retificação de Erro
@@ -181,9 +183,9 @@
 - 4. BALANÇO PATRIMONIAL
 - 4.6.1. Natureza de Despesa
 - 4.7.4. Estágios da Execução dos Restos a Pagar
-- ReancoradorTest
+- PHPUnit\Framework\TestCase
 - 5.2.4. Baixa
-- MotorMeta
+- ResumoEstudosCommandTest
 - 6. DEMONSTRAÇÃO DOS FLUXOS DE CAIXA
 - 8. INVESTIMENTO EM COLIGADA E EM EMPREENDIMENTO CONTROLADO EM
 - Lei nº 13.709/2018 — Lei Geral de Proteção de Dados Pessoais
@@ -232,7 +234,7 @@
 - fundamento.js
 - CAPÍTULO XXI — GRUPO DE SOCIEDADES
 - Material
-- PacoteGeradorTest
+- audio.js
 - StatementImportService
 - 7. DEMONSTRAÇÃO DAS MUTAÇÕES NO PATRIMÔNIO LÍQUIDO
 - leis_planalto_para_md.py
@@ -255,12 +257,12 @@
 - lei-complementar-116-2003-iss.md
 - NetworkService
 - EstudosGurujaPostMetaTest
-- VadeMecumController.php
+- ConcursosVadeMecumTest
 - BackupDriveCommand
 - ConcursosMaterialTest
 - required
 - properties
-- Simulado
+- enum
 - type
 - Illuminate\Http\Request
 - TecCadernoParser
@@ -305,7 +307,7 @@
 - TecDatas
 - Contrato de dados: módulo de concursos (versão 1)
 - properties
-- ConcursosVadeMecumTest
+- 3.2. CLASSIFICAÇÕES DA RECEITA ORÇAMENTÁRIA
 - nota-ponto-no.js
 - enum
 - assunto
@@ -323,7 +325,7 @@
 - 24.7. RECLASSIFICAÇÃO DE ATIVOS FINANCEIROS
 - properties
 - properties
-- estudos/flashcards.js
+- 4.6. DÚVIDAS COMUNS REFERENTES À CLASSIFICAÇÃO ORÇAMENTÁRIA
 - TvWidgetEndpointTest
 - ONDE ESTÁ O ERRO DE CADA ALTERNATIVA (saída em JSON para o sistema)
 - Sabatina 2026-11-21 — Módulo de estudo para concursos dirigido por índices
@@ -331,12 +333,12 @@
 - items
 - topico
 - assunto_ref
-- IncidenciaLeis
+- 4.7. RESTOS A PAGAR
 - titulo
 - enum
 - lote
 - lote
-- TreinosController
+- WorkoutPlan
 - properties
 - Grifador
 - validar.py
@@ -348,7 +350,7 @@
 - alternativas
 - dispositivos
 - QualificacaoTemporariaDTO
-- banca
+- FitnessAiModuleTest
 - enum
 - numero
 - comum.schema.json
@@ -374,6 +376,14 @@
 - revisoes.blade.php
 - orgao
 - Illuminate\Support\Facades\Artisan
+- GurujaConnectCommand
+- EditalArea
+- EditalDisciplina
+- SalaryPayslip
+- 4.3. SISTEMA DE PROTEÇÃO SOCIAL DOS MILITARES DOS ESTADOS, DOS TERRITÓRIOS E DO DISTRITO FEDERAL (SPSM)
+- MaterialTentativa
+- 2026_10_31_140000_drop_legacy_study_tables.php
+- assunto_tec
 
 ## God Nodes (most connected - your core abstractions)
 1. `User` - 299 edges
@@ -402,19 +412,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (496 total, 63 thin omitted)
+## Communities (506 total, 78 thin omitted)
 
-### Community 0 - "Cartao"
-Cohesion: 0.13
-Nodes (7): Cartao, CartaoFaturaFechamento, CreditCardService, Carbon, Barryvdh\DomPDF\Facade\Pdf, Carbon\Carbon, CreditCardClosingTest
+### Community 0 - "Carbon\Carbon"
+Cohesion: 0.11
+Nodes (10): RegistraUsoConcursos, GeminiService, Carbon\Carbon, Illuminate\Http\UploadedFile, Illuminate\Support\Facades\Cache, Illuminate\Support\Facades\Http, Illuminate\Support\Facades\Log, Illuminate\Support\Facades\Validator (+2 more)
 
 ### Community 1 - "Illuminate\Http\JsonResponse"
-Cohesion: 0.18
-Nodes (3): BodyTrackerController, StudyRoomsController, Illuminate\Http\JsonResponse
+Cohesion: 0.06
+Nodes (12): TvWidgetController, BodyTrackerController, ConcursosController, EstudosController, HomeController, StudyRoomsController, ConcursoState, GurujaComandoResumoService (+4 more)
 
 ### Community 2 - "EventoAuxilioDTO"
 Cohesion: 0.18
 Nodes (4): EventoAuxilioDTO, self, FilhoDTO, self
+
+### Community 3 - "today"
+Cohesion: 0.10
+Nodes (37): applyTheme(), cards(), colorOf(), cssVar(), formatDay(), formatHM(), formatSigned(), hoursOf() (+29 more)
 
 ### Community 4 - "composer.json"
 Cohesion: 0.14
@@ -436,17 +450,17 @@ Nodes (43): chart.js, concurrently, idb, laravel-vite-plugin, dependencies, char
 Cohesion: 0.01
 Nodes (190): Acordos vinculantes que são igualmente não executados, Acordos vinculantes que são igualmente não executados, Agrupamento da informação, Alcance da estrutura conceitual e das NBCs TSP, Alcance da estrutura conceitual e das NBCs TSP, Aplicação das características qualitativas, Aplicação das características qualitativas, Aplicação das características qualitativas (+182 more)
 
-### Community 10 - "formatDuration"
-Cohesion: 0.08
-Nodes (57): cards(), folgaPicker(), formatBigHours(), formatDay(), formatHM(), formatSigned(), longDay(), metaBar() (+49 more)
+### Community 10 - "addDays"
+Cohesion: 0.16
+Nodes (24): folgaPicker(), formatBigHours(), longDay(), projInputs(), projPaces(), renderProjection(), renderProjHowMuch(), renderProjWhen() (+16 more)
 
-### Community 11 - "Conta"
-Cohesion: 0.12
-Nodes (3): Conta, Illuminate\Http\UploadedFile, StatementImportTest
+### Community 11 - "concursos/flashcards.js"
+Cohesion: 0.21
+Nodes (20): api(), destroyCharts(), esc(), exitSession(), heatClass(), loadMetrics(), loadOverview(), mountCharts() (+12 more)
 
 ### Community 12 - "Carbon\CarbonImmutable"
-Cohesion: 0.22
-Nodes (4): JornadaMeta, CarbonImmutable, CarbonImmutable, Carbon\CarbonImmutable
+Cohesion: 0.14
+Nodes (7): FlashcardsController, CarbonImmutable, JornadaMeta, CarbonImmutable, FlashcardSrsService, CarbonImmutable, Carbon\CarbonImmutable
 
 ### Community 13 - "NBC TG Estrutura Conceitual para Relatório Financeiro"
 Cohesion: 0.02
@@ -457,24 +471,24 @@ Cohesion: 0.09
 Nodes (43): answer(), applyFilter(), areaDraft, areaOf(), AREAS, areaStats(), areaStrip(), buildSol() (+35 more)
 
 ### Community 15 - "esc"
-Cohesion: 0.17
-Nodes (29): blockKey(), colorVars(), ddayChips(), esc(), jornadaForm(), liveSessions(), objectiveOptions(), openSessionDialog() (+21 more)
+Cohesion: 0.12
+Nodes (39): cycleMark(), allTypes(), blockKey(), bossCard(), bossLabel(), chargeBar(), chargeText(), colorVars() (+31 more)
 
 ### Community 17 - "TelegramWebhookController"
-Cohesion: 0.13
-Nodes (4): JsonResponse, TelegramWebhookController, WhatsappLog, WhatsappMessageParser
+Cohesion: 0.11
+Nodes (4): TelegramWebhookController, WhatsappLog, WhatsappMessageParser, WhatsappMessageParserTest
 
 ### Community 18 - "README.md"
 Cohesion: 0.25
 Nodes (7): About Laravel, Agentic Development, Code of Conduct, Contributing, Learning Laravel, License, Security Vulnerabilities
 
-### Community 19 - "Illuminate\Database\Seeder"
-Cohesion: 0.20
-Nodes (6): DatabaseSeeder, ExerciseCatalogSeeder, ProductionDataSeeder, UserSeeder, Illuminate\Database\Console\Seeds\WithoutModelEvents, Illuminate\Database\Seeder
+### Community 19 - "Exercise"
+Cohesion: 0.12
+Nodes (6): Exercise, DatabaseSeeder, ExerciseCatalogSeeder, ProductionDataSeeder, Illuminate\Database\Console\Seeds\WithoutModelEvents, Illuminate\Database\Seeder
 
 ### Community 20 - "TestCase"
 Cohesion: 0.04
-Nodes (27): GerarPacotesCommand, Assunto, Disciplina, Questao, QuestaoResolucao, AssuntoResolver, EditalImportador, TecParserException (+19 more)
+Nodes (30): Assunto, ConcursosModel, Disciplina, Lote, MaterialAnotacao, MaterialSecao, Meta, Questao (+22 more)
 
 ### Community 22 - "🚀 Guia de Deploy em Nuvem - Sistema Financeiro & Concursos"
 Cohesion: 0.15
@@ -482,7 +496,7 @@ Nodes (12): 🔄 Como atualizar os dados antes da viagem se fizer novos lançame
 
 ### Community 23 - "metrics.js"
 Cohesion: 0.07
-Nodes (45): amountBetween(), buildDaily(), comparisonSeries(), CUSTOM_TYPE_MAX, CUSTOM_TYPE_PREFIX, dayBounds(), dayGaps(), daysUntil() (+37 more)
+Nodes (45): recentSessions(), renderSyncBadge(), amountBetween(), compareWithPrevious(), comparisonRanges(), comparisonSeries(), CUSTOM_TYPE_MAX, CUSTOM_TYPE_PREFIX (+37 more)
 
 ### Community 24 - "sidebar.js"
 Cohesion: 0.27
@@ -497,24 +511,20 @@ Cohesion: 0.40
 Nodes (4): Monolog\Handler\NullHandler, Monolog\Handler\StreamHandler, Monolog\Handler\SyslogUdpHandler, Monolog\Processor\PsrLogMessageProcessor
 
 ### Community 27 - "Illuminate\Console\Command"
-Cohesion: 0.04
-Nodes (22): ExportProductionDataCommand, GurujaSyncCommand, ImportarCadernoTecCommand, ImportarEditalCommand, ImportarGrifosCommand, ImportarMaterialCommand, ImportOfxCommand, LerCadernoTecCommand (+14 more)
+Cohesion: 0.05
+Nodes (21): ExportProductionDataCommand, GerarPacotesCommand, GurujaSyncCommand, ImportarHoleritesCommand, ImportarMaterialCommand, ImportarPontosCommand, ImportarTodasCommand, ImportOfxCommand (+13 more)
 
 ### Community 29 - "Controller"
-Cohesion: 0.09
-Nodes (12): AuthController, CuradoriaController, MaterialController, PainelController, UsoController, ContaController, Controller, CuradoriaSubtopicos (+4 more)
-
-### Community 30 - "Illuminate\Support\Facades\Schema"
-Cohesion: 0.11
-Nodes (3): up(), up(), Illuminate\Support\Facades\Schema
+Cohesion: 0.07
+Nodes (14): CuradoriaController, MetaController, PainelController, SimuladosController, UsoController, Controller, Perfil, Simulado (+6 more)
 
 ### Community 31 - "tick"
-Cohesion: 0.10
-Nodes (35): getAudioContext(), playBossHitSound(), playFocusEndSound(), playLevelUpSound(), playNote(), playRestDueSound(), playRestSoonSound(), avatarStage() (+27 more)
+Cohesion: 0.11
+Nodes (41): avatarStage(), avatarSvg(), avatarBlock(), checkReforcoAlert(), checkRestAlert(), currentRoom(), dismissRestAlert(), focusSubjectLabel() (+33 more)
 
 ### Community 32 - "Illuminate\Database\Eloquent\Model"
-Cohesion: 0.05
-Nodes (10): RunningLog, RunningSplit, SalaryProfile, StretchingLog, WorkoutPlanItem, WorkoutSession, WorkoutSessionExercise, WorkoutSet (+2 more)
+Cohesion: 0.12
+Nodes (5): ProgressPhoto, WorkoutPlanItem, WorkoutSet, Illuminate\Database\Eloquent\Factories\HasFactory, Illuminate\Database\Eloquent\Model
 
 ### Community 33 - "flashcards.js"
 Cohesion: 0.10
@@ -525,20 +535,20 @@ Cohesion: 0.10
 Nodes (43): allAreas, allSources, altsReview(), answer(), applyFilter(), baseBox(), buildSol(), cardHtml() (+35 more)
 
 ### Community 40 - "StudySummaryService"
-Cohesion: 0.17
-Nodes (4): CarbonImmutable, StudySummaryService, Illuminate\Database\ConnectionInterface, ResumoEstudosCommandTest
+Cohesion: 0.32
+Nodes (3): CarbonImmutable, StudySummaryService, Illuminate\Database\ConnectionInterface
 
 ### Community 41 - "main.js"
 Cohesion: 0.06
-Nodes (61): apiTokensCall(), applyTheme(), canvasToPngBlob(), charts, chartTooltip, closeFocus(), colorOf(), createApiToken() (+53 more)
-
-### Community 42 - "GurujaMcpService"
-Cohesion: 0.07
-Nodes (4): GurujaConnectCommand, EstudosController, GurujaMcpService, Carbon
+Nodes (57): apiTokensCall(), canvasToPngBlob(), charts, chartTooltip, closeFocus(), createApiToken(), dayDiff(), deleteGurujaCommand() (+49 more)
 
 ### Community 43 - "DailyLog"
-Cohesion: 0.07
-Nodes (6): DailyLog, Measurement, ProgressPhoto, BodyTrackerService, FitnessAiService, FitnessAiModuleTest
+Cohesion: 0.09
+Nodes (5): TreinosController, DailyLog, Measurement, BodyTrackerService, FitnessAiService
+
+### Community 45 - "WorkoutModuleTest"
+Cohesion: 0.08
+Nodes (4): GearItem, RunningSplit, StretchingLog, WorkoutModuleTest
 
 ### Community 46 - "Constituição da República Federativa do Brasil de 1988"
 Cohesion: 0.05
@@ -547,10 +557,6 @@ Nodes (43): CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAP
 ### Community 47 - "setup"
 Cohesion: 0.25
 Nodes (8): post-root-package-install, setup, composer install, npm install --ignore-scripts, npm run build, @php artisan key:generate, @php artisan migrate --force, @php -r \"file_exists('.env') || copy('.env.example', '.env');\
-
-### Community 48 - "web.php"
-Cohesion: 0.10
-Nodes (8): TvWidgetController, HomeController, AppServiceProvider, FinancialSummaryService, Illuminate\Support\Facades\Route, Illuminate\Support\Facades\URL, Illuminate\Support\ServiceProvider, Laravel\Socialite\Two\GoogleProvider
 
 ### Community 53 - "config"
 Cohesion: 0.29
@@ -565,20 +571,20 @@ Cohesion: 0.05
 Nodes (43): CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO II (+35 more)
 
 ### Community 63 - ".app"
-Cohesion: 0.05
-Nodes (9): EditalCargo, ArvoreAssuntosImportadorTest, ConcursosBaseTeoricaTest, ConcursosTecNovosTest, IneditasImportadorTest, JornadaMetaTest, MidiaEstudosCommandTest, MotorMetaTest (+1 more)
+Cohesion: 0.06
+Nodes (8): ArvoreAssuntosImportadorTest, ConcursosBaseTeoricaTest, ConcursosTecNovosTest, IneditasImportadorTest, MidiaEstudosCommandTest, MotorMetaTest, PacoteGeradorTest, TempoEstudosTest
 
 ### Community 66 - ".http"
-Cohesion: 0.10
-Nodes (5): TelegramSetWebhook, GurujaComandoResumoService, TelegramService, PendingRequest, TelegramWebhookRoutingTest
+Cohesion: 0.09
+Nodes (4): TelegramSetWebhook, JsonResponse, TelegramService, PendingRequest
 
 ### Community 74 - "post-meta.js"
 Cohesion: 0.12
 Nodes (44): buildPostCaption(), buildSlidePlan(), CAPTION_HASHTAGS, createSlideCanvas(), drawFittedNumber(), drawFooter(), drawSlideClosing(), drawSlideCover() (+36 more)
 
-### Community 75 - "GearItem"
-Cohesion: 0.09
-Nodes (7): GearItem, UserFactory, Illuminate\Database\Eloquent\Attributes\Fillable, Illuminate\Database\Eloquent\Attributes\Hidden, Illuminate\Database\Eloquent\Factories\Factory, Illuminate\Notifications\Notifiable, static
+### Community 75 - "static"
+Cohesion: 0.15
+Nodes (6): UserFactory, Illuminate\Database\Eloquent\Attributes\Fillable, Illuminate\Database\Eloquent\Attributes\Hidden, Illuminate\Database\Eloquent\Factories\Factory, Illuminate\Notifications\Notifiable, static
 
 ### Community 77 - "NBC TG 26 (R5) — Apresentação das Demonstrações Contábeis"
 Cohesion: 0.05
@@ -590,15 +596,15 @@ Nodes (4): escapeHtml(), highlightMatch(), initTransactionAutocomplete(), normal
 
 ### Community 83 - "User"
 Cohesion: 0.03
-Nodes (19): ImportarHoleritesCommand, SalaryPayslip, User, Illuminate\Foundation\Auth\User, Illuminate\Http\Client\Request, Illuminate\Support\Facades\Hash, Illuminate\Support\Facades\RateLimiter, Mockery (+11 more)
+Nodes (24): AllowedEmailController, AllowedGoogleEmail, User, UserSeeder, Illuminate\Foundation\Auth\User, Illuminate\Http\Client\Request, Illuminate\Support\Facades\Hash, Illuminate\Support\Facades\RateLimiter (+16 more)
 
 ### Community 84 - "Estrutura e conteúdo"
 Cohesion: 0.05
 Nodes (41): Alcance, Apresentação adequada e conformidade com as NBCs TSP, Ativo circulante, Balanço patrimonial, Benefícios econômicos futuros ou potencial de serviços, Capital, Compensação de valores, Componentes das demonstrações contábeis (+33 more)
 
 ### Community 87 - "Importacao"
-Cohesion: 0.05
-Nodes (12): ImportarGeminiCommand, ImportarIneditasCommand, Importacao, Lote, QuestaoClassificacao, ArvoreAssuntosImportador, ContratoJsonValidator, GeminiImportador (+4 more)
+Cohesion: 0.06
+Nodes (12): ImportarArvoreAssuntosCommand, ImportarCadernoTecCommand, ImportarGeminiCommand, ImportarIneditasCommand, Importacao, ArvoreAssuntosImportador, ContratoJsonValidator, GeminiImportador (+4 more)
 
 ### Community 88 - "TÍTULO III"
 Cohesion: 0.05
@@ -608,25 +614,21 @@ Nodes (38): CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAP
 Cohesion: 0.18
 Nodes (10): 1. Onde fica e como o usuário usa, 2.1 Guruja (via `GurujaMcpService`, que já faz OAuth e `callMcp`), 2.2 Horas do app (banco local, mesma lógica de `/api/estudos/periodo`), 2.3 Cálculos (em PHP, no endpoint), 2. Dados (servidor), 3. Slides (cliente, `resources/js/estudos/post-meta.js`), 4. Legenda (template fixo, sem IA), 5. Testes (+2 more)
 
-### Community 91 - "Transacao"
-Cohesion: 0.09
-Nodes (4): FinancasController, Transacao, TransactionDeduplicationService, TransactionDeduplicationTest
+### Community 91 - "TransactionDeduplicationService"
+Cohesion: 0.07
+Nodes (5): Conta, TransactionDeduplicationService, StatementImportTest, TelegramOfxDocumentTest, TransactionDeduplicationTest
 
 ### Community 92 - "Tentativa"
-Cohesion: 0.15
-Nodes (3): QuestoesController, Tentativa, ConcursosQuestoesTest
+Cohesion: 0.07
+Nodes (9): QuestoesController, MetaAtividade, Tentativa, UsoEvento, MotorMeta, PainelDesempenho, UsoConcursos, Carbon\CarbonInterface (+1 more)
 
-### Community 93 - "Perfil"
-Cohesion: 0.13
-Nodes (4): MetaController, MetaAtividade, Perfil, DateTimeInterface
+### Community 93 - "Illuminate\Database\Eloquent\Relations\BelongsTo"
+Cohesion: 0.06
+Nodes (4): CartaoFaturaFechamento, MaterialAnexo, SalaryProfile, Illuminate\Database\Eloquent\Relations\BelongsTo
 
 ### Community 95 - "SalaryProjectionTest.php"
 Cohesion: 0.13
 Nodes (6): CassemsEventoDTO, self, ConsignadoDTO, self, DespesaForaFolhaDTO, self
-
-### Community 96 - "Categoria"
-Cohesion: 0.09
-Nodes (7): CategoriasController, Categoria, Subcategoria, CategorySanitizer, TransactionSuggestionService, Illuminate\Support\Facades\Auth, TransactionSuggestionTest
 
 ### Community 98 - "bootstrap/app.php"
 Cohesion: 0.40
@@ -637,12 +639,12 @@ Cohesion: 0.40
 Nodes (5): autoload, psr-4, App\\, Database\\Factories\\, Database\\Seeders\\
 
 ### Community 101 - ".count"
-Cohesion: 0.15
+Cohesion: 0.13
 Nodes (4): BackupEstudosCommand, ImportarTecApiCommand, MaterialPdfsCommand, PacoteGerador
 
-### Community 102 - "dayStats"
-Cohesion: 0.11
-Nodes (33): BOSSES, bossSvg(), DEFAULT_COLORS, ensureModelViewer(), escSvg(), ground(), koStars(), linear() (+25 more)
+### Community 102 - "bosses.js"
+Cohesion: 0.15
+Nodes (23): BOSSES, bossSvg(), DEFAULT_COLORS, ensureModelViewer(), escSvg(), ground(), koStars(), linear() (+15 more)
 
 ### Community 103 - "24. INSTRUMENTOS FINANCEIROS"
 Cohesion: 0.06
@@ -665,8 +667,8 @@ Cohesion: 0.67
 Nodes (3): extra, laravel, dont-discover
 
 ### Community 108 - "MarkdownLivro.php"
-Cohesion: 0.09
-Nodes (22): League\CommonMark\Environment\Environment, League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension, League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote, League\CommonMark\Extension\CommonMark\Node\Block\FencedCode, League\CommonMark\Extension\CommonMark\Node\Block\Heading, League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode, League\CommonMark\Extension\CommonMark\Node\Block\ListBlock, League\CommonMark\Extension\CommonMark\Node\Block\ListItem (+14 more)
+Cohesion: 0.10
+Nodes (20): League\CommonMark\Environment\Environment, League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension, League\CommonMark\Extension\CommonMark\Node\Block\BlockQuote, League\CommonMark\Extension\CommonMark\Node\Block\FencedCode, League\CommonMark\Extension\CommonMark\Node\Block\Heading, League\CommonMark\Extension\CommonMark\Node\Block\IndentedCode, League\CommonMark\Extension\CommonMark\Node\Block\ListItem, League\CommonMark\Extension\CommonMark\Node\Block\ThematicBreak (+12 more)
 
 ### Community 114 - "el"
 Cohesion: 0.12
@@ -688,17 +690,13 @@ Nodes (31): Adequação da apresentação das demonstrações contábeis (ver it
 Cohesion: 0.08
 Nodes (45): Path, bloco_lei(), caderno(), erro(), flashcards(), grava(), ler(), main() (+37 more)
 
-### Community 120 - "Illuminate\Support\Collection"
-Cohesion: 0.16
-Nodes (4): UsoEvento, DesempenhoQuestoes, UsoConcursos, Illuminate\Support\Collection
-
 ### Community 121 - "Lei nº 4.320/1964 — Normas gerais de direito financeiro"
 Cohesion: 0.07
 Nodes (27): CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO I, CAPÍTULO II, CAPÍTULO II, CAPÍTULO II (+19 more)
 
 ### Community 122 - "render"
-Cohesion: 0.09
-Nodes (57): applyServerChanges(), db(), dropFromQueue(), ensureUser(), getMeta(), loadAll(), pendingQueue(), saveLocal() (+49 more)
+Cohesion: 0.10
+Nodes (55): applyServerChanges(), db(), dropFromQueue(), ensureUser(), getMeta(), loadAll(), pendingQueue(), saveLocal() (+47 more)
 
 ### Community 123 - "NBC TG 03 (R3) — Demonstração dos Fluxos de Caixa"
 Cohesion: 0.08
@@ -720,10 +718,6 @@ Nodes (9): Avatares, Backup no PC, Decisões, Jornada dos Bosses, Módulo de est
 Cohesion: 0.23
 Nodes (19): agenda(), base(), cardHTML(), comecar(), confirmar(), feedback(), fim(), info() (+11 more)
 
-### Community 138 - "FlashcardSrsService"
-Cohesion: 0.27
-Nodes (3): EstudosFlashcardsController, CarbonImmutable, FlashcardSrsService
-
 ### Community 139 - "post-create-project-cmd"
 Cohesion: 0.50
 Nodes (4): post-create-project-cmd, @php artisan key:generate --ansi, @php artisan migrate --graceful --ansi, @php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\
@@ -744,9 +738,9 @@ Nodes (3): shellResponse(), STATIC, withTimeout()
 Cohesion: 0.29
 Nodes (6): Calculadora de projeção, Decisões, Gerador de mídias, Riscos, Sabatina 2026-11-08 — Calculadora de projeção e gerador de mídias (Instagram), Suposições
 
-### Community 156 - "CartaoCompra"
-Cohesion: 0.08
-Nodes (7): ExportController, CartaoCompra, CartaoPrevisao, TransacaoPrevisao, CartaoCompraTest, CreditCardDeleteTest, FinancialSummaryAndCardLimitsTest
+### Community 156 - "Cartao"
+Cohesion: 0.04
+Nodes (22): CartoesController, ExportController, Cartao, CartaoCompra, CartaoFatura, CartaoParcela, CartaoPrevisao, Categoria (+14 more)
 
 ### Community 157 - "lei-notas.js"
 Cohesion: 0.26
@@ -756,35 +750,23 @@ Nodes (13): abrirExistente(), cfg, cp(), criar(), enviar(), lei, notas, pintar()
 Cohesion: 0.33
 Nodes (5): Diário (Story 1080×1920), /post-estudos semanal | semanal --parcial | diario [YYYY-MM-DD], Problemas comuns, Regras fixas, Semanal (carrossel 1080×1350, 3 slides, + Story de divulgação)
 
-### Community 160 - "Subtopico"
-Cohesion: 0.18
-Nodes (3): Subtopico, CuradoriaSubtopicosTest, GeminiImportadorTest
-
-### Community 163 - "Illuminate\Database\Eloquent\Relations\HasMany"
-Cohesion: 0.05
-Nodes (6): Edital, EditalArea, EditalDisciplina, Meta, Illuminate\Database\Eloquent\Relations\HasMany, Illuminate\Database\Eloquent\Relations\HasOne
-
 ### Community 164 - "Convite para teste — Horas de Estudo"
 Cohesion: 0.50
 Nodes (3): Convite para teste — Horas de Estudo, 🇺🇸 English, 🇧🇷 Português
 
-### Community 165 - "studyTypeName"
-Cohesion: 0.20
-Nodes (12): allTypes(), gurujaStudyType(), pickTypeSplit(), typeFromForm(), typePicker(), customTypes(), lastTypeFor(), NO_TYPE (+4 more)
-
 ### Community 169 - "EditalTopico"
-Cohesion: 0.15
-Nodes (4): ImportarArvoreAssuntosCommand, EditalTopico, EditalImportadorTest, SimuladoPainelTest
+Cohesion: 0.09
+Nodes (8): ImportarEditalCommand, Edital, EditalCargo, EditalTopico, AssuntoResolver, EditalImportador, EditalImportadorTest, SimuladoPainelTest
 
 ### Community 170 - "editor.js"
 Cohesion: 0.27
 Nodes (11): icone(), NOMES_COR, acima(), Alinhamento, Coluna, Colunas, CORES_TEXTO, CorTexto (+3 more)
 
 ### Community 172 - "NotaFiscal"
-Cohesion: 0.09
-Nodes (5): MercadoController, NotaFiscal, NotaFiscalItem, GeminiService, MercadoModuleTest
+Cohesion: 0.11
+Nodes (4): MercadoController, NotaFiscal, NotaFiscalItem, MercadoModuleTest
 
-### Community 173 - "TreinosController.php"
+### Community 173 - "ExercisePersonalRecord"
 Cohesion: 0.10
 Nodes (3): ExercisePersonalRecord, UserBodyMetric, WorkoutGoal
 
@@ -792,9 +774,9 @@ Nodes (3): ExercisePersonalRecord, UserBodyMetric, WorkoutGoal
 Cohesion: 0.08
 Nodes (25): 11.10.1. Passo a Passo, 11.10.2. Notas Explicativas, 11.10. ESQUEMA DE IMPLEMENTAÇÃO DA AVALIAÇÃO E DEPRECIAÇÃO DE BENS PÚBLICOS, 11.1. DEFINIÇÕES, 11.2.1. Princípio Geral do Reconhecimento, 11.2.2. Critério do Valor do Conjunto, 11.2.3. Ativos Imobilizados Obtidos a Título Gratuito, 11.2.4. Bens de Uso Comum do Povo (+17 more)
 
-### Community 177 - "HtmlComentario"
-Cohesion: 0.20
-Nodes (4): HtmlComentario, DOMDocument, DOMElement, DOMNode
+### Community 177 - "MaterialQuestao"
+Cohesion: 0.07
+Nodes (9): RefazerController, MaterialQuestao, ComentarioGemini, DesempenhoQuestoes, HtmlComentario, DOMDocument, DOMElement, DOMNode (+1 more)
 
 ### Community 178 - "12. ATIVO INTANGÍVEL"
 Cohesion: 0.08
@@ -812,33 +794,29 @@ Nodes (22): Alcance, Ativo de infraestrutura, Custo inicial, Custo subsequente, 
 Cohesion: 0.09
 Nodes (21): Alcance, Baixa, Custos iniciais, Custos subsequentes, Definições, Depreciação, Disposição transitória, Divulgação (+13 more)
 
-### Community 184 - "ConcursosController.php"
-Cohesion: 0.23
-Nodes (4): ConcursosController, ConcursoState, Illuminate\Http\Response, Symfony\Component\HttpFoundation\BinaryFileResponse
-
 ### Community 186 - "Lei nº 9.784/1999 — Processo administrativo federal"
 Cohesion: 0.10
 Nodes (19): CAPÍTULO II DOS DIREITOS DOS ADMINISTRADOS, CAPÍTULO III DOS DEVERES DO ADMINISTRADO, CAPÍTULO IV DO INÍCIO DO PROCESSO, CAPÍTULO IX DA COMUNICAÇÃO DOS ATOS, CAPÍTULO V DOS INTERESSADOS, CAPÍTULO VI DA COMPETÊNCIA, CAPÍTULO VII DOS IMPEDIMENTOS E DA SUSPEIÇÃO, CAPÍTULO VIII DA FORMA, TEMPO E LUGAR DOS ATOS DO PROCESSO (+11 more)
 
 ### Community 187 - "Parte Geral — Contabilidade Aplicada ao Setor Público"
-Cohesion: 0.10
-Nodes (20): 1. CONTEXTUALIZAÇÃO, 2. PLANO DE CONTAS APLICADO AO SETOR PÚBLICO (PCASP), 3.1. ASPECTO ORÇAMENTÁRIO, 3.2. ASPECTO PATRIMONIAL, 3.3. ASPECTO FISCAL, 3. ASPECTOS ORÇAMENTÁRIO, PATRIMONIAL E FISCAL DA CONTABILIDADE APLICADA AO SETOR PÚBLICO, 4. IMPLANTAÇÃO DAS INOVAÇÕES NA CONTABILIDADE APLICADA AO SETOR PÚBLICO, 5. ALCANCE E AUTORIDADE (+12 more)
+Cohesion: 0.14
+Nodes (14): 1. CONTEXTUALIZAÇÃO, 2. PLANO DE CONTAS APLICADO AO SETOR PÚBLICO (PCASP), 3.1. ASPECTO ORÇAMENTÁRIO, 3.2. ASPECTO PATRIMONIAL, 3.3. ASPECTO FISCAL, 3. ASPECTOS ORÇAMENTÁRIO, PATRIMONIAL E FISCAL DA CONTABILIDADE APLICADA AO SETOR PÚBLICO, 4. IMPLANTAÇÃO DAS INOVAÇÕES NA CONTABILIDADE APLICADA AO SETOR PÚBLICO, 5. ALCANCE E AUTORIDADE (+6 more)
 
 ### Community 188 - "NBC TG 23 (R2) — Políticas Contábeis, Mudança de Estimativa e Retificação de Erro"
 Cohesion: 0.10
 Nodes (19): Alcance, Aplicação de mudanças de políticas contábeis, Aplicação retrospectiva, Definições, Divulgação, Divulgação, Divulgação de erro de período anterior, Estrutura Conceitual para Relatório Financeiro. (Alterada pela Revisão NBC 04) (+11 more)
 
 ### Community 189 - "AcervoLeis"
-Cohesion: 0.11
-Nodes (4): BaixarLeisCommand, AcervoLeis, Jurisprudencia, RuntimeException
+Cohesion: 0.07
+Nodes (6): BaixarLeisCommand, LeisController, AcervoLeis, Citacoes, IncidenciaLeis, Jurisprudencia
 
 ### Community 190 - "3. RECEITA ORÇAMENTÁRIA"
-Cohesion: 0.11
-Nodes (18): 3.1.1. Ingressos Extraorçamentários, 3.1.2. Receitas Orçamentárias, 3.1. CONCEITO, 3.2.1. Classificação da Receita Orçamentária por Natureza, 3.2.2. Categoria Econômica, 3.2.3. Origens e Espécies de Receita Orçamentária, 3.2.4. Recursos Arrecadados em Exercícios Anteriores (RAEA) referente aos RPPS, 3.2.5. Classificação da Receita para Apuração do Resultado Primário (+10 more)
+Cohesion: 0.17
+Nodes (12): 3.1.1. Ingressos Extraorçamentários, 3.1.2. Receitas Orçamentárias, 3.1. CONCEITO, 3.3. REGISTRO DA RECEITA ORÇAMENTÁRIA, 3.4. RELACIONAMENTO DO REGIME ORÇAMENTÁRIO COM O REGIME CONTÁBIL, 3.5.1. Previsão, 3.5.2. Lançamento, 3.5.3. Arrecadação (+4 more)
 
 ### Community 191 - "4. BENEFÍCIOS PÓS EMPREGO (BENEFÍCIOS A EMPREGADOS)"
-Cohesion: 0.11
-Nodes (18): 4.1.1. Conceitos relativos aos Benefícios a Empregados, 4.1.2. Definições, 4.1.3. Definições relativas ao custo de benefício definido, 4.1. INTRODUÇÃO, 4.2.1. Aspectos Gerais, 4.2.2. Aspectos Legais, 4.2.3. Aspectos Orçamentários e Patrimoniais, 4.2.4. Procedimentos Contábeis (+10 more)
+Cohesion: 0.14
+Nodes (14): 4.1.1. Conceitos relativos aos Benefícios a Empregados, 4.1.2. Definições, 4.1.3. Definições relativas ao custo de benefício definido, 4.1. INTRODUÇÃO, 4.2.1. Aspectos Gerais, 4.2.2. Aspectos Legais, 4.2.3. Aspectos Orçamentários e Patrimoniais, 4.2.4. Procedimentos Contábeis (+6 more)
 
 ### Community 192 - "properties"
 Cohesion: 0.07
@@ -893,7 +871,7 @@ Cohesion: 0.13
 Nodes (15): 3.1. NATUREZA DA INFORMAÇÃO CONTÁBIL, 3.2.1. Estrutura do Código da Conta Contábil, 3.2.2. Detalhamento da Conta Contábil, 3.2.3. 5º Nível – Consolidação, 3.2. CÓDIGO DA CONTA CONTÁBIL, 3.3.1. Atributos Conceituais da Conta Contábil, 3.3. ATRIBUTOS DA CONTA CONTÁBIL, 3.4.1. Introdução (+7 more)
 
 ### Community 208 - "OfxParserService"
-Cohesion: 0.23
+Cohesion: 0.25
 Nodes (3): OfxParserService, getPdoConnection(), PDO
 
 ### Community 209 - "9.2. FUSÃO"
@@ -937,24 +915,20 @@ Cohesion: 0.15
 Nodes (13): 4.1. INTRODUÇÃO, 4.3. NOTAS EXPLICATIVAS, 4.4.1. Quadro Principal, 4.4.2. Quadro dos Ativos e Passivos Financeiros e Permanentes, 4.4.3. Quadro das Contas de Compensação, 4.4.4. Quadro do Superávit / Déficit Financeiro, 4.4. ESTRUTURA, 4.5.1. Quadro Principal (+5 more)
 
 ### Community 219 - "4.6.1. Natureza de Despesa"
-Cohesion: 0.15
-Nodes (13): 4.6.1.1. Material Permanente X Material de Consumo, 4.6.1.2. Serviços de Terceiros X Equipamentos/Bens Permanentes/Material de Consumo, 4.6.1.3. Obras e Instalações X Serviços de Terceiros, 4.6.1.4. Despesa de Exercícios Anteriores (DEA) X Indenizações e Restituições X Elemento Próprio, 4.6.1.5. Auxílio-Alimentação e Auxílio-Transporte x Outros Serviços de Terceiros – Pessoa Jurídica, 4.6.1.6. Serviços de Tecnologia da Informação e Comunicação - Pessoa Jurídica x Outros Serviços de, 4.6.1. Natureza de Despesa, 4.6.2.1. Transferência (+5 more)
+Cohesion: 0.29
+Nodes (7): 4.6.1.1. Material Permanente X Material de Consumo, 4.6.1.2. Serviços de Terceiros X Equipamentos/Bens Permanentes/Material de Consumo, 4.6.1.3. Obras e Instalações X Serviços de Terceiros, 4.6.1.4. Despesa de Exercícios Anteriores (DEA) X Indenizações e Restituições X Elemento Próprio, 4.6.1.5. Auxílio-Alimentação e Auxílio-Transporte x Outros Serviços de Terceiros – Pessoa Jurídica, 4.6.1.6. Serviços de Tecnologia da Informação e Comunicação - Pessoa Jurídica x Outros Serviços de, 4.6.1. Natureza de Despesa
 
 ### Community 220 - "4.7.4. Estágios da Execução dos Restos a Pagar"
-Cohesion: 0.15
-Nodes (13): 4.7.1. Inscrição dos Restos a Pagar, 4.7.2. Restos a Pagar Não Processados (RPNP), 4.7.3. Restos a Pagar Processados (RPP), 4.7.4.1. Inscrição de Restos a Pagar Não Processados a Liquidar, 4.7.4.2. Inscrição De Restos a Pagar Não Processados em Liquidação, 4.7.4.3. Inscrição De Restos a Pagar Processados, 4.7.4.4. Evidenciação da Ocorrência do Fato Gerador, 4.7.4.5. Liquidação de Restos a Pagar Não Processados em Liquidação (+5 more)
+Cohesion: 0.29
+Nodes (7): 4.7.4.1. Inscrição de Restos a Pagar Não Processados a Liquidar, 4.7.4.2. Inscrição De Restos a Pagar Não Processados em Liquidação, 4.7.4.3. Inscrição De Restos a Pagar Processados, 4.7.4.4. Evidenciação da Ocorrência do Fato Gerador, 4.7.4.5. Liquidação de Restos a Pagar Não Processados em Liquidação, 4.7.4.6. Pagamento de Restos a Pagar, 4.7.4. Estágios da Execução dos Restos a Pagar
 
-### Community 221 - "ReancoradorTest"
-Cohesion: 0.10
-Nodes (4): PHPUnit\Framework\TestCase, ExampleTest, OfxParserServiceTest, ReancoradorTest
+### Community 221 - "PHPUnit\Framework\TestCase"
+Cohesion: 0.16
+Nodes (3): PHPUnit\Framework\TestCase, ExampleTest, OfxParserServiceTest
 
 ### Community 222 - "5.2.4. Baixa"
 Cohesion: 0.15
 Nodes (13): 5.2.1.1. Procedimento de Registro 1, 5.2.1.2. Procedimento de Registro 2, 5.2.1. Inscrição, 5.2.2. Atualização Monetária, Juros, Multas e Outros Encargos, 5.2.3. Reclassificação da Dívida Ativa do Ativo Não Circulante para o Ativo Circulante, 5.2.4.1. Recebimento em Espécie, 5.2.4.2. Recebimento em Bens ou Direitos, 5.2.4.3. Abatimentos, Anistias e Remissões (+5 more)
-
-### Community 223 - "MotorMeta"
-Cohesion: 0.29
-Nodes (3): MotorMeta, PainelDesempenho, Carbon\CarbonInterface
 
 ### Community 224 - "6. DEMONSTRAÇÃO DOS FLUXOS DE CAIXA"
 Cohesion: 0.17
@@ -1121,8 +1095,8 @@ Cohesion: 0.29
 Nodes (7): 4.2.4.1. Estrutura da Natureza da Despesa Orçamentária, 4.2.4.2. Categoria Econômica, 4.2.4.3. Grupo de Natureza da Despesa (GND), 4.2.4.4. Modalidade de Aplicação, 4.2.4.5. Elemento de Despesa Orçamentária, 4.2.4.6. Desdobramento Facultativo do Elemento da Despesa, 4.2.4. Classificação da Despesa Orçamentária por Natureza
 
 ### Community 266 - "6.2. CARACTERÍSTICAS QUALITATIVAS DA INFORMAÇÃO CONTÁBIL"
-Cohesion: 0.29
-Nodes (7): 6.2.1. Relevância, 6.2.2. Representação fidedigna, 6.2.3. Compreensibilidade, 6.2.4. Tempestividade, 6.2.5. Comparabilidade, 6.2.6. Verificabilidade, 6.2. CARACTERÍSTICAS QUALITATIVAS DA INFORMAÇÃO CONTÁBIL
+Cohesion: 0.15
+Nodes (13): 6.1. INTRODUÇÃO, 6.2.1. Relevância, 6.2.2. Representação fidedigna, 6.2.3. Compreensibilidade, 6.2.4. Tempestividade, 6.2.5. Comparabilidade, 6.2.6. Verificabilidade, 6.2. CARACTERÍSTICAS QUALITATIVAS DA INFORMAÇÃO CONTÁBIL (+5 more)
 
 ### Community 267 - "7. PROPRIEDADE PARA INVESTIMENTO"
 Cohesion: 0.29
@@ -1141,8 +1115,12 @@ Cohesion: 0.33
 Nodes (6): CAPÍTULO XXI — GRUPO DE SOCIEDADES, Seção I — Características e Natureza, Seção II — Constituição, Registro e Publicidade, Seção III — Administração, Seção IV — Demonstrações Financeiras, Seção V — Prejuízos Resultantes de Atos Contrários à Convenção
 
 ### Community 271 - "Material"
-Cohesion: 0.04
-Nodes (29): ImportarPontosCommand, ImportarTodasCommand, MaterialParaLivroCommand, TrechosImportarCommand, TrechosPacotesCommand, RefazerController, ConcursosModel, Material (+21 more)
+Cohesion: 0.07
+Nodes (12): MaterialParaLivroCommand, LivroController, MaterialController, Material, MaterialCapitulo, MaterialPonto, ConversorLivro, MaterialQuestoesImportador (+4 more)
+
+### Community 272 - "audio.js"
+Cohesion: 0.61
+Nodes (7): getAudioContext(), playBossHitSound(), playFocusEndSound(), playLevelUpSound(), playNote(), playRestDueSound(), playRestSoonSound()
 
 ### Community 274 - "7. DEMONSTRAÇÃO DAS MUTAÇÕES NO PATRIMÔNIO LÍQUIDO"
 Cohesion: 0.33
@@ -1197,20 +1175,20 @@ Cohesion: 0.19
 Nodes (14): analisar(), AUTORES, chaveLeitura, classificar(), LEI_DO_LIVRO, LEIS, Leitura, MARCADOR (+6 more)
 
 ### Community 291 - "properties"
-Cohesion: 0.09
-Nodes (22): description, type, type, type, type, type, $ref, $ref (+14 more)
+Cohesion: 0.11
+Nodes (19): type, type, type, type, $ref, $ref, $ref, properties (+11 more)
 
 ### Community 292 - "Passo a passo num PC novo"
 Cohesion: 0.18
 Nodes (10): 1. Programas, 2. Código, 3. Configuração (`.env`), 4. Bancos, 5. Arquivos que o app espera no PC, 6. Servidor, backup e integrações, 7. Conferir, No dia a dia (+2 more)
 
-### Community 301 - "VadeMecumController.php"
-Cohesion: 0.15
-Nodes (4): VadeMecumController, LeiGrifo, LeiMarca, LeiNota
+### Community 301 - "ConcursosVadeMecumTest"
+Cohesion: 0.09
+Nodes (7): VadeMecumController, LeiGrifo, LeiMarca, LeiNota, Illuminate\Support\Facades\Process, RuntimeException, ConcursosVadeMecumTest
 
 ### Community 302 - "BackupDriveCommand"
-Cohesion: 0.06
-Nodes (7): BackupConcursosCommand, BackupConferirCommand, BackupDriveCommand, AvisoBackup, Dados, BackupConcursosCommandTest, BackupDriveCommandTest
+Cohesion: 0.08
+Nodes (3): BackupDriveCommand, Dados, BackupDriveCommandTest
 
 ### Community 304 - "required"
 Cohesion: 0.11
@@ -1220,25 +1198,25 @@ Nodes (19): arquivo, comentario, descricao, ficha, frente, pagina_fim, pagina_in
 Cohesion: 0.12
 Nodes (19): items, items, minItems, type, additionalProperties, properties, type, minimum (+11 more)
 
-### Community 306 - "Simulado"
-Cohesion: 0.19
-Nodes (3): SimuladosController, Simulado, SimuladoService
+### Community 306 - "enum"
+Cohesion: 0.29
+Nodes (7): ME4, ME5, misto, CE, tipo_questao, description, enum
 
 ### Community 307 - "type"
 Cohesion: 0.16
 Nodes (15): items, items, type, items, type, additionalProperties, description, type (+7 more)
 
 ### Community 308 - "Illuminate\Http\Request"
-Cohesion: 0.09
-Nodes (13): AllowedEmailController, EnsureConcursosHabilitado, EnsureModuloPermitido, EnsurePlanoConcursos, EnsureSenhaAtualizada, EnsureUserIsOwner, RegistraUsoConcursos, AllowedGoogleEmail (+5 more)
+Cohesion: 0.05
+Nodes (16): AuthController, CategoriasController, ContaController, FinancasController, EnsureConcursosHabilitado, EnsureModuloPermitido, EnsurePlanoConcursos, EnsureSenhaAtualizada (+8 more)
 
 ### Community 309 - "TecCadernoParser"
 Cohesion: 0.15
 Nodes (3): TecCadernoParser, TecPdfExtractor, TecCadernoPdfRealTest
 
 ### Community 310 - "properties"
-Cohesion: 0.10
-Nodes (20): ME4, ME5, misto, format, type, format, type, minimum (+12 more)
+Cohesion: 0.12
+Nodes (17): Fapec, examples, type, format, type, format, type, minimum (+9 more)
 
 ### Community 311 - "$defs"
 Cohesion: 0.12
@@ -1321,8 +1299,8 @@ Cohesion: 0.23
 Nodes (14): montarCapa(), artigo(), link(), links, montarFoco(), montarGavetaErros(), montarNestaPagina(), montarPainel() (+6 more)
 
 ### Community 332 - "MarkdownLivro"
-Cohesion: 0.25
-Nodes (3): MarkdownLivro, League\CommonMark\Node\Node, ListBlock
+Cohesion: 0.21
+Nodes (5): MarkdownLivro, League\CommonMark\Extension\CommonMark\Node\Block\ListBlock, League\CommonMark\Extension\Table\Table, League\CommonMark\Node\Node, ListBlock
 
 ### Community 333 - "enum"
 Cohesion: 0.18
@@ -1384,6 +1362,10 @@ Nodes (9): Bloco para colar no fim dos seus prompts, Cadernos do TEC: questões 
 Cohesion: 0.20
 Nodes (10): properties, minimum, type, minimum, type, numero, parte, total_partes (+2 more)
 
+### Community 351 - "3.2. CLASSIFICAÇÕES DA RECEITA ORÇAMENTÁRIA"
+Cohesion: 0.33
+Nodes (6): 3.2.1. Classificação da Receita Orçamentária por Natureza, 3.2.2. Categoria Econômica, 3.2.3. Origens e Espécies de Receita Orçamentária, 3.2.4. Recursos Arrecadados em Exercícios Anteriores (RAEA) referente aos RPPS, 3.2.5. Classificação da Receita para Apuração do Resultado Primário, 3.2. CLASSIFICAÇÕES DA RECEITA ORÇAMENTÁRIA
+
 ### Community 352 - "nota-ponto-no.js"
 Cohesion: 0.43
 Nodes (6): abrirDoTexto(), achar(), contexto(), NotaPonto, novoId(), dicaDaNota()
@@ -1417,8 +1399,8 @@ Cohesion: 0.22
 Nodes (8): 1. PAPEL, 2. DADOS DESTE LOTE, 3. REGRAS (valem para tudo), 4. FORMATO DAS RESPOSTAS, ENGENHARIA REVERSA DE UM LOTE DE QUESTÕES (saída em JSON para o sistema), Resposta 1 — LEDGER (todas as questões do lote), Resposta 2 — RESOLUÇÕES da 1ª metade das questões do pacote (na ordem do pacote), Resposta 3 — RESOLUÇÕES da 2ª metade
 
 ### Community 360 - ".db"
-Cohesion: 0.10
-Nodes (6): ResumoEstudosCommand, Carbon, StudyRoomService, setUpBancoConcursos(), BackupEstudosCommandTest, BackupRestaurarCommandTest
+Cohesion: 0.12
+Nodes (5): ResumoEstudosCommand, Carbon, StudyRoomService, setUpBancoConcursos(), BackupEstudosCommandTest
 
 ### Community 361 - "Sabatina 2026-11-26 — Vade Mecum anotável"
 Cohesion: 0.33
@@ -1452,9 +1434,9 @@ Nodes (8): $ref, properties, assunto, questoes, schema_versao, minItems, type, $
 Cohesion: 0.25
 Nodes (8): $ref, properties, assunto, questoes, schema_versao, minItems, type, $ref
 
-### Community 369 - "estudos/flashcards.js"
-Cohesion: 0.43
-Nodes (6): createFlashcards(), esc(), heatClass(), ORIGEM_BADGE, ORIGEM_LABELS, renderClozeHtml()
+### Community 369 - "4.6. DÚVIDAS COMUNS REFERENTES À CLASSIFICAÇÃO ORÇAMENTÁRIA"
+Cohesion: 0.33
+Nodes (6): 4.6.2.1. Transferência, 4.6.2.2. Delegação, 4.6.2. Classificação Orçamentária das Transferências e Delegações de Execução Orçamentária, 4.6.3. Classificação Orçamentária das Movimentações para Instituições Multigovernamentais, Consórcios Públicos e sua Contratação Direta, 4.6.4. Classificação Orçamentária das despesas para fins de aplicação em Saúde – Lei, 4.6. DÚVIDAS COMUNS REFERENTES À CLASSIFICAÇÃO ORÇAMENTÁRIA
 
 ### Community 371 - "ONDE ESTÁ O ERRO DE CADA ALTERNATIVA (saída em JSON para o sistema)"
 Cohesion: 0.29
@@ -1479,6 +1461,10 @@ Nodes (7): area, ordem, topico, additionalProperties, description, required, typ
 ### Community 376 - "assunto_ref"
 Cohesion: 0.29
 Nodes (7): disciplina, additionalProperties, description, required, type, assunto_ref, assunto
+
+### Community 377 - "4.7. RESTOS A PAGAR"
+Cohesion: 0.33
+Nodes (6): 4.7.1. Inscrição dos Restos a Pagar, 4.7.2. Restos a Pagar Não Processados (RPNP), 4.7.3. Restos a Pagar Processados (RPP), 4.7.5. Cancelamento de Restos a Pagar, 4.7.6. Encerramento, Transferência e Abertura dos Saldos de Restos a Pagar, 4.7. RESTOS A PAGAR
 
 ### Community 378 - "titulo"
 Cohesion: 0.29
@@ -1532,10 +1518,6 @@ Nodes (5): description, maxItems, minItems, type, alternativas
 Cohesion: 0.40
 Nodes (5): items, type, uniqueItems, $ref, dispositivos
 
-### Community 394 - "banca"
-Cohesion: 0.50
-Nodes (4): Fapec, examples, type, banca
-
 ### Community 395 - "enum"
 Cohesion: 0.50
 Nodes (4): CE, ME, tipo, enum
@@ -1588,25 +1570,33 @@ Nodes (3): description, type, arquivo
 Cohesion: 0.50
 Nodes (4): UFMS, examples, type, orgao
 
+### Community 500 - "4.3. SISTEMA DE PROTEÇÃO SOCIAL DOS MILITARES DOS ESTADOS, DOS TERRITÓRIOS E DO DISTRITO FEDERAL (SPSM)"
+Cohesion: 0.50
+Nodes (4): 4.3.1. Introdução, 4.3.2. Aspectos Legais, 4.3.3. Aspectos Contábeis, 4.3. SISTEMA DE PROTEÇÃO SOCIAL DOS MILITARES DOS ESTADOS, DOS TERRITÓRIOS E DO DISTRITO FEDERAL (SPSM)
+
+### Community 504 - "assunto_tec"
+Cohesion: 0.67
+Nodes (3): description, type, assunto_tec
+
 ## Knowledge Gaps
-- **2108 isolated node(s):** `$schema`, `name`, `type`, `description`, `laravel` (+2103 more)
+- **2109 isolated node(s):** `$schema`, `name`, `type`, `description`, `laravel` (+2104 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **63 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **78 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `User` connect `User` to `Cartao`, `EstudosGurujaTest`, `Conta`, `Material`, `TelegramWebhookController`, `Illuminate\Database\Seeder`, `TestCase`, `CreditCardReconciliationTest`, `Illuminate\Console\Command`, `CartaoCompra`, `Controller`, `StudySyncTest`, `Illuminate\Database\Eloquent\Model`, `Subtopico`, `Illuminate\Database\Eloquent\Relations\HasMany`, `StudySummaryService`, `EditalTopico`, `GurujaMcpService`, `NetworkService`, `EstudosGurujaPostMetaTest`, `DailyLog`, `NotaFiscal`, `ConcursosMaterialTest`, `web.php`, `Exercise`, `Illuminate\Http\Request`, `.app`, `.http`, `EstudosApiTest`, `GearItem`, `SalaryProjectionTest`, `BodyTrackerTest`, `Transacao`, `Tentativa`, `ConcursosVadeMecumTest`, `Categoria`, `SalaryProjectionTest.php`, `.db`, `TvWidgetEndpointTest`?**
-  _High betweenness centrality (0.031) - this node is a cross-community bridge._
-- **Why does `TestCase` connect `TestCase` to `Cartao`, `EstudosGurujaTest`, `Conta`, `Material`, `PacoteGeradorTest`, `CreditCardReconciliationTest`, `Illuminate\Console\Command`, `CartaoCompra`, `StudySyncTest`, `Subtopico`, `Illuminate\Database\Eloquent\Model`, `StudySummaryService`, `EditalTopico`, `NetworkService`, `EstudosGurujaPostMetaTest`, `DailyLog`, `BackupDriveCommand`, `ConcursosMaterialTest`, `web.php`, `NotaFiscal`, `Exercise`, `TecCadernoParser`, `.app`, `.http`, `EstudosApiTest`, `SalaryProjectionTest`, `User`, `BodyTrackerTest`, `Transacao`, `Tentativa`, `ConcursosVadeMecumTest`, `SalaryProjectionTest.php`, `Categoria`, `.db`, `TvWidgetEndpointTest`?**
-  _High betweenness centrality (0.014) - this node is a cross-community bridge._
+- **Why does `User` connect `User` to `Carbon\Carbon`, `Illuminate\Http\JsonResponse`, `EstudosGurujaTest`, `FitnessAiModuleTest`, `TelegramWebhookRoutingTest`, `Material`, `TelegramWebhookController`, `Exercise`, `TestCase`, `MaterialGrifoQuestao`, `Illuminate\Console\Command`, `Cartao`, `Controller`, `StudySyncTest`, `Illuminate\Database\Eloquent\Model`, `Illuminate\Database\Eloquent\Relations\HasMany`, `EditalTopico`, `NetworkService`, `EstudosGurujaPostMetaTest`, `ConcursosVadeMecumTest`, `NotaFiscal`, `ConcursosMaterialTest`, `WorkoutModuleTest`, `Illuminate\Http\Request`, `.app`, `.http`, `EstudosApiTest`, `static`, `SalaryProjectionTest`, `BodyTrackerTest`, `Importacao`, `TransactionDeduplicationService`, `Tentativa`, `ResumoEstudosCommandTest`, `SalaryProjectionTest.php`, `.db`, `GurujaConnectCommand`, `TvWidgetEndpointTest`, `SalaryPayslip`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+- **Why does `TestCase` connect `TestCase` to `Carbon\Carbon`, `EstudosGurujaTest`, `FitnessAiModuleTest`, `TelegramWebhookRoutingTest`, `Material`, `TelegramWebhookController`, `BackupConcursosCommand`, `MaterialGrifoQuestao`, `Illuminate\Console\Command`, `Cartao`, `StudySyncTest`, `GeminiImportadorTest`, `EditalTopico`, `NetworkService`, `EstudosGurujaPostMetaTest`, `ConcursosVadeMecumTest`, `BackupDriveCommand`, `ConcursosMaterialTest`, `NotaFiscal`, `WorkoutModuleTest`, `TecCadernoParser`, `BackupRestaurarCommandTest`, `.app`, `EstudosApiTest`, `SalaryProjectionTest`, `User`, `BodyTrackerTest`, `Importacao`, `TransactionDeduplicationService`, `Tentativa`, `ResumoEstudosCommandTest`, `SalaryProjectionTest.php`, `.db`, `TvWidgetEndpointTest`, `ConcursosTecApiTest`?**
+  _High betweenness centrality (0.011) - this node is a cross-community bridge._
 - **Why does `MCASP — Manual de Contabilidade Aplicada ao Setor Público, 11ª edição` connect `2. ASPECTOS GERAIS DO PCASP` to `Parte V — Demonstrações Contábeis Aplicadas ao Setor Público`, `Parte III — Procedimentos Contábeis Específicos`, `Parte II — Procedimentos Contábeis Patrimoniais`, `Parte Geral — Contabilidade Aplicada ao Setor Público`, `Parte I — Procedimentos Contábeis Orçamentários`?**
-  _High betweenness centrality (0.009) - this node is a cross-community bridge._
+  _High betweenness centrality (0.010) - this node is a cross-community bridge._
 - **What connects `$schema`, `name`, `type` to the rest of the system?**
-  _2108 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Cartao` be split into smaller, more focused modules?**
-  _Cohesion score 0.12903225806451613 - nodes in this community are weakly interconnected._
-- **Should `CartoesController` be split into smaller, more focused modules?**
-  _Cohesion score 0.11822660098522167 - nodes in this community are weakly interconnected._
-- **Should `composer.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+  _2109 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Carbon\Carbon` be split into smaller, more focused modules?**
+  _Cohesion score 0.1092436974789916 - nodes in this community are weakly interconnected._
+- **Should `Illuminate\Http\JsonResponse` be split into smaller, more focused modules?**
+  _Cohesion score 0.05853174603174603 - nodes in this community are weakly interconnected._
+- **Should `today` be split into smaller, more focused modules?**
+  _Cohesion score 0.10121457489878542 - nodes in this community are weakly interconnected._

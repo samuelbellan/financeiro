@@ -214,10 +214,15 @@
     .bolha { display: flex; gap: 2px; padding: 4px; }
     .bolha button { border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
     .bolha button:hover { background: var(--bg); }
-    /* aula em PDF abaixo do resumo (caderno de TI) */
-    .aula-pdf { margin-top: 20px; padding: 14px; }
+    /* aula em PDF numa aba de apoio ao resumo (caderno de TI) */
+    .abas-aula { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+    .abas-aula button { border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); padding: 8px 14px; min-height: 44px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+    .abas-aula button[aria-selected=true] { color: var(--ink); border-color: var(--accent); }
+    .abas-aula button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+    .livro-pagina:not(.aba-pdf) .aula-pdf { display: none; }
+    .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
+    .aula-pdf { padding: 14px; }
     .aula-pdf-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
-    .aula-pdf-topo h2 { margin: 0; font-size: 17px; }
     .aula-pdf-topo a { margin-left: auto; }
     .aula-pdf-paginas { display: flex; flex-direction: column; gap: 10px; }
     .aula-pdf-pagina { position: relative; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -539,7 +544,8 @@
         .cap-menu > summary { opacity: 1; }
     }
     @media print {
-        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf { display: none !important; }
+        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf, .abas-aula { display: none !important; }
+        .livro-pagina.aba-pdf .pagina { display: block !important; }
         .livro { display: block; }
         .pagina { border: 0; padding: 0; }
     }
@@ -573,7 +579,11 @@
     </aside>
 
     @if ($capitulo)
-        <main class="livro-pagina">
+        @php
+            // Aula só com o PDF (resumo vazio ou quase) abre direto na aba do PDF.
+            $abrirPdf = $pdf && str_word_count((string) $capitulo->texto) < 40;
+        @endphp
+        <main class="livro-pagina @if ($abrirPdf) aba-pdf @endif">
             <div class="topo-fixo" data-topo-fixo>
             <div class="pag-topo">
                 <button type="button" class="btn mini abrir-sumario" data-gaveta>☰ Sumário</button>
@@ -590,7 +600,13 @@
             </div>
             <div class="barra" data-barra hidden role="toolbar" aria-label="Formatação"></div>
             </div>
-            <article class="pagina">
+            @if ($pdf)
+                <div class="abas-aula" role="tablist" aria-label="Conteúdo da aula">
+                    <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+                    <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">PDF da aula</button>
+                </div>
+            @endif
+            <article class="pagina" @if ($pdf) id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" @endif>
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
                 <p class="cap-tempo" data-tempo-leitura @if (!$tempoLeitura) hidden @endif title="Tempo médio estimado (200 palavras/min)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -601,9 +617,8 @@
             </article>
 
             @if ($pdf)
-                <section class="card aula-pdf" data-pdf="{{ $pdf }}">
+                <section class="card aula-pdf" id="painel-pdf" role="tabpanel" aria-labelledby="aba-pdf" data-pdf="{{ $pdf }}">
                     <div class="aula-pdf-topo">
-                        <h2>Aula em PDF</h2>
                         <span class="muted" data-pdf-info>Carregando…</span>
                         <a class="btn mini fantasma" href="{{ $pdf }}" target="_blank" rel="noopener">Abrir em outra aba ↗</a>
                     </div>

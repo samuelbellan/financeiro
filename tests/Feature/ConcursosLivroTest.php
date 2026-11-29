@@ -206,6 +206,32 @@ class ConcursosLivroTest extends TestCase
         $this->assertNull(MaterialQuestao::where('chave', 'q900001')->value('ponto_id'));
     }
 
+    public function test_aula_em_pdf_vira_aba_de_apoio_e_abre_nela_quando_nao_tem_resumo(): void
+    {
+        $material = $this->material();
+        $this->abrir($material);
+        $cap = MaterialCapitulo::where('titulo', 'Estoques')->firstOrFail();
+        $anexo = \App\Models\Concursos\MaterialAnexo::create(['material_id' => $material->id, 'nome' => 'aula.pdf', 'caminho' => 'concursos/pdfs/x.pdf', 'mime' => 'application/pdf', 'tamanho' => 1]);
+        $url = route('concursos.material.capitulo', [$material, $cap]);
+
+        // Sem PDF: nada de abas.
+        $this->actingAs($this->user)->get($url)->assertOk()->assertDontSee('data-aba="pdf"', false);
+
+        // Com PDF e resumo de verdade: abas, aberto no resumo.
+        $texto = str_repeat('palavra ', 60);
+        $cap->update(['pdf_anexo_id' => $anexo->id, 'texto' => $texto, 'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $texto]]]]]]);
+        $this->actingAs($this->user)->get($url)->assertOk()
+            ->assertSee('data-aba="pdf"', false)
+            ->assertSee('id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="true"', false)
+            ->assertDontSee('livro-pagina  aba-pdf', false)
+            ->assertSee('data-pdf="' . route('concursos.material.anexos.show', $anexo->id) . '"', false);
+
+        // Só o PDF (resumo vazio): abre direto na aba do PDF.
+        $cap->update(['texto' => '', 'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]]);
+        $this->actingAs($this->user)->get($url)->assertOk()
+            ->assertSee('id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="true"', false);
+    }
+
     public function test_imagem_guarda_a_largura_escolhida(): void
     {
         $material = $this->material();
