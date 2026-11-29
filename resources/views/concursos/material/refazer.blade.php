@@ -20,7 +20,10 @@
     .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
     .filtros label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
     .filtros select, .filtros input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; min-width: 0; }
-    .barra { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .barra { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .nav-q { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .nav-q [data-pos] { min-width: 112px; text-align: center; }
+    .nav-q [data-aleatorio][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     .meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .meta b { color: var(--ink); font-weight: 600; }
     .enun { white-space: pre-line; font-size: 16px; line-height: 1.6; margin: 0 0 14px; }
@@ -175,7 +178,15 @@
 @else
     <div class="quiz-grade">
     <div class="card" id="quiz">
-        <div class="barra"><span data-pos></span><span data-placar></span></div>
+        <div class="barra">
+            <div class="nav-q">
+                <button type="button" class="btn mini" data-ant title="Questão anterior (←)" aria-label="Questão anterior">‹ Anterior</button>
+                <span data-pos></span>
+                <button type="button" class="btn mini" data-seg title="Próxima questão (→)" aria-label="Próxima questão">Próxima ›</button>
+                <button type="button" class="btn mini" data-aleatorio aria-pressed="false" title="Embaralhar as questões que ainda não respondi">🔀 Aleatório</button>
+            </div>
+            <span data-placar></span>
+        </div>
         <div class="meta" data-meta></div>
         <div class="q-topo" data-q-topo>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
@@ -320,8 +331,12 @@
     });
 
     if (!fila.length) return;
-    let i = 0, acertos = 0, respondida = false, certeza = 'sei';
-    const erros = [];
+    let i = 0, respondida = false, certeza = 'sei';
+    // Respostas desta rodada (id → {letra, r}): voltar a uma questão mostra o resultado, sem responder de novo.
+    const feitas = new Map();
+    const ordemOriginal = fila.slice();
+    const contarAcertos = () => [...feitas.values()].filter(f => f.r.acertou).length;
+    const placar = () => { $('[data-placar]').textContent = feitas.size ? `${contarAcertos()} de ${feitas.size} certas` : ''; };
     const certezaBox = $('[data-certeza]');
     function marcarCerteza(c) {
         certeza = c;
@@ -333,7 +348,9 @@
         const q = fila[i];
         respondida = false;
         $('[data-pos]').textContent = `Questão ${i + 1} de ${fila.length}`;
-        $('[data-placar]').textContent = i ? `${acertos} de ${i} certas` : '';
+        $('[data-ant]').disabled = i === 0;
+        $('[data-seg]').disabled = i + 1 >= fila.length;
+        placar();
         const meta = $('[data-meta]');
         meta.replaceChildren();
         marcarCerteza('sei');
@@ -363,6 +380,8 @@
         $('[data-responder-box]').hidden = false;
         $('[data-retorno]').hidden = true;
         $('#quiz').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const feita = feitas.get(q.id);
+        if (feita) { respondida = true; $('[data-responder-box]').hidden = true; mostrarResultado(q, feita.letra, feita.r); }
     }
 
     /** Enunciado e textos das alternativas: o HTML editado (limpo no servidor) ou o texto do caderno. */
@@ -602,7 +621,12 @@
         const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
         if (!resp.ok) { respondida = false; $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
         const r = await resp.json();
-        if (r.acertou) acertos++; else erros.push({ q, r });
+        feitas.set(q.id, { letra, r });
+        if (fila[i] !== q) return; // navegou enquanto registrava: o resultado aparece quando voltar
+        mostrarResultado(q, letra, r);
+    }
+
+    function mostrarResultado(q, letra, r) {
         document.querySelectorAll('.opt').forEach(b => {
             b.classList.add('travada'); b.classList.remove('escolhida');
             if (b.dataset.letra === r.gabarito) b.classList.add('certa');
@@ -635,7 +659,7 @@
         mostrarComentario(q, r);
         const tec = $('[data-tec]');
         tec.hidden = !r.tec; if (r.tec) tec.href = r.tec;
-        $('[data-placar]').textContent = `${acertos} de ${i + 1} certas`;
+        placar();
         $('[data-retorno]').hidden = false;
         $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
         $('[data-prox]').focus({ preventScroll: true });
@@ -925,12 +949,45 @@
 
     function escapar(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+    function irPara(n) {
+        if (n < 0 || n >= fila.length || n === i) return;
+        i = n;
+        mostrar();
+    }
+
+    // Aleatório: as já respondidas e a atual ficam onde estão; as que faltam são embaralhadas.
+    // Desligar volta à ordem original, continuando na mesma questão. A escolha fica lembrada.
+    function aleatorio(ligar, doInicio = false) {
+        const atual = fila[i];
+        const antes = doInicio ? [] : fila.slice(0, i + 1);
+        const resto = ordemOriginal.filter(q => !antes.includes(q));
+        if (ligar) {
+            for (let k = resto.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [resto[k], resto[j]] = [resto[j], resto[k]]; }
+            fila.splice(0, fila.length, ...antes, ...resto);
+        } else {
+            fila.splice(0, fila.length, ...ordemOriginal);
+            i = fila.indexOf(atual);
+        }
+        $('[data-aleatorio]').setAttribute('aria-pressed', String(ligar));
+        try { localStorage.setItem('refazer-aleatorio', ligar ? '1' : ''); } catch (err) { /* sem armazenamento */ }
+        $('[data-ant]').disabled = i === 0;
+        $('[data-seg]').disabled = i + 1 >= fila.length;
+        $('[data-pos]').textContent = `Questão ${i + 1} de ${fila.length}`;
+        if (respondida) $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
+    }
+    $('[data-aleatorio]').addEventListener('click', e => aleatorio(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
+    $('[data-ant]').addEventListener('click', () => irPara(i - 1));
+    $('[data-seg]').addEventListener('click', () => irPara(i + 1));
+
     function proxima() {
         if (!respondida) return;
-        if (++i < fila.length) return mostrar();
+        if (i + 1 < fila.length) return irPara(i + 1);
+        const acertos = contarAcertos(), total = feitas.size;
+        const erros = fila.filter(q => feitas.has(q.id) && !feitas.get(q.id).r.acertou).map(q => ({ q, r: feitas.get(q.id).r }));
         $('#quiz').hidden = true; $('[data-meu]').hidden = true;
         $('[data-fim]').hidden = false;
-        $('[data-fim-titulo]').textContent = `${acertos} de ${fila.length} certas (${Math.round(100 * acertos / fila.length)}%)`;
+        $('[data-fim-titulo]').textContent = `${acertos} de ${total} certas (${Math.round(100 * acertos / Math.max(1, total))}%)`
+            + (total < fila.length ? ` · ${fila.length - total} pulada${fila.length - total === 1 ? '' : 's'}` : '');
         $('[data-fim-lista]').replaceChildren(...erros.map(({ q, r }) => {
             const li = document.createElement('li');
             const txt = `${q.caderno}: ${q.assunto ?? q.enunciado.slice(0, 80) + '…'}`;
@@ -944,10 +1001,14 @@
     document.addEventListener('keydown', e => {
         if (dlg.open || qed.aberto || e.target.closest('input, select, textarea, [contenteditable=true]')) return;
         if (e.key === 'Enter') { e.preventDefault(); return respondida ? proxima() : responder(escolhida); }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return irPara(i + (e.key === 'ArrowLeft' ? -1 : 1)); }
         const k = e.key.toUpperCase();
         if (!respondida && ['1', '2', '3'].includes(k)) return marcarCerteza(['sei', 'acho', 'chute'][+k - 1]);
         if (!respondida && fila[i].alternativas.some(a => a.letra === k)) return e.shiftKey ? tachar(k) : escolher(k);
     });
+    let lembrarAleatorio = false;
+    try { lembrarAleatorio = localStorage.getItem('refazer-aleatorio') === '1'; } catch (err) { /* sem armazenamento */ }
+    if (lembrarAleatorio && fila.length > 1) aleatorio(true, true); // começa já embaralhada, inclusive a primeira
     mostrar();
 })();
 </script>
