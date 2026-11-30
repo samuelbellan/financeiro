@@ -237,11 +237,16 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material/{material}/imprimir', [\App\Http\Controllers\Concursos\LivroController::class, 'imprimir'])->whereNumber('material')->name('material.imprimir');
         Route::get('/material/citacao', [\App\Http\Controllers\Concursos\LivroController::class, 'citacao'])->name('material.citacao');
         Route::get('/material/{material}/refazer', [\App\Http\Controllers\Concursos\RefazerController::class, 'index'])->whereNumber('material')->name('material.refazer');
+        Route::get('/material/{material}/rodadas/{rodada}', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodada'])->whereNumber(['material', 'rodada'])->name('material.rodada');
+        Route::get('/material/{material}/rodadas/{rodada}/resultado', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodadaResultado'])->whereNumber(['material', 'rodada'])->name('material.rodada.resultado');
+        Route::post('/material/{material}/rodadas/{rodada}/refazer', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodadaRefazer'])->whereNumber(['material', 'rodada'])->name('material.rodada.refazer');
         Route::post('/material/questoes/{questao}/responder', [\App\Http\Controllers\Concursos\RefazerController::class, 'responder'])->whereNumber('questao')->name('material.questoes.responder');
+        Route::post('/material/questoes/{questao}/preparar', [\App\Http\Controllers\Concursos\RefazerController::class, 'preparar'])->whereNumber('questao')->name('material.questoes.preparar');
         Route::get('/material/questoes/{questao}/trechos', [\App\Http\Controllers\Concursos\RefazerController::class, 'trechos'])->whereNumber('questao')->name('material.questoes.trechos');
         Route::get('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'comentario'])->whereNumber('questao')->name('material.questoes.comentario');
         Route::put('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarComentario'])->whereNumber('questao')->name('material.questoes.comentario.salvar');
         Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
+        Route::put('/material/questoes/{questao}/tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTinta'])->whereNumber('questao')->name('material.questoes.tinta');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');

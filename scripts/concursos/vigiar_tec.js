@@ -21,7 +21,7 @@
   // sigla no nome do caderno → subpasta em storage/concursos/tec (a mesma de config/concursos.php → tec.subpastas)
   const MATERIAS = {
     AUD: 'aud', CTBGA: 'ctbga', DADM: 'dadm', DCIV: 'dciv', DCON: 'dcon', DEMP: 'demp', DPEN: 'dpen',
-    DTRIB: n => (/Expert/i.test(n) ? 'dtrib-expert' : 'dtrib'), MATFI: 'mfin', PORT: 'port', RLOG: 'rlog',
+    DTRIB: n => (/Expert/i.test(n) ? 'dtrib-expert' : 'dtrib'), DTRIBCOMP: 'dtrib', MATFI: 'mfin', PORT: 'port', RLOG: 'rlog',
   };
 
   if (window.__tecVigia) return;

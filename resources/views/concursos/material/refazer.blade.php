@@ -22,7 +22,9 @@
     .filtros select, .filtros input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; min-width: 0; }
     .barra { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
     .nav-q { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .nav-q [data-pos] { min-width: 112px; text-align: center; }
+    .nav-q [data-pos] { min-width: 100px; text-align: center; font-size: 13px; }
+    /* Botões do topo da questão mais compactos que o .btn.mini padrão. */
+    .nav-q .btn, .q-topo .btn { font-size: 12.5px; padding: 4px 10px; min-height: 0; line-height: 1.3; border-radius: 8px; }
     .nav-q [data-aleatorio][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     .meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .meta b { color: var(--ink); font-weight: 600; }
@@ -115,6 +117,8 @@
     .com-barra .dica { font-size: 12px; color: var(--muted); margin-left: auto; }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     a.lei { font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
+    .rodada-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+    .rodada-topo b { color: var(--ink); }
     .fim h2 { font-size: 20px; margin: 0 0 8px; }
     .fim ul { padding-left: 20px; font-size: 14px; }
     dialog.art { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); max-width: 680px; width: calc(100% - 32px); max-height: 80vh; padding: 0; }
@@ -153,6 +157,27 @@
     .porque .pq-corr { color: var(--muted); }
     .porque .pq-corr b { color: var(--ok); font-weight: 700; margin-right: 4px; }
     .porque .pq-corr span { color: var(--ink); }
+    /* Caneta por cima da questão (resources/js/concursos/questao-tinta.js). */
+    .q-area { position: relative; }
+    .q-area svg.q-tinta { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 5; }
+    .q-area svg.q-tinta.oculta { display: none; }
+    .q-tinta path.tinta { fill: var(--ink); } .q-tinta path.tinta.azul { fill: #2563eb; } .q-tinta path.tinta.vermelho { fill: #dc2626; }
+    .q-tinta path.tinta.verde { fill: #16a34a; } .q-tinta path.tinta.marca { fill: #facc15; opacity: .45; } .q-tinta path.apagando { opacity: .15; }
+    .q-area.caneta-ligada { cursor: crosshair; -webkit-user-select: none; user-select: none; }
+    .q-area.caneta-ligada .opt { cursor: crosshair; }
+    .q-extra { margin-top: 8px; border: 1px dashed var(--line); border-radius: 10px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
+    .q-extra.vazio { display: none; }
+    .caneta-q { position: sticky; top: 8px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+    .caneta-q button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; min-width: 32px; height: 30px; padding: 0 8px; border-radius: 7px; cursor: pointer; }
+    .caneta-q button:hover { background: var(--bg); }
+    .caneta-q button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 15%, transparent); outline: 2px solid var(--accent); }
+    .caneta-q button:disabled { opacity: .4; cursor: default; }
+    .caneta-q .tinta { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; }
+    .caneta-q .tinta.preto { background: var(--ink); } .caneta-q .tinta.azul { background: #2563eb; } .caneta-q .tinta.vermelho { background: #dc2626; }
+    .caneta-q .tinta.verde { background: #16a34a; } .caneta-q .tinta.marca { background: #facc15; border-radius: 3px; width: 20px; height: 12px; }
+    .caneta-q .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--line); }
+    .caneta-q .dica { font-size: 12px; color: var(--muted); margin-left: auto; padding: 0 6px; }
+    #quiz [data-caneta][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     .ponto-card + .ponto-card { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
 @endsection
 
@@ -176,6 +201,12 @@
 @if (!$fila)
     @include('concursos.material._questoes_painel')
 @else
+    @isset($rodada)
+        <div class="rodada-topo">
+            <span><b>Atividade:</b> {{ $rodada['titulo'] }} · erradas do caderno</span>
+            <a class="btn mini" href="{{ $rodada['resultado'] }}">Ver como estou indo</a>
+        </div>
+    @endisset
     <div class="quiz-grade">
     <div class="card" id="quiz">
         <div class="barra">
@@ -190,8 +221,24 @@
         <div class="meta" data-meta></div>
         <div class="q-topo" data-q-topo>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
+            <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta</button>
+            <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
         </div>
+        <div class="caneta-q" role="toolbar" aria-label="Caneta" data-caneta-paleta hidden>
+            <button type="button" data-tinta="preto" title="Preto"><span class="tinta preto"></span></button>
+            <button type="button" data-tinta="azul" title="Azul"><span class="tinta azul"></span></button>
+            <button type="button" data-tinta="vermelho" title="Vermelho"><span class="tinta vermelho"></span></button>
+            <button type="button" data-tinta="verde" title="Verde"><span class="tinta verde"></span></button>
+            <button type="button" data-tinta="marca" title="Marca-texto"><span class="tinta marca"></span></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-borracha title="Borracha (o botão lateral da caneta também apaga)">⌫</button>
+            <button type="button" data-desfazer title="Desfazer">↶</button>
+            <button type="button" data-espaco title="Mais espaço em branco embaixo da questão, para fazer conta">+ espaço</button>
+            <button type="button" data-limpar title="Apagar todos os rabiscos desta questão">Limpar</button>
+            <span class="dica">Toque sem arrastar continua escolhendo · o dedo rola</span>
+        </div>
+        <div class="q-area" data-q-area>
         <div class="enun" data-enun></div>
         <div class="qed" data-qed hidden>
             <div class="com-barra">
@@ -221,6 +268,8 @@
             <button type="button" data-c="chute">3 · Chute</button>
         </div>
         <div class="opts" data-opts></div>
+        <div class="q-extra vazio" data-q-extra></div>
+        </div>
         <div class="responder" data-responder-box>
             <button type="button" class="btn main" data-responder disabled>Responder</button>
             <span class="dica">Clique para escolher · duplo clique para tachar a que você acha errada</span>
@@ -255,7 +304,6 @@
             </details>
             <div class="acoes">
                 <button class="btn main" type="button" data-prox>Próxima →</button>
-                <a class="btn" data-tec target="_blank" rel="noopener">Ver no TEC</a>
             </div>
         </div>
     </div>
@@ -305,6 +353,7 @@
 <script>
 (() => {
     const fila = @json($fila);
+    const rodada = @json($rodada ?? null); // atividade de um caderno: respostas ligadas a ela, retoma de onde parou
     const token = document.querySelector('input[name=_token]')?.value;
     const $ = s => document.querySelector(s);
 
@@ -334,6 +383,8 @@
     let i = 0, respondida = false, certeza = 'sei';
     // Respostas desta rodada (id → {letra, r}): voltar a uma questão mostra o resultado, sem responder de novo.
     const feitas = new Map();
+    fila.forEach(q => { if (q.feita) feitas.set(q.id, q.feita); }); // já respondidas nesta atividade
+    i = Math.max(0, fila.findIndex(q => !feitas.has(q.id))); // continua na primeira que falta
     const ordemOriginal = fila.slice();
     const contarAcertos = () => [...feitas.values()].filter(f => f.r.acertou).length;
     const placar = () => { $('[data-placar]').textContent = feitas.size ? `${contarAcertos()} de ${feitas.size} certas` : ''; };
@@ -361,7 +412,10 @@
             s.append(v);
             meta.append(s);
         });
+        const tec = $('[data-tec]');
+        tec.hidden = !q.tec; if (q.tec) tec.href = q.tec;
         fecharEdicao();
+        window.questaoAtual = q; window.dispatchEvent(new CustomEvent('questao:mostrada', { detail: q })); // caneta (questao-tinta.js)
         const quiz = $('#quiz'); quiz?.classList.remove('entrando'); void quiz?.offsetWidth; quiz?.classList.add('entrando');
         const opts = $('[data-opts]');
         opts.replaceChildren(...q.alternativas.map(a => {
@@ -382,6 +436,21 @@
         $('#quiz').scrollIntoView({ block: 'start', behavior: 'smooth' });
         const feita = feitas.get(q.id);
         if (feita) { respondida = true; $('[data-responder-box]').hidden = true; mostrarResultado(q, feita.letra, feita.r); }
+        else preparar(q);
+        if (fila[i + 1]) setTimeout(() => preparar(fila[i + 1]), 1500); // a próxima também, sem disputar com a atual
+    }
+
+    // Pede ao servidor para já gerar com o Gemini (grifos, porquê, corrigida, comentário) enquanto a
+    // questão é lida. Não espera nem lê a resposta; uma vez por questão nesta página.
+    const preparadas = new Set();
+    function preparar(q) {
+        if (!q?.preparar || preparadas.has(q.id)) return;
+        preparadas.add(q.id);
+        const corpo = new FormData(); corpo.append('_token', token);
+        fetch(q.preparar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } })
+            .then(r => r.ok ? r.json() : null)
+            .then(d => { if (d?.situacao === 'ocupado') preparadas.delete(q.id); }) // servidor cheio: tenta de novo ao voltar nela
+            .catch(() => preparadas.delete(q.id));
     }
 
     /** Enunciado e textos das alternativas: o HTML editado (limpo no servidor) ou o texto do caderno. */
@@ -618,6 +687,7 @@
         $('[data-responder-box]').hidden = true;
         const q = fila[i];
         const corpo = new FormData(); corpo.append('resposta', letra); corpo.append('certeza', certeza); corpo.append('_token', token);
+        if (rodada) corpo.append('rodada', rodada.id);
         const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
         if (!resp.ok) { respondida = false; $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
         const r = await resp.json();
@@ -657,8 +727,6 @@
             ponto.insertAdjacentHTML('beforeend', `<div class="bloco"><span>No resumo</span><div><a href="${r.livro}">Ver o capítulo deste assunto</a></div></div>`);
         }
         mostrarComentario(q, r);
-        const tec = $('[data-tec]');
-        tec.hidden = !r.tec; if (r.tec) tec.href = r.tec;
         placar();
         $('[data-retorno]').hidden = false;
         $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
@@ -959,11 +1027,12 @@
     // Desligar volta à ordem original, continuando na mesma questão. A escolha fica lembrada.
     function aleatorio(ligar, doInicio = false) {
         const atual = fila[i];
-        const antes = doInicio ? [] : fila.slice(0, i + 1);
+        const antes = doInicio ? fila.filter(q => feitas.has(q.id)) : fila.slice(0, i + 1);
         const resto = ordemOriginal.filter(q => !antes.includes(q));
         if (ligar) {
             for (let k = resto.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [resto[k], resto[j]] = [resto[j], resto[k]]; }
             fila.splice(0, fila.length, ...antes, ...resto);
+            if (doInicio) i = antes.length < fila.length ? antes.length : 0;
         } else {
             fila.splice(0, fila.length, ...ordemOriginal);
             i = fila.indexOf(atual);
@@ -982,6 +1051,7 @@
     function proxima() {
         if (!respondida) return;
         if (i + 1 < fila.length) return irPara(i + 1);
+        if (rodada) { location.href = rodada.resultado; return; }
         const acertos = contarAcertos(), total = feitas.size;
         const erros = fila.filter(q => feitas.has(q.id) && !feitas.get(q.id).r.acertou).map(q => ({ q, r: feitas.get(q.id).r }));
         $('#quiz').hidden = true; $('[data-meu]').hidden = true;
@@ -1012,4 +1082,5 @@
     mostrar();
 })();
 </script>
+@vite('resources/js/concursos/questao-tinta.js')
 @endsection

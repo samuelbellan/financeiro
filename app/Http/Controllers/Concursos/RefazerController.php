@@ -7,14 +7,18 @@ use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
+use App\Models\Concursos\MaterialRodada;
 use App\Models\Concursos\MaterialTentativa;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\ComentarioGemini;
 use App\Services\Concursos\DesempenhoQuestoes;
 use App\Services\Concursos\HtmlComentario;
+use App\Services\Concursos\Livro\Documento;
+use App\Services\Concursos\PreparoQuestao;
 use App\Services\Concursos\TrechosErrados;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -42,7 +46,7 @@ class RefazerController extends Controller
         'todas' => 'Todas',
     ];
 
-    public function index(Request $request, Material $material): View
+    public function index(Request $request, Material $material): View|RedirectResponse
     {
         abort_unless($material->user_id === $request->user()->id, 404);
         $f = $request->validate([
@@ -68,6 +72,12 @@ class RefazerController extends Controller
             ->get()
             ->sortBy(fn ($q) => sprintf('%05d-%05d', $q->secao?->ordem ?? 0, $q->ordem))
             ->values());
+        // Um caderno do TEC sozinho (situação "fila" ou "erradas no TEC") vira uma atividade: começa,
+        // continua de onde parou ou mostra como foi. Outras situações e filtros seguem a busca livre.
+        if ($request->boolean('iniciar') && ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['fila', 'erradas_tec'], true)
+            && !array_filter(array_intersect_key($f, array_flip(['secao', 'ponto', 'capitulo', 'banca', 'assunto', 'de', 'ate', 'tec_de', 'tec_ate', 'ids', 'tec'])))) {
+            return $this->abrirCaderno($request, $material, $f['caderno_tec'], $todas);
+        }
         $de = isset($f['de']) ? Carbon::parse($f['de'])->startOfDay() : null;
         $ate = isset($f['ate']) ? Carbon::parse($f['ate'])->endOfDay() : null;
 
@@ -138,13 +148,16 @@ class RefazerController extends Controller
         ]);
     }
 
-    public function responder(Request $request, MaterialQuestao $questao, Citacoes $citacoes): JsonResponse
+    public function responder(Request $request, MaterialQuestao $questao): JsonResponse
     {
         abort_unless($questao->material->user_id === $request->user()->id, 404);
         $dados = $request->validate([
             'resposta' => ['required', Rule::in($questao->opcoes())],
             'certeza' => ['nullable', Rule::in(array_keys(MaterialQuestao::CERTEZAS))],
+            'rodada' => ['nullable', 'integer'],
         ]);
+        $rodada = isset($dados['rodada']) ? MaterialRodada::find($dados['rodada']) : null;
+        abort_if($rodada && ($rodada->user_id !== $request->user()->id || !$rodada->tem($questao->id)), 404);
 
         $acertou = $dados['resposta'] === $questao->gabarito;
         $caixaAntes = $questao->caixa;
@@ -154,17 +167,26 @@ class RefazerController extends Controller
             'resposta' => $dados['resposta'],
             'acertou' => $acertou,
             'certeza' => $dados['certeza'] ?? null,
+            'rodada_id' => $rodada?->id,
         ]);
         $questao->registrarResposta($acertou, $dados['certeza'] ?? null);
+        $rodada?->fecharSeCompleta();
 
-        $pontos = $this->pontosDa($questao);
         if (!$acertou) {
-            foreach ($pontos as $p) {
+            foreach ($this->pontosDa($questao) as $p) {
                 $p->update(['vezes_errado' => $p->vezes_errado + 1, 'ultimo_erro_em' => today()]);
             }
         }
 
-        return response()->json([
+        return response()->json($this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh())));
+    }
+
+    /** O que a tela mostra depois de responder (também ao voltar a uma questão já respondida na rodada). */
+    private function retorno(MaterialQuestao $questao, bool $acertou, ?string $caixa): array
+    {
+        $citacoes = app(Citacoes::class);
+
+        return [
             'acertou' => $acertou,
             'gabarito' => $questao->gabarito,
             'comentario' => $questao->comentario,
@@ -172,8 +194,8 @@ class RefazerController extends Controller
             'comentario_fonte' => $questao->comentario_fonte,
             'gerar_comentario' => $questao->comentario_html === null && ComentarioGemini::semComentarioReal($questao->comentario),
             'tec' => $questao->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $questao->id_externo : null,
-            'caixa' => $this->textoCaixa($caixaAntes, $questao->fresh()),
-            'pontos' => $pontos->map(fn ($p) => [
+            'caixa' => $caixa,
+            'pontos' => $this->pontosDa($questao)->map(fn ($p) => [
                 'titulo' => $p->titulo,
                 'etiqueta' => $p->etiqueta,
                 'armadilha' => $citacoes->html($p->armadilha),
@@ -183,19 +205,159 @@ class RefazerController extends Controller
                 'url' => MaterialController::urlDoPonto($p),
             ])->values(),
             'livro' => $questao->capitulo_id ? route('concursos.material.capitulo', [$questao->material_id, $questao->capitulo_id]) : null,
+        ];
+    }
+
+    /**
+     * "Começar" com um caderno do TEC: a última rodada dele (em andamento → continua; terminada → o
+     * resultado) ou uma nova com as erradas do caderno. Sem rodada mas com as erradas já refeitas
+     * depois do caderno (antes de existir a rodada), monta a rodada com essas respostas.
+     */
+    private function abrirCaderno(Request $request, Material $material, string $cadernoId, Collection $todas): RedirectResponse
+    {
+        $rodada = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $cadernoId)->latest('id')->first();
+        if (!$rodada) {
+            $caderno = $this->cadernosTec($todas)->firstWhere('id', $cadernoId);
+            abort_if($caderno === null, 404);
+            $doCaderno = $todas->filter(fn ($q) => collect($q->cadernos_tec ?? [])->contains('id', $cadernoId))->values();
+            $erradas = $doCaderno->filter(fn ($q) => collect($q->cadernos_tec)->contains(fn ($c) => $c['id'] === $cadernoId && !empty($c['errou'])))->values();
+            $rodada = MaterialRodada::create([
+                'material_id' => $material->id,
+                'user_id' => $request->user()->id,
+                'caderno_tec' => $cadernoId,
+                'titulo' => $caderno['titulo'],
+                'questoes' => ($erradas->isNotEmpty() ? $erradas : $doCaderno)->pluck('id')->all(), // sem erradas: o caderno todo
+            ]);
+            $this->aproveitarRespostas($rodada, $erradas, $caderno['data']);
+        }
+
+        return redirect()->route($rodada->terminada_em ? 'concursos.material.rodada.resultado' : 'concursos.material.rodada', [$material, $rodada]);
+    }
+
+    /** Liga à rodada nova a primeira resposta de cada errada feita no app desde o dia do caderno. */
+    private function aproveitarRespostas(MaterialRodada $rodada, Collection $erradas, ?string $dataCaderno): void
+    {
+        if ($dataCaderno === null || $erradas->isEmpty()) {
+            return;
+        }
+        $desde = Carbon::parse($dataCaderno)->startOfDay();
+        $primeiras = $erradas->map(fn ($q) => $q->tentativas->whereNull('rodada_id')->filter(fn ($t) => $t->created_at->gte($desde))->sortBy('id')->first())->filter();
+        if ($primeiras->isEmpty()) {
+            return;
+        }
+        MaterialTentativa::whereKey($primeiras->pluck('id'))->update(['rodada_id' => $rodada->id]);
+        $rodada->forceFill(['created_at' => $primeiras->min('created_at')])->save();
+        if ($primeiras->count() >= count($rodada->questoes)) {
+            $rodada->forceFill(['terminada_em' => $primeiras->max('created_at')])->save();
+        }
+    }
+
+    /** As questões da rodada, já com as respostas dadas nela (voltar mostra o resultado; continua na primeira que falta). */
+    public function rodada(Request $request, Material $material, MaterialRodada $rodada): View
+    {
+        $this->daRodada($request, $material, $rodada);
+        $qs = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])->whereKey($rodada->questoes)->get())->keyBy('id');
+        $respostas = $rodada->respostas();
+        $fila = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()
+            ->map(function (MaterialQuestao $q) use ($respostas) {
+                $tela = $this->paraTela($q);
+                if ($t = $respostas[$q->id] ?? null) {
+                    $tela['feita'] = ['letra' => $t->resposta, 'r' => $this->retorno($q, $t->acertou, null)];
+                }
+
+                return $tela;
+            })->values();
+
+        return view('concursos.material.refazer', [
+            'material' => $material,
+            'f' => ['situacao' => 'fila', 'ordem' => 'caderno', 'qtd' => 20],
+            'fila' => $fila->all(),
+            'rodada' => [
+                'id' => $rodada->id,
+                'titulo' => $rodada->titulo,
+                'resultado' => route('concursos.material.rodada.resultado', [$material, $rodada]),
+            ],
         ]);
+    }
+
+    /** Como foi a rodada: placar, cada questão, as rodadas anteriores do caderno e refazer as erradas. */
+    public function rodadaResultado(Request $request, Material $material, MaterialRodada $rodada): View
+    {
+        $this->daRodada($request, $material, $rodada);
+        $qs = MaterialQuestao::with(['ponto', 'capitulo'])->whereKey($rodada->questoes)->get()->keyBy('id');
+        $respostas = $rodada->respostas();
+        $itens = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()->values()
+            ->map(fn (MaterialQuestao $q, int $n) => [
+                'n' => $n + 1,
+                'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo ?? '—',
+                'resposta' => self::nomeOpcao($q, $respostas[$q->id]->resposta ?? null),
+                'gabarito' => self::nomeOpcao($q, $q->gabarito),
+                'acertou' => $respostas[$q->id]->acertou ?? null,
+                'certeza' => isset($respostas[$q->id]) ? (MaterialQuestao::CERTEZAS[$respostas[$q->id]->certeza] ?? null) : null,
+                'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
+            ]);
+        $rodadas = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)
+            ->orderByDesc('id')->get()
+            ->map(function (MaterialRodada $r) {
+                $resp = $r->respostas();
+
+                return ['id' => $r->id, 'quando' => $r->created_at, 'n' => count($r->questoes), 'feitas' => $resp->count(),
+                    'certas' => $resp->where('acertou', true)->count(), 'terminada' => $r->terminada_em !== null];
+            });
+
+        return view('concursos.material.rodada', [
+            'material' => $material,
+            'rodada' => $rodada,
+            'itens' => $itens,
+            'certas' => $itens->where('acertou', true)->count(),
+            'erradas' => $itens->where('acertou', false)->count(),
+            'faltam' => $itens->whereNull('acertou')->count(),
+            'rodadas' => $rodadas,
+        ]);
+    }
+
+    /** Nova rodada do mesmo caderno: só as que errou nesta ou todas de novo. */
+    public function rodadaRefazer(Request $request, Material $material, MaterialRodada $rodada): RedirectResponse
+    {
+        $this->daRodada($request, $material, $rodada);
+        $quais = $request->validate(['quais' => ['required', Rule::in(['erradas', 'todas'])]])['quais'];
+        $respostas = $rodada->respostas();
+        $ids = $quais === 'todas' ? $rodada->questoes
+            : array_values(array_filter($rodada->questoes, fn ($id) => isset($respostas[$id]) && !$respostas[$id]->acertou));
+        if ($ids === []) {
+            return back()->with('status', 'Você não errou nenhuma nesta rodada.');
+        }
+        $nova = MaterialRodada::create([
+            'material_id' => $material->id,
+            'user_id' => $request->user()->id,
+            'caderno_tec' => $rodada->caderno_tec,
+            'titulo' => $rodada->titulo,
+            'questoes' => $ids,
+        ]);
+
+        return redirect()->route('concursos.material.rodada', [$material, $nova]);
+    }
+
+    private static function nomeOpcao(MaterialQuestao $q, ?string $x): ?string
+    {
+        return $q->tipo === 'CE' && $x !== null ? ($x === 'C' ? 'Certo' : 'Errado') : $x;
+    }
+
+    private function daRodada(Request $request, Material $material, MaterialRodada $rodada): void
+    {
+        abort_unless($material->user_id === $request->user()->id && $rodada->material_id === $material->id, 404);
     }
 
     /**
      * Trechos que tornam cada alternativa errada, para grifar depois de um erro. Pedido à parte
      * (o Gemini pode levar alguns segundos) e só depois de o aluno ter respondido a questão.
      */
-    public function trechos(Request $request, MaterialQuestao $questao, TrechosErrados $trechos): JsonResponse
+    public function trechos(Request $request, MaterialQuestao $questao, TrechosErrados $trechos, PreparoQuestao $preparo): JsonResponse
     {
         abort_unless($questao->material->user_id === $request->user()->id, 404);
         abort_unless($questao->tentativas()->where('user_id', $request->user()->id)->exists(), 403);
 
-        $t = $trechos->para($questao);
+        $t = $preparo->comTrava($questao, 'trechos', fn () => $trechos->para($questao));
 
         return $t === null
             ? response()->json(['erro' => 'Não consegui analisar as alternativas agora.'], 503)
@@ -206,18 +368,29 @@ class RefazerController extends Controller
      * Comentário da questão: o editado/gerado ou, quando o caderno não trouxe comentário de
      * professor, um novo escrito pelo Gemini (uma vez; fica salvo). Só depois de responder.
      */
-    public function comentario(Request $request, MaterialQuestao $questao, ComentarioGemini $gemini): JsonResponse
+    public function comentario(Request $request, MaterialQuestao $questao, ComentarioGemini $gemini, PreparoQuestao $preparo): JsonResponse
     {
         abort_unless($questao->material->user_id === $request->user()->id, 404);
         abort_unless($questao->tentativas()->where('user_id', $request->user()->id)->exists(), 403);
 
-        if ($questao->comentario_html === null && ComentarioGemini::semComentarioReal($questao->comentario)) {
-            if ($gemini->gerar($questao) === null) {
-                return response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503);
-            }
+        $ok = $preparo->comTrava($questao, 'comentario', fn () => !PreparoQuestao::faltaComentario($questao) || $gemini->gerar($questao) !== null);
+        if (!$ok) {
+            return response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503);
         }
 
         return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte]);
+    }
+
+    /**
+     * Adianta o Gemini (grifos, porquê, corrigida e comentário) enquanto a questão é lida. Não devolve
+     * nada da questão, então pode ser chamado antes da resposta; a tela não espera o retorno.
+     */
+    public function preparar(Request $request, MaterialQuestao $questao, PreparoQuestao $preparo): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        ignore_user_abort(true); // a tela pode trocar de questão antes de terminar
+
+        return response()->json(['situacao' => $preparo->preparar($questao)]);
     }
 
     /** Salva o comentário editado (HTML limpo; imagens só dos anexos do material). Vazio volta ao do caderno. */
@@ -240,6 +413,21 @@ class RefazerController extends Controller
         $questao->forceFill(['meu_comentario' => $html === '' ? null : $html])->save();
 
         return response()->json(['html' => $questao->meu_comentario]);
+    }
+
+    /**
+     * Rabiscos da caneta por cima da questão: traços em unidades da largura da área (1000), mesma
+     * limpeza da tinta do livro, e o espaço em branco acrescentado embaixo para fazer conta.
+     */
+    public function salvarTinta(Request $request, MaterialQuestao $questao, Documento $documento): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $dados = $request->validate(['tracos' => ['present', 'array'], 'extra' => ['nullable', 'integer']]);
+        $tracos = $documento->limparTinta($dados['tracos']);
+        $extra = max(0, min(4000, (int) ($dados['extra'] ?? 0)));
+        $questao->forceFill(['tinta' => $tracos || $extra ? ['tracos' => $tracos, 'extra' => $extra] : null])->save();
+
+        return response()->json(['tinta' => $questao->tinta]);
     }
 
     /**
@@ -405,6 +593,7 @@ class RefazerController extends Controller
             ->map(fn ($c) => [
                 'id' => $c['id'],
                 'titulo' => $c['nome'] . ($c['data'] ? ' · ' . Carbon::parse($c['data'])->format('d/m/Y') : ' · nº ' . $c['id']),
+                'data' => $c['data'],
                 'total' => $c['total'],
                 'erradas' => $c['erradas'],
             ])->values();
@@ -430,9 +619,12 @@ class RefazerController extends Controller
             'id' => $q->id,
             'url' => route('concursos.material.questoes.responder', $q),
             'trechos' => route('concursos.material.questoes.trechos', $q),
+            'preparar' => PreparoQuestao::faltaTrechos($q) || PreparoQuestao::faltaComentario($q) ? route('concursos.material.questoes.preparar', $q) : null,
             'comentario' => route('concursos.material.questoes.comentario', $q),
             'meu_comentario' => $q->meu_comentario, // limpo ao salvar (HtmlComentario)
             'meu_comentario_url' => route('concursos.material.questoes.meu-comentario', $q),
+            'tinta' => $q->tinta,
+            'tinta_url' => route('concursos.material.questoes.tinta', $q),
             'anexos' => route('concursos.material.anexos.store', $q->material_id),
             'caderno' => $q->secao?->titulo,
             'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo,
@@ -440,6 +632,7 @@ class RefazerController extends Controller
             'tipo' => $q->tipo,
             'caixa' => $q->caixa >= 1 && $q->caixa <= 3 ? $q->caixa : null,
             'editar' => route('concursos.material.questoes.salvar', $q),
+            'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
             'editada' => $q->enunciado_html !== null,
             'enunciado' => $quebra($q->enunciado),
             'enunciado_html' => $q->enunciado_html, // limpo ao salvar (HtmlComentario)
