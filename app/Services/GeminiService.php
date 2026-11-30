@@ -64,7 +64,8 @@ Instruções importantes:
    - Identifique o mês e ano solicitados (ex: 'maio' -> 'mes': 5. Se ele não disser, use o mês e o ano correntes: mês atual de " . now()->month . " e ano atual de " . now()->year . ").
 7. Se for um lançamento, classifique 'tipo' como 'transacao'.
 8. Tente encontrar a categoria que melhor se ajusta à descrição do usuário a partir das Categorias REAIS cadastradas acima. Se não bater exatamente com nenhuma, use a que mais se assemelha ou deixe nula se for totalmente diferente. Não invente categorias novas.
-9. A resposta DEVE ser estritamente um JSON VÁLIDO no formato especificado, sem markdown de bloco de código (```json), apenas a string JSON pura.
+9. Se o usuário disser quando foi o gasto (ex: 'ontem', 'anteontem', 'dia 5', 'sexta passada'), preencha 'data' no formato AAAA-MM-DD. Hoje é " . now()->toDateString() . " (" . now()->translatedFormat('l') . "). Se ele não disser, deixe 'data' nula.
+10. A resposta DEVE ser estritamente um JSON VÁLIDO no formato especificado, sem markdown de bloco de código (```json), apenas a string JSON pura.
 
 Esquema do JSON esperado:
 {
@@ -83,6 +84,7 @@ Esquema do JSON esperado:
   \"descricao\": string | null,
   \"categoria\": string | null,
   \"subcategoria\": string | null,
+  \"data\": string | null,
   \"resposta_texto\": string | null (uma mensagem amigável de confirmação)
 }
 ";

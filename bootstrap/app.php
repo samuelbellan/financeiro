@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/tracker/*',
             'api/tv/*',
             'api/estudos/guruja/*',
+            'api/financas/notificacoes',
         ]);
         // O texto do livro de resumo (JSON do editor) chega em pedaços: aparar cada um come os
         // espaços entre palavras com e sem negrito/link.
