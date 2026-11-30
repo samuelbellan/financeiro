@@ -44,6 +44,11 @@ Route::post('/api/estudos/guruja/meta', [EstudosApiController::class, 'gurujaSto
     ->middleware('throttle:30,1')
     ->name('api.estudos.guruja');
 
+// ── Notificações de banco lidas pelo app Android (token do aparelho, sem sessão) ──
+Route::post('/api/financas/notificacoes', [\App\Http\Controllers\Api\FinancasNotificacoesController::class, 'store'])
+    ->middleware('throttle:60,1')
+    ->name('api.financas.notificacoes');
+
 // ── TV Launcher Widget & Controle Remoto (Rede Local) ─────────────────
 Route::get('/api/tv/widget-resumo', [TvWidgetController::class, 'resumo'])->name('api.tv.widget-resumo');
 Route::get('/tv', [TvWidgetController::class, 'controlUi'])->name('tv.control');
@@ -88,6 +93,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     Route::get('/financas/app/resumo', [\App\Http\Controllers\FinancasAppController::class, 'resumo'])->name('financas.app.resumo');
     Route::post('/financas/app/interpretar', [\App\Http\Controllers\FinancasAppController::class, 'interpretar'])->middleware('throttle:30,1')->name('financas.app.interpretar');
     Route::post('/financas/app/lancar', [\App\Http\Controllers\FinancasAppController::class, 'lancar'])->name('financas.app.lancar');
+    Route::post('/financas/app/dispositivo', [\App\Http\Controllers\FinancasAppController::class, 'dispositivo'])->middleware('throttle:10,1')->name('financas.app.dispositivo');
+    Route::post('/financas/app/notificacoes/{notificacao}/ignorar', [\App\Http\Controllers\FinancasAppController::class, 'ignorarNotificacao'])->whereNumber('notificacao')->name('financas.app.notificacoes.ignorar');
     Route::get('/financas/mercado', [MercadoController::class, 'index'])->name('financas.mercado.index');
     Route::post('/financas/mercado/upload', [MercadoController::class, 'upload'])->name('financas.mercado.upload');
     Route::delete('/financas/mercado/notas/{notaFiscal}', [MercadoController::class, 'destroy'])->name('financas.mercado.notas.destroy');

@@ -226,7 +226,12 @@
         interpretar: @json(route('financas.app.interpretar', [], false)),
         lancar: @json(route('financas.app.lancar', [], false)),
         login: @json(route('login', [], false)),
+        dispositivo: @json(route('financas.app.dispositivo', [], false)),
+        ignorar: (id) => `/financas/app/notificacoes/${id}/ignorar`,
     };
+    // Plugin nativo do app Android (Capacitor). No navegador comum ele não existe.
+    const Leitor = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.NotificacoesBanco : null;
+    let notificacaoAtual = null;
     const CSRF = document.querySelector('meta[name="csrf-token"]').content;
     const $ = (id) => document.getElementById(id);
     const brl = (v) => (v < 0 ? '−' : '') + 'R$ ' + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -272,6 +277,21 @@
                 <div class="sub num">faltam ${brl(n.saidas_faltam)}</div></section>
         </div>`);
 
+        if (d.notificacoes?.length) {
+            secoes.push(`<section class="card"><h2>Do banco, para conferir (${d.notificacoes.length})</h2><ul class="lista">${d.notificacoes.map((n) => {
+                const r = n.rascunho || {};
+                const onde = r.destino === 'cartao' ? 'Cartão' + (r.tipo_compra === 'parcelada' ? ` ${r.numero_parcelas}x` : '') : (r.tipo === 'receita' ? 'Receita na conta' : 'Conta');
+                return `<li><div class="desc"><b>${esc(r.descricao || n.titulo || n.app)}</b>
+                    <small>${esc(n.recebida_em)} · ${esc(n.app)} · ${esc(onde)}</small>
+                    <small style="display:block;margin-top:2px">${esc(n.texto)}</small>
+                    <div class="botoes" style="margin-top:8px">
+                        <button type="button" class="btn sec2" style="padding:8px" data-ignorar="${n.id}">Ignorar</button>
+                        <button type="button" class="btn pri" style="padding:8px" data-conferir="${n.id}">Conferir</button>
+                    </div></div>
+                    <span class="v num ${r.tipo === 'receita' ? 'pos' : ''}">${brl((r.tipo === 'receita' ? 1 : -1) * (r.valor || 0))}</span></li>`;
+            }).join('')}</ul></section>`);
+        }
+
         if (d.insights.length) {
             secoes.push(`<section class="card"><h2>Insights</h2><ul class="insights">${d.insights.map((i) =>
                 `<li class="${esc(i.nivel)}"><span class="dot"></span><span>${esc(i.texto)}</span></li>`).join('')}</ul></section>`);
@@ -313,10 +333,77 @@
             <li><div class="desc"><b>${esc(l.descricao)}</b><small>${dataBR(l.data)} · ${esc(l.origem === 'conta' ? 'Conta' : l.origem)}${l.categoria ? ' · ' + esc(l.categoria) : ''}</small></div>
             <span class="v num ${l.valor >= 0 ? 'pos' : ''}">${brl(l.valor)}</span></li>`).join('')}</ul>` : '<p class="vazio">Nada lançado ainda.</p>'}</section>`);
 
+        if (Leitor) secoes.push('<section class="card" id="cardLeitor"><h2>Leitor de notificações</h2><p class="vazio">Carregando…</p></section>');
+
         $('painel').innerHTML = secoes.join('');
+        if (Leitor) desenharLeitor();
 
         $('listaCategorias').innerHTML = d.opcoes.categorias.map((c) => `<option value="${esc(c)}">`).join('');
         $('fCartao').innerHTML = d.opcoes.cartoes.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+    }
+
+    // ── Notificações do banco ──────────────────────────────
+    function conferirNotificacao(id) {
+        const n = estado.dados?.notificacoes?.find((x) => x.id === id);
+        if (!n) return;
+        abrir('etapaConfere');
+        preencher(n.rascunho, `${n.app}: ${n.texto}`);
+        notificacaoAtual = id;
+    }
+
+    async function ignorarNotificacao(id) {
+        try {
+            await postJson(URLS.ignorar(id), {});
+            estado.dados.notificacoes = estado.dados.notificacoes.filter((x) => x.id !== id);
+            desenhar(estado.dados);
+        } catch (e) { toast(e.message); }
+    }
+
+    async function desenharLeitor() {
+        const card = $('cardLeitor');
+        if (!card) return;
+        let s;
+        try { s = await Leitor.status(); } catch (e) { card.innerHTML = '<h2>Leitor de notificações</h2><p class="vazio">Erro: ' + esc(e.message) + '</p>'; return; }
+
+        const linhas = [];
+        if (!s.permitido) {
+            linhas.push(`<p class="vazio" style="margin-bottom:10px">O Android precisa liberar o acesso às notificações para o app ler os avisos do banco.</p>
+                <button type="button" class="btn pri" data-leitor="permissao" style="width:100%">Liberar acesso às notificações</button>`);
+        } else if (!s.configurado) {
+            linhas.push(`<p class="vazio" style="margin-bottom:10px">Acesso liberado. Falta ligar este celular ao servidor.</p>
+                <button type="button" class="btn pri" data-leitor="conectar" style="width:100%">Conectar este celular</button>`);
+        } else {
+            linhas.push(`<p style="font-size:14px;margin-bottom:10px">Ligado. ${s.pendentesEnvio ? `${s.pendentesEnvio} aviso(s) esperando o PC.` : 'Nada esperando envio.'}</p>`);
+            if (s.ultimoErro) linhas.push(`<p class="aviso erro" style="text-align:left">${esc(s.ultimoErro)}</p>`);
+        }
+
+        const apps = s.apps || [];
+        linhas.push(`<p class="vazio" style="margin:12px 0 6px">Ler só destes apps (só avisos com “R$”):</p><ul class="lista">${apps.map((a) => `
+            <li><label class="desc" style="display:flex;gap:10px;align-items:center;cursor:pointer">
+                <input type="checkbox" data-app="${esc(a.pacote)}" ${a.ativo ? 'checked' : ''} style="width:20px;height:20px">
+                <span><b>${esc(a.nome || a.pacote)}</b><small>${a.instalado ? 'instalado' : 'não instalado'}${a.visto ? ' · último aviso ' + esc(a.visto) : ''}</small></span>
+            </label></li>`).join('')}</ul>`);
+        if (s.configurado) linhas.push('<button type="button" class="btn sec2" data-leitor="enviar" style="width:100%;margin-top:10px">Enviar agora</button>');
+
+        card.innerHTML = '<h2>Leitor de notificações</h2>' + linhas.join('');
+    }
+
+    async function acaoLeitor(acao) {
+        try {
+            if (acao === 'permissao') { await Leitor.abrirPermissao(); return; }
+            if (acao === 'conectar') {
+                const res = await postJson(URLS.dispositivo, { nome: 'Android' });
+                await Leitor.configurar({ endpoint: res.endpoint, token: res.token });
+                toast('Celular conectado.');
+            }
+            if (acao === 'enviar') { const r = await Leitor.enviarAgora(); toast(r.enviados ? `${r.enviados} aviso(s) enviados.` : 'Nada para enviar.'); carregar(); }
+        } catch (e) { toast(e.message); }
+        desenharLeitor();
+    }
+
+    async function salvarAppsLeitor() {
+        const pacotes = [...document.querySelectorAll('#cardLeitor [data-app]')].filter((c) => c.checked).map((c) => c.dataset.app);
+        try { await Leitor.definirApps({ pacotes }); } catch (e) { toast(e.message); }
     }
 
     function mudarMes(delta) {
@@ -328,7 +415,6 @@
 
     // ── Folha de lançamento ────────────────────────────────
     function abrir(etapa) {
-        document.body.classList.add('aberta');
         $('camada').classList.add('aberta');
         mostrarEtapa(etapa);
     }
@@ -415,6 +501,7 @@
         try {
             const res = await postJson(URLS.interpretar, { texto });
             if (res.tipo === 'transacao') {
+                notificacaoAtual = null;
                 preencher(res.rascunho, texto);
                 mostrarEtapa('etapaConfere');
             } else if (res.tipo === 'comando') {
@@ -481,6 +568,7 @@
             descricao: $('fDescricao').value.trim(),
             categoria: $('fCategoria').value.trim() || null,
             subcategoria: rascunho?.subcategoria ?? null,
+            notificacao_id: notificacaoAtual,
         };
         if (destino === 'cartao') {
             corpo.cartao_id = Number($('fCartao').value);
@@ -492,6 +580,7 @@
         $('btnLancar').disabled = true;
         try {
             const res = await postJson(URLS.lancar, corpo);
+            notificacaoAtual = null;
             fechar();
             toast('✓ ' + res.mensagem);
             if (navigator.vibrate) navigator.vibrate(30);
@@ -523,6 +612,13 @@
     $('etapaConfere').addEventListener('submit', lancar);
     $('veu').addEventListener('click', fechar);
     document.querySelectorAll('[data-fechar]').forEach((b) => b.addEventListener('click', fechar));
+    $('painel').addEventListener('click', (e) => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.conferir) conferirNotificacao(Number(b.dataset.conferir));
+        else if (b.dataset.ignorar) ignorarNotificacao(Number(b.dataset.ignorar));
+        else if (b.dataset.leitor) acaoLeitor(b.dataset.leitor);
+    });
+    $('painel').addEventListener('change', (e) => { if (e.target.dataset.app !== undefined) salvarAppsLeitor(); });
     $('mesAnt').addEventListener('click', () => mudarMes(-1));
     $('mesProx').addEventListener('click', () => mudarMes(1));
     $('recarregar').addEventListener('click', carregar);

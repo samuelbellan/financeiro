@@ -1,0 +1,13 @@
+{
+  "appId": "br.samu.financas",
+  "appName": "Finanças",
+  "webDir": "www",
+  "server": {
+    "url": "https://samu.tail036655.ts.net/financas/app",
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
