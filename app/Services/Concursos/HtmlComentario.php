@@ -51,6 +51,20 @@ class HtmlComentario
         return implode('', array_map(fn ($b) => '<p>' . nl2br(e(trim($b)), false) . '</p>', array_filter($blocos, fn ($b) => trim($b) !== '')));
     }
 
+    /** HTML (já limpo) → texto puro: parágrafos viram linha em branco, <br> vira quebra, imagem vira "[imagem]". */
+    public static function texto(?string $html): string
+    {
+        $t = preg_replace('#<img\b[^>]*>#i', ' [imagem] ', (string) $html);
+        $t = preg_replace('#<br\s*/?>#i', "\n", $t);
+        $t = preg_replace('#</(p|div|h3|h4|blockquote|pre|ul|ol)>#i', "\n\n", $t);
+        $t = preg_replace('#</li>#i', "\n", $t);
+        $t = html_entity_decode(strip_tags($t), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $t = preg_replace("/[ \t\x{00A0}]+/u", ' ', $t);
+        $t = preg_replace("/ *\n */", "\n", $t);
+
+        return trim(preg_replace("/\n{3,}/", "\n\n", $t));
+    }
+
     private static function filhos(DOMNode $pai): void
     {
         foreach (iterator_to_array($pai->childNodes) as $n) {
@@ -71,6 +85,16 @@ class HtmlComentario
             return;
         }
         self::filhos($el);
+        if ($tag === 'span' && preg_match('/background/i', $el->getAttribute('style'))) {
+            // Marca-texto do navegador (execCommand hiliteColor) vira <mark>.
+            $m = $el->ownerDocument->createElement('mark');
+            while ($el->firstChild) {
+                $m->appendChild($el->firstChild);
+            }
+            $el->parentNode->replaceChild($m, $el);
+
+            return;
+        }
         if (!in_array($tag, self::TAGS, true)) {
             // Tag desconhecida: fica só o conteúdo.
             while ($el->firstChild) {
@@ -96,6 +120,11 @@ class HtmlComentario
                 return;
             }
             $attrs = ['src' => $src, 'alt' => mb_substr($el->getAttribute('alt'), 0, 200)];
+            // Largura escolhida ao redimensionar no editor (só número de pixels).
+            $largura = (int) $el->getAttribute('width');
+            if ($largura > 0) {
+                $attrs['width'] = (string) max(40, min(2000, $largura));
+            }
         }
         foreach (iterator_to_array($el->attributes) as $a) {
             $el->removeAttribute($a->nodeName);

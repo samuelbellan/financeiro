@@ -36,11 +36,31 @@
     .livro-card .acoes-card { display: flex; gap: 8px; }
     .livro-card .acoes-card .btn { flex: 1; text-align: center; }
 
+    /* desempenho por matéria */
+    .desemp { padding: 16px 18px; }
+    .rolar { overflow-x: auto; }
+    .tab-desemp { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tab-desemp th, .tab-desemp td { text-align: left; padding: 7px 6px; border-top: 1px solid var(--line); white-space: nowrap; }
+    .tab-desemp th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; border-top: 0; }
+    .tab-desemp .n { text-align: right; font-variant-numeric: tabular-nums; }
+    .tab-desemp a { color: var(--ink); font-weight: 600; text-decoration: none; }
+    .tab-desemp a:hover { color: var(--accent); }
+    .tab-desemp .ponto-cor { display: inline-block; }
+    .bom { color: var(--ok); } .medio { color: var(--warn); } .ruim { color: var(--no); font-weight: 700; }
+    .desemp, .desemp + .fila { margin-top: 14px; }
+    .desemp + .fila, .desemp:last-of-type { margin-bottom: 20px; }
+    @media (max-width: 680px) { .tab-desemp .opc { display: none; } }
+
     @media (max-width: 680px) { .estante { grid-template-columns: minmax(0, 1fr); } .fila-ir { display: none; } }
 @endsection
 
 @section('content')
-<div class="cabeca"><h1>Revisões</h1></div>
+<div class="cabeca"><h1>Revisões</h1>
+    <form method="POST" action="{{ route('concursos.tec.vigia') }}" target="_blank" title="Baixa do TEC os cadernos finalizados que ainda não estão no app e importa as questões (precisa do Chrome deste PC, logado no TEC, com a extensão do vigia)">
+        @csrf
+        <button class="btn" type="submit">Buscar cadernos novos do TEC</button>
+    </form>
+</div>
 <p class="muted small intro">A fila do dia e a situação das <b>questões</b> de cada matéria. Errou, volta amanhã; acertou, o intervalo cresce.</p>
 
 @if ($materiais->isNotEmpty())
@@ -64,6 +84,55 @@
             <div class="fila-vazia">Nada vencido hoje. Quando errar uma questão, ela volta aqui amanhã.</div>
         @endforelse
     </section>
+@endif
+
+@if ($materiais->isNotEmpty() && $desempenho->isNotEmpty())
+    @php
+        $tom = fn (?int $v) => $v === null ? '' : ($v >= 80 ? 'bom' : ($v >= 60 ? 'medio' : 'ruim'));
+        $quando = fn ($d) => $d ? ($d->isToday() ? 'hoje' : ($d->isYesterday() ? 'ontem' : $d->format('d/m'))) : '—';
+    @endphp
+    <section class="card desemp" aria-labelledby="desemp-titulo">
+        <div class="secao-titulo"><h2 id="desemp-titulo">Desempenho por matéria</h2><span class="muted small">TEC = acerto no caderno (quando as certas foram importadas) · App = acerto nas vezes que refez aqui</span></div>
+        <div class="rolar">
+            <table class="tab-desemp">
+                <thead><tr><th>Matéria</th><th class="n">Questões</th><th class="n">TEC</th><th class="n">Refeitas</th><th class="n opc">Tentativas</th><th class="n">App</th><th class="n">Ainda erro</th><th class="n opc">Errei 2+</th><th class="n opc">Chutes</th><th class="n opc">Última</th></tr></thead>
+                <tbody>
+                    @foreach ($materiais as $m)
+                        @continue(!isset($desempenho[$m->id]))
+                        @php $d = $desempenho[$m->id]; @endphp
+                        <tr>
+                            <td><i class="ponto-cor" style="background: {{ $m->cor() }}"></i> <a href="{{ route('concursos.material.refazer', $m) }}">{{ $m->titulo }}</a></td>
+                            <td class="n">{{ $d['total'] }}</td>
+                            <td class="n">@if ($d['tec_pct'] !== null)<b class="{{ $tom($d['tec_pct']) }}">{{ $d['tec_pct'] }}%</b>@else<span class="muted" title="só as erradas foram importadas">{{ $d['tec_erradas'] }} ✗</span>@endif</td>
+                            <td class="n">{{ $d['feitas'] }}<span class="muted">/{{ $d['total'] }}</span></td>
+                            <td class="n opc">{{ $d['tentativas'] }}</td>
+                            <td class="n">@if ($d['app_pct'] !== null)<b class="{{ $tom($d['app_pct']) }}">{{ $d['app_pct'] }}%</b>@else<span class="muted">—</span>@endif</td>
+                            <td class="n {{ $d['errando'] ? 'ruim' : '' }}">{{ $d['errando'] }}</td>
+                            <td class="n opc {{ $d['reincidentes'] ? 'ruim' : '' }}">{{ $d['reincidentes'] }}</td>
+                            <td class="n opc {{ $d['chutes'] ? 'medio' : '' }}">{{ $d['chutes'] }}</td>
+                            <td class="n opc">{{ $quando($d['ultima']) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @if ($atencao->isNotEmpty())
+        <section class="card fila" aria-labelledby="atencao-titulo">
+            <div class="secao-titulo"><h2 id="atencao-titulo">Pontos de atenção</h2><span class="muted small">assuntos que mais pedem revisão, em todas as matérias</span></div>
+            @foreach ($atencao as $a)
+                <a class="fila-item" href="{{ route('concursos.material.refazer', [$a['material_id'], 'assunto' => $a['assunto'], 'situacao' => $a['errando'] ? 'errando' : 'todas', 'iniciar' => 1]) }}">
+                    <span class="etq {{ $a['atencao'] >= 4 ? 'err' : 'rev' }}" title="peso de atenção">{{ (int) round($a['atencao']) }}</span>
+                    <span class="fila-texto">
+                        <b>{{ $a['assunto'] }}</b>
+                        <span>{{ $a['material'] }} · {{ implode(' · ', $a['motivos']) }}</span>
+                    </span>
+                    <span class="fila-ir">Revisar →</span>
+                </a>
+            @endforeach
+        </section>
+    @endif
 @endif
 
 <div class="secao-titulo"><h2>Matérias</h2>@if ($materiais->isNotEmpty())<span class="muted small">{{ $materiais->count() }}</span>@endif</div>

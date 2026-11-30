@@ -10,8 +10,10 @@ use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\MaterialTentativa;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\ComentarioGemini;
+use App\Services\Concursos\DesempenhoQuestoes;
 use App\Services\Concursos\HtmlComentario;
 use App\Services\Concursos\TrechosErrados;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -33,6 +35,10 @@ class RefazerController extends Controller
         'erradas_tec' => 'Erradas no TEC',
         'certas_tec' => 'Certas no TEC',
         'nunca' => 'Nunca refeitas no app',
+        'feitas' => 'Já refeitas no app',
+        'errei_app' => 'Errei no app (alguma vez)',
+        'reincidentes' => 'Errei 2+ vezes no app',
+        'chute' => 'Acertei no chute',
         'todas' => 'Todas',
     ];
 
@@ -41,9 +47,15 @@ class RefazerController extends Controller
         abort_unless($material->user_id === $request->user()->id, 404);
         $f = $request->validate([
             'secao' => ['nullable', 'integer'],
+            'caderno_tec' => ['nullable', 'string', 'max:20'], // id de um caderno do TEC (a seção junta vários)
             'ponto' => ['nullable', 'integer'],
             'capitulo' => ['nullable', 'integer'],
             'banca' => ['nullable', 'string', 'max:80'],
+            'assunto' => ['nullable', 'string', 'max:500'],
+            'de' => ['nullable', 'date'],   // refeita no app a partir de
+            'ate' => ['nullable', 'date'],  // refeita no app até
+            'tec_de' => ['nullable', 'date'],  // resolvida no TEC a partir de
+            'tec_ate' => ['nullable', 'date'], // resolvida no TEC até
             'situacao' => ['nullable', Rule::in(array_keys(self::SITUACOES))],
             'ordem' => ['nullable', Rule::in(['caderno', 'aleatoria'])],
             'qtd' => ['nullable', 'integer', 'min:1', 'max:200'],
@@ -51,20 +63,33 @@ class RefazerController extends Controller
             'tec' => ['nullable', 'string', 'max:8000'], // números do TEC (selo "N questões" de uma seção do resumo)
         ]) + ['situacao' => 'fila', 'ordem' => 'caderno', 'qtd' => 20];
 
-        $todas = MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'ultimaTentativa'])
+        $todas = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])
             ->where('material_id', $material->id)
             ->get()
             ->sortBy(fn ($q) => sprintf('%05d-%05d', $q->secao?->ordem ?? 0, $q->ordem))
-            ->values();
+            ->values());
+        $de = isset($f['de']) ? Carbon::parse($f['de'])->startOfDay() : null;
+        $ate = isset($f['ate']) ? Carbon::parse($f['ate'])->endOfDay() : null;
 
         $filtradas = $todas
             ->when($f['ids'] ?? null, fn ($c, $ids) => $c->whereIn('id', array_map('intval', explode(',', $ids))))
             ->when($f['tec'] ?? null, fn ($c, $tec) => $c->whereIn('id_externo', explode(',', $tec)))
             ->when($f['secao'] ?? null, fn ($c, $s) => $c->where('secao_id', $s))
+            ->when($f['caderno_tec'] ?? null, fn ($c, $id) => $c->filter(fn ($q) => in_array($id, array_column($q->cadernos_tec ?? [], 'id'), true)))
             ->when($f['ponto'] ?? null, fn ($c, $p) => $c->where('ponto_id', $p))
             ->when($f['capitulo'] ?? null, fn ($c, $cap) => $c->whereIn('capitulo_id', $this->comSubcapitulos($material, (int) $cap)))
             ->when($f['banca'] ?? null, fn ($c, $b) => $c->filter(fn ($q) => self::banca($q) === $b))
+            ->when($f['assunto'] ?? null, fn ($c, $a) => $c->filter(fn ($q) => $q->assuntoTec() === $a))
+            ->when($de || $ate, fn ($c) => $c->filter(fn ($q) => $q->tentativas->contains(
+                fn ($t) => (!$de || $t->created_at->gte($de)) && (!$ate || $t->created_at->lte($ate)),
+            )))
+            ->when($f['tec_de'] ?? null, fn ($c, $d) => $c->filter(fn ($q) => $q->data_tec && $q->data_tec->toDateString() >= $d))
+            ->when($f['tec_ate'] ?? null, fn ($c, $d) => $c->filter(fn ($q) => $q->data_tec && $q->data_tec->toDateString() <= $d))
             ->filter(fn ($q) => match ($f['situacao']) {
+                'feitas' => $q->tentativas->isNotEmpty(),
+                'errei_app' => $q->tentativas->contains('acertou', false),
+                'reincidentes' => $q->tentativas->where('acertou', false)->count() >= 2,
+                'chute' => $q->tentativas->contains(fn ($t) => $t->acertou && $t->certeza === 'chute'),
                 'fila' => $q->naFilaHoje(),
                 'errando', 'revisando', 'dominado' => $q->estado() === $f['situacao'],
                 'erradas_tec' => $q->resultado_tec === 'errada',
@@ -86,13 +111,27 @@ class RefazerController extends Controller
             'material' => $material,
             'f' => $f,
             'painel' => $this->painel($todas),
-            'resumo' => $this->resumo($todas),
+            'geral' => DesempenhoQuestoes::linha($todas),
+            'resumo' => DesempenhoQuestoes::agrupar($todas, fn ($q) => [$q->secao_id, $q->secao?->titulo ?? '—']),
+            'porAssunto' => $porAssunto = DesempenhoQuestoes::agrupar($todas, fn ($q) => [$q->assuntoTec(), $q->assuntoTec()])->sortBy('titulo')->values(),
+            'porMes' => DesempenhoQuestoes::agrupar(
+                $todas->sortBy('data_tec')->values(),
+                fn ($q) => $q->data_tec ? [$q->data_tec->format('Y-m'), ucfirst($q->data_tec->locale('pt_BR')->translatedFormat('F \d\e Y'))] : null,
+            )->reverse()->values(),
+            'temDataTec' => $todas->contains(fn ($q) => $q->data_tec !== null),
+            'porPonto' => $porPonto = DesempenhoQuestoes::agrupar($todas, fn ($q) => [$q->ponto_id, $q->ponto?->titulo])->sortBy('titulo')->values(),
+            'atencao' => DesempenhoQuestoes::atencao($porAssunto->map(fn ($l) => $l + ['tipo' => 'assunto'])
+                ->concat($porPonto->map(fn ($l) => $l + ['tipo' => 'ponto']))),
+            'historico' => $todas->filter(fn ($q) => $q->tentativas->isNotEmpty())
+                ->sortByDesc(fn ($q) => $q->ultimaTentativa->created_at)->take(300)
+                ->map(fn ($q) => $this->paraHistorico($q))->values(),
             'assuntos' => $todas->whereNotNull('ponto_id')->groupBy('ponto_id')
                 ->map(fn ($qs) => ['id' => $qs->first()->ponto_id, 'titulo' => $qs->first()->ponto->titulo, 'n' => $qs->count()])
                 ->sortBy('titulo')->values(),
             'capitulos' => $todas->whereNotNull('capitulo_id')->groupBy('capitulo_id')
                 ->map(fn ($qs) => ['id' => $qs->first()->capitulo_id, 'titulo' => $qs->first()->capitulo->titulo, 'n' => $qs->count()])
                 ->sortBy('titulo')->values(),
+            'cadernosTec' => $this->cadernosTec($todas),
             'bancas' => $todas->map(fn ($q) => self::banca($q))->filter()->countBy()->sortKeys(),
             'disponiveis' => $filtradas->count(),
             'fila' => $fila->map(fn ($q) => $this->paraTela($q))->all(),
@@ -192,6 +231,75 @@ class RefazerController extends Controller
         return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte, 'original' => $questao->comentario]);
     }
 
+    /** Salva "Meus comentários" da questão (HTML limpo; imagens só dos anexos do material). Vazio apaga. */
+    public function salvarMeuComentario(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $dados = $request->validate(['html' => ['nullable', 'string', 'max:200000']]);
+        $html = HtmlComentario::limpar($dados['html'] ?? '');
+        $questao->forceFill(['meu_comentario' => $html === '' ? null : $html])->save();
+
+        return response()->json(['html' => $questao->meu_comentario]);
+    }
+
+    /**
+     * Salva a questão editada: enunciado e alternativas em HTML limpo (imagens só dos anexos do
+     * material). O texto puro acompanha, para Gemini, busca e grifos. "restaurar" volta ao do caderno.
+     */
+    public function salvarQuestao(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $dados = $request->validate([
+            'restaurar' => ['nullable', 'boolean'],
+            'enunciado' => ['required_without:restaurar', 'nullable', 'string', 'max:200000'],
+            'alternativas' => ['nullable', 'array'],
+            'alternativas.*' => ['nullable', 'string', 'max:50000'],
+        ]);
+
+        if (!empty($dados['restaurar'])) {
+            $o = $questao->original_questao;
+            if ($o) {
+                $questao->forceFill(['enunciado' => $o['enunciado'], 'alternativas' => $o['alternativas']]);
+            }
+            $questao->forceFill(['enunciado_html' => null, 'alternativas_html' => null, 'original_questao' => null])->save();
+
+            return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas'])));
+        }
+
+        $enun = HtmlComentario::limpar($dados['enunciado'] ?? '');
+        if ($enun === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['enunciado' => 'O enunciado não pode ficar vazio.']);
+        }
+        $original = $questao->original_questao ?? ['enunciado' => $questao->enunciado, 'alternativas' => $questao->alternativas];
+        $alts = $questao->alternativas;
+        $altsHtml = null;
+        if ($questao->tipo === 'ME' && is_array($alts)) {
+            $altsHtml = [];
+            foreach ($alts as $k => $a) {
+                $novo = $dados['alternativas'][$a['letra']] ?? null;
+                if ($novo === null) {
+                    $altsHtml[$a['letra']] = $questao->alternativas_html[$a['letra']] ?? HtmlComentario::deTexto($a['texto']);
+                    continue;
+                }
+                $h = HtmlComentario::limpar($novo);
+                if ($h === '') {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['alternativas' => "A alternativa {$a['letra']} não pode ficar vazia."]);
+                }
+                $altsHtml[$a['letra']] = $h;
+                $alts[$k]['texto'] = HtmlComentario::texto($h);
+            }
+        }
+        $questao->forceFill([
+            'enunciado' => HtmlComentario::texto($enun),
+            'enunciado_html' => $enun,
+            'alternativas' => $alts,
+            'alternativas_html' => $altsHtml,
+            'original_questao' => $original,
+        ])->save();
+
+        return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas'])));
+    }
+
     /** Pontos do resumo ligados à questão: o dela e os que citam o nº do TEC (baterias diferentes). */
     private function pontosDa(MaterialQuestao $q): Collection
     {
@@ -244,17 +352,62 @@ class RefazerController extends Controller
         ];
     }
 
-    /** Por caderno: total e situação calculada. */
-    private function resumo(Collection $todas): Collection
+    /** Uma linha da tabela "Já feitas": vezes, sequência de acertos/erros, próxima revisão. */
+    private function paraHistorico(MaterialQuestao $q): array
     {
-        return $todas->groupBy('secao_id')->map(fn ($qs) => [
-            'id' => $qs->first()->secao_id,
-            'titulo' => $qs->first()->secao?->titulo ?? '—',
-            'total' => $qs->count(),
-            'errando' => $qs->filter(fn ($q) => $q->estado() === 'errando')->count(),
-            'revisando' => $qs->filter(fn ($q) => $q->estado() === 'revisando')->count(),
-            'dominado' => $qs->filter(fn ($q) => $q->estado() === 'dominado')->count(),
-        ])->values();
+        $t = $q->tentativas->sortBy('id')->values();
+        $acertos = $t->where('acertou', true)->count();
+
+        return [
+            'id' => $q->id,
+            'tec' => $q->id_externo,
+            'tec_url' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
+            'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? '—',
+            'caderno' => $q->secao?->titulo ?? '—',
+            'resultado_tec' => $q->resultado_tec,
+            'data_tec' => $q->data_tec,
+            'vezes' => $t->count(),
+            'acertos' => $acertos,
+            'pct' => (int) round($acertos / max(1, $t->count()) * 100),
+            'seq' => $t->take(-12)->map(fn ($x) => [
+                'ok' => $x->acertou,
+                'titulo' => $x->created_at->format('d/m/Y H:i') . ' · ' . ($x->acertou ? 'acertou' : 'errou (marcou ' . $x->resposta . ')')
+                    . ($x->certeza ? ' · ' . (MaterialQuestao::CERTEZAS[$x->certeza] ?? $x->certeza) : ''),
+            ])->values()->all(),
+            'primeira' => $t->first()->created_at,
+            'ultima' => $t->last()->created_at,
+            'estado' => $q->estado(),
+            'proxima' => $q->caixa >= 1 && $q->caixa <= 3 && $q->revisar_em ? $q->revisar_em : null,
+            'caixa' => $q->caixa >= 1 && $q->caixa <= 3 ? $q->caixa : null,
+            'refazer' => route('concursos.material.refazer', [$q->material_id, 'ids' => $q->id, 'situacao' => 'todas', 'iniciar' => 1]),
+        ];
+    }
+
+    /**
+     * Cadernos do TEC de onde vieram as questões, na ordem das seções e da data, com o total de
+     * questões e de erradas de cada um. A data entra no rótulo porque há cadernos com o mesmo nome.
+     *
+     * @return Collection<int, array{id: string, titulo: string, total: int, erradas: int}>
+     */
+    private function cadernosTec(Collection $todas): Collection
+    {
+        $out = [];
+        foreach ($todas as $q) {
+            foreach ($q->cadernos_tec ?? [] as $c) {
+                $out[$c['id']] ??= ['id' => $c['id'], 'nome' => $c['nome'], 'data' => $c['data'] ?? null, 'total' => 0, 'erradas' => 0];
+                $out[$c['id']]['total']++;
+                $out[$c['id']]['erradas'] += ! empty($c['errou']) ? 1 : 0; // errou naquele caderno
+            }
+        }
+
+        return collect($out)
+            ->sortBy(fn ($c) => mb_strtolower($c['nome']) . '|' . ($c['data'] ?? '9999'))
+            ->map(fn ($c) => [
+                'id' => $c['id'],
+                'titulo' => $c['nome'] . ($c['data'] ? ' · ' . Carbon::parse($c['data'])->format('d/m/Y') : ' · nº ' . $c['id']),
+                'total' => $c['total'],
+                'erradas' => $c['erradas'],
+            ])->values();
     }
 
     /** "CESPE · 2024 · …" → banca (primeiro pedaço da origem). */
@@ -271,22 +424,31 @@ class RefazerController extends Controller
         $quebra = fn (string $t) => preg_replace('/\s+(?=(?:I|II|III|IV|V|VI)\s?[.\-–)]\s)/u', "\n", $t);
         $antes = $q->ultimaTentativa
             ? ($q->ultimaTentativa->acertou ? 'acertou' : 'errou') . ' no app em ' . $q->ultimaTentativa->created_at->format('d/m')
-            : ($q->resultado_tec ? ($q->resultado_tec === 'certa' ? 'acertou' : 'errou') . ' no TEC' : null);
+            : ($q->resultado_tec ? ($q->resultado_tec === 'certa' ? 'acertou' : 'errou') . ' no TEC' . ($q->data_tec ? ' em ' . $q->data_tec->format('d/m/y') : '') : null);
 
         return [
             'id' => $q->id,
             'url' => route('concursos.material.questoes.responder', $q),
             'trechos' => route('concursos.material.questoes.trechos', $q),
             'comentario' => route('concursos.material.questoes.comentario', $q),
+            'meu_comentario' => $q->meu_comentario, // limpo ao salvar (HtmlComentario)
+            'meu_comentario_url' => route('concursos.material.questoes.meu-comentario', $q),
             'anexos' => route('concursos.material.anexos.store', $q->material_id),
             'caderno' => $q->secao?->titulo,
-            'assunto' => $q->ponto?->titulo ?? $q->capitulo?->titulo,
+            'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo,
             'origem' => $q->origem,
             'tipo' => $q->tipo,
             'caixa' => $q->caixa >= 1 && $q->caixa <= 3 ? $q->caixa : null,
+            'editar' => route('concursos.material.questoes.salvar', $q),
+            'editada' => $q->enunciado_html !== null,
             'enunciado' => $quebra($q->enunciado),
-            'alternativas' => $q->tipo === 'ME' ? array_map(fn ($a) => ['letra' => $a['letra'], 'texto' => $quebra($a['texto'])], $q->alternativas ?? []) : [['letra' => 'C', 'texto' => 'Certo'], ['letra' => 'E', 'texto' => 'Errado']],
+            'enunciado_html' => $q->enunciado_html, // limpo ao salvar (HtmlComentario)
+            'alternativas' => $q->tipo === 'ME'
+                ? array_map(fn ($a) => ['letra' => $a['letra'], 'texto' => $quebra($a['texto']), 'html' => $q->alternativas_html[$a['letra']] ?? null], $q->alternativas ?? [])
+                : [['letra' => 'C', 'texto' => 'Certo'], ['letra' => 'E', 'texto' => 'Errado']],
             'antes' => $antes,
+            'vezes' => $n = $q->tentativas->count(),
+            'acertos' => $n ? $q->tentativas->where('acertou', true)->count() : 0,
         ];
     }
 }

@@ -68,6 +68,20 @@
     } catch (e) {
       throw new Error('o receptor não respondeu em ' + RECEPTOR + '. Ele está aberto?');
     }
+    // Guarda a lista com as datas dos cadernos: o app usa para saber quando cada questão foi resolvida.
+    try {
+      const resumo = todos.map(i => {
+        const o = { id: String(i.id), nome: limpo(i.nome), finalizado: !!i.finalizado };
+        for (const [k, v] of Object.entries(i)) {
+          if (/data/i.test(k) && (typeof v === 'string' || typeof v === 'number')) o[k] = v;
+        }
+        return o;
+      });
+      const r = await fetch(RECEPTOR + '/cadernos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(resumo) });
+      log('Datas dos cadernos: ' + (r.ok ? await r.text() : 'o receptor recusou (' + r.status + '); atualize o receptor_tec.py'));
+    } catch (e) {
+      log('Não consegui enviar a lista de datas ao receptor: ' + e.message);
+    }
     const semMateria = new Set();
     const novos = [];
     for (const i of todos) {

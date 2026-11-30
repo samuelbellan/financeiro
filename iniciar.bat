@@ -49,6 +49,14 @@ echo [1/2] Abrindo o sistema no navegador...
 start /min cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:%PORT%/home"
 
 :: 2. Servidor PHP Laravel escutando em toda a rede (0.0.0.0:%PORT%)
+::    Se a tarefa "Financeiro - Servidor" ja subiu o servidor no login, nao abre um segundo.
+netstat -ano | findstr /r /c:"TCP.*:%PORT% .*LISTENING" >nul
+if not errorlevel 1 (
+    echo [2/2] O servidor ja esta rodando na porta %PORT% ^(tarefa "Financeiro - Servidor"^).
+    echo       Pode fechar esta janela.
+    timeout /t 10
+    exit /b
+)
 echo [2/2] Iniciando o servidor PHP Laravel escutando em 0.0.0.0:%PORT%...
 set PHP_CLI_SERVER_WORKERS=8
 php -d upload_max_filesize=128M -d post_max_size=128M -d memory_limit=512M -d max_execution_time=0 artisan serve --host=0.0.0.0 --port=%PORT%

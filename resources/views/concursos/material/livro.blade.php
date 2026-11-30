@@ -82,6 +82,12 @@
     /* ---- página ---- */
     .livro-pagina { min-width: 0; }
     .pag-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    /* Caneta, Foco, Editar e a barra de formatação ficam grudados no topo enquanto rola o capítulo. */
+    .topo-fixo { position: sticky; top: 0; z-index: 20; background: var(--bg); margin: -8px 0 0; padding: 8px 0 0; }
+    .topo-fixo .barra { position: static; }
+    .topo-fixo.grudado { box-shadow: 0 8px 12px -10px rgba(0,0,0,.35); }
+    .topo-fixo.grudado .pag-topo { margin-bottom: 8px; }
+    @media (max-width: 700px) { .topo-fixo.grudado .migalhas, .topo-fixo.grudado .salvo:empty { display: none; } }
     .migalhas { flex: 1; min-width: 160px; font-size: 13px; color: var(--muted); }
     .migalhas a { color: var(--muted); text-decoration: none; }
     .migalhas a:hover { text-decoration: underline; }
@@ -103,6 +109,19 @@
     .pagina-texto hr, [data-estatico] hr { border: 0; border-top: 1px solid var(--line); margin: 1.6em 0; }
     .pagina-texto img, [data-estatico] img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px auto; }
     .pagina-texto img.ProseMirror-selectednode { outline: 3px solid var(--accent); }
+    /* Imagem redimensionável (modo edição): arraste as alças das laterais ou dos cantos. */
+    .pagina-texto [data-resize-container] { justify-content: center; margin: 8px 0; }
+    .pagina-texto [data-resize-wrapper] { max-width: 100%; }
+    .pagina-texto [data-resize-container] img { height: auto !important; max-width: 100%; margin: 0; }
+    .pagina-texto [data-resize-handle] { z-index: 2; opacity: 0; transition: opacity .15s; }
+    body.editando .pagina-texto [data-resize-wrapper]:hover [data-resize-handle], .pagina-texto [data-resize-state="true"] [data-resize-handle] { opacity: 1; }
+    .pagina-texto [data-resize-handle="left"], .pagina-texto [data-resize-handle="right"] { width: 8px; margin: auto 0; height: 44px; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); border: 2px solid var(--card); cursor: ew-resize; }
+    .pagina-texto [data-resize-handle="left"] { left: -4px !important; } .pagina-texto [data-resize-handle="right"] { right: -4px !important; }
+    .pagina-texto [data-resize-handle^="bottom-"] { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: 2px solid var(--card); bottom: -6px !important; }
+    .pagina-texto [data-resize-handle="bottom-left"] { left: -6px !important; cursor: nesw-resize; } .pagina-texto [data-resize-handle="bottom-right"] { right: -6px !important; cursor: nwse-resize; }
+    body.editando .pagina-texto .ProseMirror-selectednode [data-resize-handle] { opacity: 1; }
+    @media (hover: none) { body.editando .pagina-texto [data-resize-handle] { opacity: 1; } }
+    .pagina-texto [data-resize-state="true"] img, body.editando .pagina-texto [data-resize-wrapper]:hover img { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); }
     .pagina-texto table, [data-estatico] table { border-collapse: collapse; width: 100%; font-size: 15px; margin: .8em 0; display: block; overflow-x: auto; }
     .pagina-texto th, .pagina-texto td, [data-estatico] th, [data-estatico] td { border: 1px solid var(--line); padding: 6px 10px; vertical-align: top; min-width: 80px; }
     .pagina-texto th, [data-estatico] th { background: var(--bg); text-align: left; }
@@ -195,10 +214,15 @@
     .bolha { display: flex; gap: 2px; padding: 4px; }
     .bolha button { border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 8px; border-radius: 7px; cursor: pointer; }
     .bolha button:hover { background: var(--bg); }
-    /* aula em PDF abaixo do resumo (caderno de TI) */
-    .aula-pdf { margin-top: 20px; padding: 14px; }
+    /* aula em PDF numa aba de apoio ao resumo (caderno de TI) */
+    .abas-aula { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+    .abas-aula button { border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); padding: 8px 14px; min-height: 44px; border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+    .abas-aula button[aria-selected=true] { color: var(--ink); border-color: var(--accent); }
+    .abas-aula button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+    .livro-pagina:not(.aba-pdf) .aula-pdf { display: none; }
+    .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
+    .aula-pdf { padding: 14px; }
     .aula-pdf-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
-    .aula-pdf-topo h2 { margin: 0; font-size: 17px; }
     .aula-pdf-topo a { margin-left: auto; }
     .aula-pdf-paginas { display: flex; flex-direction: column; gap: 10px; }
     .aula-pdf-pagina { position: relative; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -211,6 +235,21 @@
     .caneta-paleta button { border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; min-width: 44px; height: 44px; border-radius: 10px; cursor: pointer; }
     .caneta-paleta button[aria-pressed=true] { background: var(--accent-soft); outline: 2px solid var(--accent); }
     .caneta-paleta .cor { width: 22px; height: 22px; border-radius: 6px; }
+    .caneta-paleta { max-width: calc(100vw - 16px); overflow-x: auto; }
+    .caneta-paleta .sep { flex: 0 0 1px; margin: 6px 2px; background: var(--line); }
+    .caneta-paleta .tinta { font-size: 18px; } .caneta-paleta .tinta.preto { color: var(--ink); }
+    .caneta-paleta .tinta.azul { color: #2563eb; } .caneta-paleta .tinta.vermelho { color: #dc2626; } .caneta-paleta .tinta.verde { color: #16a34a; }
+
+    /* tinta à mão por cima do texto (livro/tinta-bloco.js; no HTML do servidor, [data-tinta]) */
+    .com-tinta { position: relative; }
+    .tinta-camada { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
+    .tinta-camada svg.tinta-bloco, [data-tinta] > svg.tinta-bloco { position: absolute; overflow: visible; pointer-events: none; }
+    [data-tinta] { position: relative; }
+    [data-tinta] > svg.tinta-bloco { left: 0; top: 0; width: 100%; height: auto; z-index: 5; }
+    .tinta-camada path.tinta { fill: var(--ink); }
+    .tinta-camada path.tinta.azul { fill: #2563eb; } .tinta-camada path.tinta.vermelho { fill: #dc2626; } .tinta-camada path.tinta.verde { fill: #16a34a; }
+    .tinta-camada path.apagando { opacity: .15; }
+    body.caneta-escrevendo .pagina { cursor: crosshair; }
     .caneta-previa i { position: absolute; z-index: 40; pointer-events: none; border-radius: 3px; opacity: .55; }
     .caneta-previa.amarelo i { background: #ffe066; } .caneta-previa.verde i { background: #7bd99a; }
     .caneta-previa.azul i { background: #8bbcff; } .caneta-previa.rosa i { background: #ff9cc2; }
@@ -370,6 +409,34 @@
     .callout.definicao, .caixa.definicao { --c: #3b82f6; }
     .caixa.regra { --c: var(--ok); } .caixa.exemplo { --c: var(--disc); }
     .caixa .caixa-rotulo, .caixa.pegadinha .caixa-rotulo, .caixa.regra .caixa-rotulo, .caixa.macete .caixa-rotulo, .caixa.atencao .caixa-rotulo, .caixa.exemplo .caixa-rotulo { color: var(--c); font-family: Inter, system-ui, sans-serif; letter-spacing: .06em; }
+    .caixa.dica { --c: #10b981; } .caixa.importante { --c: #ef4444; background: color-mix(in srgb, #ef4444 9%, transparent); }
+    .caixa.resumo { --c: #6366f1; } .caixa.memorize { --c: #ec4899; } .caixa.formula { --c: #0891b2; }
+    .caixa.formula .caixa-corpo, aside.caixa.formula > p { font-variant-numeric: tabular-nums; }
+    .caixa.comparativo { --c: #d97706; } .caixa.observacao { --c: #64748b; background: color-mix(in srgb, #64748b 6%, transparent); }
+
+    /* Formatação do texto: cor, tamanho, alinhamento. */
+    .cor-texto.vermelho { color: #dc2626; } .cor-texto.laranja { color: #ea580c; } .cor-texto.verde { color: #16a34a; }
+    .cor-texto.azul { color: #2563eb; } .cor-texto.roxo { color: #7c3aed; } .cor-texto.cinza { color: #6b7280; }
+    :root[data-theme=dark] .cor-texto.vermelho { color: #f87171; } :root[data-theme=dark] .cor-texto.laranja { color: #fb923c; }
+    :root[data-theme=dark] .cor-texto.verde { color: #4ade80; } :root[data-theme=dark] .cor-texto.azul { color: #60a5fa; }
+    :root[data-theme=dark] .cor-texto.roxo { color: #a78bfa; } :root[data-theme=dark] .cor-texto.cinza { color: #9ca3af; }
+    .tam-pequeno { font-size: .85em; } .tam-grande { font-size: 1.25em; } .tam-enorme { font-size: 1.6em; line-height: 1.25; }
+    .pagina-texto .al-centro, [data-estatico] .al-centro { text-align: center; }
+    .pagina-texto .al-direita, [data-estatico] .al-direita { text-align: right; }
+    .pagina-texto .al-justificar, [data-estatico] .al-justificar { text-align: justify; hyphens: auto; }
+
+    /* Colunas lado a lado (no celular, uma embaixo da outra). */
+    .colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; margin: 1em 0; }
+    .coluna > :first-child { margin-top: 0; } .coluna > :last-child { margin-bottom: 0; }
+    body.editando .colunas .coluna { outline: 1px dashed var(--line); outline-offset: 4px; border-radius: 4px; }
+    @media (max-width: 700px) { .colunas { grid-auto-flow: row; } }
+
+    /* Imagem à esquerda ou à direita, com o texto ao lado. */
+    .pagina-texto [data-resize-container]:has(img[data-alinhar=esquerda]), [data-estatico] figure.img-esquerda { float: left; max-width: 55%; margin: 4px 18px 8px 0; }
+    .pagina-texto [data-resize-container]:has(img[data-alinhar=direita]), [data-estatico] figure.img-direita { float: right; max-width: 55%; margin: 4px 0 8px 18px; }
+    .pagina-texto h2, .pagina-texto h3, .pagina-texto h4, .pagina-texto hr, .pagina-texto .colunas, .pagina-texto .ponto-erro, .pagina-texto .questao-livro { clear: both; }
+    .pagina-texto::after { content: ''; display: block; clear: both; }
+    @media (max-width: 560px) { .pagina-texto [data-resize-container]:has(img[data-alinhar]), [data-estatico] figure[class^=img-] { float: none; max-width: 100%; margin: 8px 0; } }
     .pagina-texto li.li-def { list-style: none; margin-left: -1.4em; border-left: 3px solid #3b82f6; padding: .1em 0 .1em .9em; background: color-mix(in srgb, #3b82f6 6%, transparent); border-radius: 0 6px 6px 0; }
     .pagina-texto .autor { font-weight: 650; color: color-mix(in srgb, #8b5cf6 70%, var(--ink)); font-variant: small-caps; letter-spacing: .01em; }
     .pagina-texto .lei-auto { text-decoration: underline dotted color-mix(in srgb, var(--disc) 70%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; cursor: pointer; }
@@ -477,7 +544,8 @@
         .cap-menu > summary { opacity: 1; }
     }
     @media print {
-        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf { display: none !important; }
+        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf, .abas-aula { display: none !important; }
+        .livro-pagina.aba-pdf .pagina { display: block !important; }
         .livro { display: block; }
         .pagina { border: 0; padding: 0; }
     }
@@ -511,7 +579,12 @@
     </aside>
 
     @if ($capitulo)
-        <main class="livro-pagina">
+        @php
+            // Aula só com o PDF (resumo vazio ou quase) abre direto na aba do PDF.
+            $abrirPdf = $pdf && str_word_count((string) $capitulo->texto) < 40;
+        @endphp
+        <main class="livro-pagina @if ($abrirPdf) aba-pdf @endif">
+            <div class="topo-fixo" data-topo-fixo>
             <div class="pag-topo">
                 <button type="button" class="btn mini abrir-sumario" data-gaveta>☰ Sumário</button>
                 <button type="button" class="btn mini expandir-lateral" data-recolher>☰ Sumário</button>
@@ -526,7 +599,14 @@
                 <button type="button" class="btn mini main" data-modo aria-pressed="false" title="Atalho: e">Editar</button>
             </div>
             <div class="barra" data-barra hidden role="toolbar" aria-label="Formatação"></div>
-            <article class="pagina">
+            </div>
+            @if ($pdf)
+                <div class="abas-aula" role="tablist" aria-label="Conteúdo da aula">
+                    <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+                    <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">PDF da aula</button>
+                </div>
+            @endif
+            <article class="pagina" @if ($pdf) id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" @endif>
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
                 <p class="cap-tempo" data-tempo-leitura @if (!$tempoLeitura) hidden @endif title="Tempo médio estimado (200 palavras/min)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -537,9 +617,8 @@
             </article>
 
             @if ($pdf)
-                <section class="card aula-pdf" data-pdf="{{ $pdf }}">
+                <section class="card aula-pdf" id="painel-pdf" role="tabpanel" aria-labelledby="aba-pdf" data-pdf="{{ $pdf }}">
                     <div class="aula-pdf-topo">
-                        <h2>Aula em PDF</h2>
                         <span class="muted" data-pdf-info>Carregando…</span>
                         <a class="btn mini fantasma" href="{{ $pdf }}" target="_blank" rel="noopener">Abrir em outra aba ↗</a>
                     </div>

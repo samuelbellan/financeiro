@@ -69,6 +69,17 @@ class TecNovosCommand extends Command
             }
         }
 
+        // Data em que cada questão foi resolvida no TEC (lista que o vigia manda antes de baixar).
+        $tecDatas = app(\App\Services\Concursos\TecDatas::class);
+        $datas = $tecDatas->atualizar($user->id);
+        if ($datas['lista']) {
+            $this->line('Datas do TEC: ' . array_sum(array_column($datas['materiais'], 'atualizadas')) . ' questões atualizadas.');
+        }
+        // De quais cadernos do TEC veio cada questão (filtro "Caderno do TEC" no Refazer).
+        if ($n = $tecDatas->cadernos($user->id)) {
+            $this->line("Cadernos de origem: {$n} questões atualizadas.");
+        }
+
         $pend = $tec->pendencias($user->id);
         $arquivo = $tec->escreverPendencias($pend);
         $semPonto = array_sum(array_map(fn ($p) => count($p['sem_ponto']), $pend));

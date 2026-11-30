@@ -46,6 +46,9 @@ class ImportarPontosCommand extends Command
             return self::FAILURE;
         }
         $this->info("{$material->titulo}: {$r['secoes']} seção(ões), {$r['novos']} pontos novos, {$r['atualizados']} atualizados, {$r['ligadas']} questões ligadas.");
+        // Pontos novos entram no livro, no capítulo onde estão as questões deles.
+        $livro = app(\App\Services\Concursos\Livro\ConversorLivro::class)->converter($material->fresh());
+        $this->line("Livro: {$livro['pontos']} ponto(s) colocados nos capítulos.");
 
         return self::SUCCESS;
     }

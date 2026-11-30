@@ -7,6 +7,7 @@ use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
+use App\Services\Concursos\DesempenhoQuestoes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,16 +38,28 @@ class MaterialController extends Controller
         $materiais = Material::where('user_id', $request->user()->id)->orderBy('titulo')->get();
 
         // Situação calculada pelas questões (última resposta no app ou no TEC + caixa da fila).
-        $contagens = MaterialQuestao::with('ultimaTentativa')->whereIn('material_id', $materiais->pluck('id'))
-            ->get(['id', 'material_id', 'resultado_tec', 'caixa', 'revisar_em'])
-            ->groupBy('material_id')
-            ->map(fn ($qs) => $qs->countBy(fn ($q) => $q->estado())->all() + ['hoje' => $qs->filter(fn ($q) => $q->naFilaHoje())->count(), 'total' => $qs->count()]);
+        $questoes = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with('tentativas')->whereIn('material_id', $materiais->pluck('id'))
+            ->get(['id', 'material_id', 'ponto_id', 'assunto', 'comentario', 'resultado_tec', 'caixa', 'revisar_em']));
+        $porMaterial = $questoes->groupBy('material_id');
+        $contagens = $porMaterial->map(fn ($qs) => $qs->countBy(fn ($q) => $q->estado())->all() + ['hoje' => $qs->filter(fn ($q) => $q->naFilaHoje())->count(), 'total' => $qs->count()]);
+        $desempenho = $porMaterial->map(fn ($qs) => DesempenhoQuestoes::linha($qs));
 
         // "Para revisar hoje": matérias com questões vencidas na fila.
         $fila = $materiais->filter(fn ($m) => ($contagens[$m->id]['hoje'] ?? 0) > 0)
             ->sortByDesc(fn ($m) => $contagens[$m->id]['hoje'])->values();
 
-        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'fila'));
+        // Assuntos do TEC que mais pedem atenção, de todas as matérias.
+        $titulos = $materiais->pluck('titulo', 'id');
+        $atencao = DesempenhoQuestoes::atencao(DesempenhoQuestoes::agrupar(
+            $questoes,
+            fn ($q) => ($a = $q->assuntoTec()) ? [$q->material_id . '|' . $a, $a] : null,
+        )->map(function ($l) use ($titulos) {
+            [$mid, $assunto] = explode('|', $l['id'], 2);
+
+            return $l + ['material_id' => (int) $mid, 'material' => $titulos[$mid] ?? '', 'assunto' => $assunto];
+        }), 10);
+
+        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'fila', 'desempenho', 'atencao'));
     }
 
     public function store(Request $request): RedirectResponse

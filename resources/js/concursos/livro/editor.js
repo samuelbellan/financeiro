@@ -2,14 +2,15 @@
 // pontos de erro, questões, lei, imagens, tabelas), com salvamento automático.
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
 import Typography from '@tiptap/extension-typography';
 import { TableKit } from '@tiptap/extension-table';
 import { Caixa, PontoErro, Questao, Lei, Grifo, CORES } from './extensoes.js';
+import { CorTexto, TamanhoTexto, Alinhamento, Imagem, Colunas, Coluna, CORES_TEXTO, TAMANHOS_TEXTO } from './formatacao.js';
 import { Leitura } from './leitura.js';
 import { Rascunho } from './rascunho.js';
 import { montarCaneta } from './caneta.js';
+import { TintaBloco } from './tinta-bloco.js';
 import { NotaPonto } from './nota-ponto-no.js';
 import { instalarMenuNota } from '../nota-ponto.js';
 import { estado, api, el, avisar, debounce, novoId } from './util.js';
@@ -26,11 +27,12 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
         content: doc,
         extensions: [
             StarterKit.configure({ heading: { levels: [2, 3, 4] }, codeBlock: false, link: { openOnClick: false, autolink: true, protocols: ['http', 'https'] } }),
-            Image.configure({ inline: false }),
+            Imagem.configure({ inline: false, resize: { enabled: true, directions: ['left', 'right', 'bottom-left', 'bottom-right'], minWidth: 40, minHeight: 20, alwaysPreserveAspectRatio: true } }),
             Placeholder.configure({ placeholder: ({ node }) => (node.type.name === 'paragraph' ? 'Escreva aqui… (digite / para inserir caixa, questão, lei, imagem)' : '') }),
             Typography.configure({ oneHalf: false, oneQuarter: false, threeQuarters: false, plusMinus: false, notEqual: false, laquo: false, raquo: false }),
             TableKit.configure({ table: { resizable: false } }),
-            Caixa, PontoErro, Questao, Lei, Grifo, Leitura, Rascunho, NotaPonto,
+            Caixa, PontoErro, Questao, Lei, Grifo, Leitura, Rascunho, NotaPonto, TintaBloco,
+            CorTexto, TamanhoTexto, Alinhamento, Colunas, Coluna,
         ],
         editorProps: {
             attributes: { class: 'pagina-texto', 'aria-label': 'Texto do capítulo' },
@@ -148,6 +150,9 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
         { id: 'questao', nome: 'Questão errada', dica: 'Questão para responder no texto', acao: () => escolherQuestao(editor) },
         { id: 'lei', nome: 'Artigo de lei / súmula', dica: '[[ctn 98]], [[sv 24]]…', acao: inserirLei },
         { id: 'tabela', nome: 'Tabela', dica: 'Quadro comparativo', run: c => c.insertTable({ rows: 3, cols: 3, withHeaderRow: true }) },
+        { id: 'colunas2', nome: 'Duas colunas', dica: 'Texto lado a lado', run: c => c.inserirColunas(2) },
+        { id: 'colunas3', nome: 'Três colunas', dica: 'Texto lado a lado', run: c => c.inserirColunas(3) },
+        { id: 'centro', nome: 'Centralizar', dica: 'Alinha o parágrafo ao centro', run: c => c.alinhar('centro') },
         { id: 'imagem', nome: 'Imagem', dica: 'Print, esquema, mapa mental', acao: escolherImagem },
         { id: 'rascunho', nome: 'Rascunho à mão', dica: 'Área para escrever ou desenhar com a caneta', run: c => c.inserirRascunho() },
         { id: 'nota', nome: 'Nota aqui', dica: 'Ícone que abre uma nota (texto e caneta)', acao: () => editor.commands.inserirNotaPonto(editor.state.selection.from) },
@@ -173,6 +178,28 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
         for (const [k, nome] of Object.entries(estado.caixas)) menuCaixa.append(new Option(nome, k));
         menuCaixa.addEventListener('change', () => { if (menuCaixa.value) editor.chain().focus().inserirCaixa(menuCaixa.value).run(); menuCaixa.value = ''; });
 
+        // Cor e tamanho do texto: menus que aplicam na seleção ("" tira).
+        const menu = (rotulo, titulo, opcoes, fn) => {
+            const m = el('select', { class: 'tb-sel', 'aria-label': titulo, title: titulo });
+            m.append(new Option(rotulo, ''));
+            for (const [k, nome] of opcoes) {
+                const o = new Option(nome, k);
+                if (k.startsWith('cor:')) o.className = `cor-texto ${k.slice(4)}`;
+                m.append(o);
+            }
+            m.addEventListener('change', () => { if (m.value) fn(m.value === '-' ? null : m.value.replace(/^cor:/, '')); m.value = ''; });
+            return m;
+        };
+        const menuCor = menu('A cor…', 'Cor do texto', [...Object.entries(CORES_TEXTO).map(([k, n]) => [`cor:${k}`, n]), ['-', 'Sem cor']],
+            cor => editor.chain().focus().corDoTexto(cor).run());
+        const menuTam = menu('Tamanho…', 'Tamanho do texto', [['pequeno', 'Pequeno'], ['-', 'Normal'], ['grande', 'Grande'], ['enorme', 'Enorme']],
+            tam => editor.chain().focus().tamanhoDoTexto(tam).run());
+        const alinhado = lado => () => {
+            if (editor.isActive('image')) return lado === 'centro' ? !editor.getAttributes('image').alinhar : editor.getAttributes('image').alinhar === lado;
+            const v = editor.getAttributes('paragraph').alinhar ?? editor.getAttributes('heading').alinhar ?? null;
+            return lado === 'esquerda' ? !v : v === lado;
+        };
+
         barra.append(
             grupo(
                 botao(el('b', {}, 'N'), 'Negrito (Ctrl+B)', () => editor.chain().focus().toggleBold().run(), () => editor.isActive('bold')),
@@ -191,12 +218,19 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
                 ...CORES.map(c => botao(el('span', { class: `cor ${c}` }), `Grifar em ${NOMES_COR[c].toLowerCase()}`, () => grifar(c))),
                 botao('✎', 'Nota no trecho', () => notaNaSelecao()),
             ),
+            grupo(menuCor, menuTam,
+                botao(icone('esquerda'), 'Alinhar à esquerda (imagem: à esquerda, com o texto ao lado)', () => editor.chain().focus().alinhar('esquerda').run(), alinhado('esquerda')),
+                botao(icone('centro'), 'Centralizar (imagem: no meio)', () => editor.chain().focus().alinhar('centro').run(), alinhado('centro')),
+                botao(icone('direita'), 'Alinhar à direita (imagem: à direita, com o texto ao lado)', () => editor.chain().focus().alinhar('direita').run(), alinhado('direita')),
+                botao(icone('justificar'), 'Justificar', () => editor.chain().focus().alinhar('justificar').run(), alinhado('justificar')),
+            ),
             grupo(menuCaixa,
                 botao('Ponto', 'Ponto de erro', inserirPonto),
                 botao('Questão', 'Inserir questão errada', () => escolherQuestao(editor)),
                 botao('§', 'Artigo de lei ou súmula', inserirLei),
                 botao('🔗', 'Link', inserirLink, () => editor.isActive('link')),
                 botao('▦', 'Tabela', () => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()),
+                botao('▥', 'Colunas lado a lado', () => editor.chain().focus().inserirColunas(2).run()),
                 botao('🖼', 'Imagem', escolherImagem),
                 botao('✍', 'Rascunho à mão (caneta)', () => editor.chain().focus().inserirRascunho().run()),
             ),
@@ -214,9 +248,17 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
         );
         tabela.classList.add('tb-tabela');
         barra.append(tabela);
+        const colunas = grupo(
+            botao('+Col', 'Mais uma coluna (até 4)', () => editor.chain().focus().maisColuna().run()),
+            botao('−Col', 'Tirar esta coluna (o texto dela vai para a vizinha)', () => editor.chain().focus().menosColuna().run()),
+            botao('Desfazer colunas', 'Tira as colunas e deixa o texto um embaixo do outro', () => editor.chain().focus().desfazerColunas().run()),
+        );
+        colunas.classList.add('tb-tabela');
+        barra.append(colunas);
         const pintarBarra = () => {
             botoesBarra.forEach(([b, ativo]) => b.setAttribute('aria-pressed', String(!!ativo())));
             tabela.hidden = !editor.isActive('table');
+            colunas.hidden = !editor.isActive('colunas');
         };
         editor.on('selectionUpdate', pintarBarra);
         editor.on('transaction', pintarBarra);
@@ -570,4 +612,18 @@ function criarNotas(editor, alvo, salvarTexto) {
     });
 
     return { abrir };
+}
+
+/** Ícones de alinhamento (linhas) para a barra. */
+function icone(lado) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('width', '15'); svg.setAttribute('height', '15'); svg.setAttribute('aria-hidden', 'true');
+    const linhas = { esquerda: [[2, 14], [2, 10], [2, 14], [2, 8]], centro: [[2, 14], [4, 12], [2, 14], [5, 11]], direita: [[2, 14], [6, 14], [2, 14], [8, 14]], justificar: [[2, 14], [2, 14], [2, 14], [2, 14]] }[lado];
+    linhas.forEach(([x1, x2], k) => {
+        const l = document.createElementNS(ns, 'line');
+        Object.entries({ x1, x2, y1: 3 + k * 3.3, y2: 3 + k * 3.3, stroke: 'currentColor', 'stroke-width': '1.6', 'stroke-linecap': 'round' }).forEach(([a, v]) => l.setAttribute(a, v));
+        svg.append(l);
+    });
+    return svg;
 }

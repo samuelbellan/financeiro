@@ -9,9 +9,11 @@ $ErrorActionPreference = "Stop"
 $Projeto = Split-Path -Parent $PSScriptRoot
 Set-Location $Projeto
 
+# As tarefas rodam pelo conhost --headless, sem janela de console. Com o cmd.exe direto abria uma
+# janela a cada hora, e fechá-la matava o backup no meio (código 0xC000013A, "^C" no log).
 $log = Join-Path $Projeto "storage\logs\backup-drive.log"
-$acao = New-ScheduledTaskAction -Execute "cmd.exe" `
-    -Argument "/c php artisan backup:drive >> `"$log`" 2>&1" `
+$acao = New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument "--headless cmd.exe /c php artisan backup:drive >> `"$log`" 2>&1" `
     -WorkingDirectory $Projeto
 # Começa na próxima hora cheia e repete a cada hora, indefinidamente.
 $inicio = (Get-Date).Date.AddHours((Get-Date).Hour + 1)
@@ -30,8 +32,8 @@ if (Get-ScheduledTask -TaskName "Financeiro - Backup Concursos" -ErrorAction Sil
 
 # Conferência a cada 3 h, nos minutos :30 (meia hora depois do backup).
 $logConf = Join-Path $Projeto "storage\logs\backup-conferir.log"
-$acaoConf = New-ScheduledTaskAction -Execute "cmd.exe" `
-    -Argument "/c php artisan backup:conferir >> `"$logConf`" 2>&1" `
+$acaoConf = New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument "--headless cmd.exe /c php artisan backup:conferir >> `"$logConf`" 2>&1" `
     -WorkingDirectory $Projeto
 $inicioConf = $inicio.AddMinutes(30)
 $gatilhoConf = New-ScheduledTaskTrigger -Once -At $inicioConf -RepetitionInterval (New-TimeSpan -Hours 3)
@@ -41,8 +43,8 @@ Write-Host "Conferência do backup a cada 3 h a partir de $($inicioConf.ToString
 # Teste de restauração toda semana (domingo 10:00): restaura as cópias do Drive em bancos
 # temporários, confere se estão completas e manda o resultado no Telegram.
 $logTeste = Join-Path $Projeto "storage\logs\backup-testar.log"
-$acaoTeste = New-ScheduledTaskAction -Execute "cmd.exe" `
-    -Argument "/c php artisan backup:testar >> `"$logTeste`" 2>&1" `
+$acaoTeste = New-ScheduledTaskAction -Execute "conhost.exe" `
+    -Argument "--headless cmd.exe /c php artisan backup:testar >> `"$logTeste`" 2>&1" `
     -WorkingDirectory $Projeto
 $gatilhoTeste = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At "10:00"
 Register-ScheduledTask -TaskName "Financeiro - Testar Backup" -Action $acaoTeste -Trigger $gatilhoTeste -Settings $config -Force | Out-Null

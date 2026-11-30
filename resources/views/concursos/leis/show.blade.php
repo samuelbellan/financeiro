@@ -10,14 +10,19 @@
 @endphp
 
 @section('css')
-    .cab h1 { font-size: 22px; margin: 0 0 4px; }
+    /* Cabeçalho com a busca fica preso no topo; colado, some a ementa e o título encolhe. */
+    .cab { position: sticky; top: 0; z-index: 20; transition: padding .15s; }
+    .cab h1 { font-size: 22px; margin: 0 0 4px; transition: font-size .15s; }
     .cab .ementa { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+    .cab.colado { padding-top: 10px; padding-bottom: 10px; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .cab.colado h1 { font-size: 16px; }
+    .cab.colado .ementa { display: none; }
     .ferr { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
     .ferr input[type=text], .ferr select { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; }
     .ferr input[type=text] { width: 120px; }
     .texto { font-size: 16px; line-height: 1.65; }
     .texto h1, .texto h2, .texto h3, .texto h4, .texto h5, .texto h6 { font-size: 15px; text-transform: none; text-align: center; margin: 28px 0 8px; color: var(--muted); letter-spacing: .02em; }
-    .art { scroll-margin-top: 16px; padding: 2px 0; position: relative; }
+    .art { scroll-margin-top: calc(var(--cab-h, 0px) + 16px); padding: 2px 0; position: relative; }
     .art p { margin: 0 0 8px; }
     .art:target { background: var(--warn-soft); border-radius: 8px; box-shadow: 0 0 0 8px var(--warn-soft); }
     .art.citado, .art.marcado { border-left: 3px solid var(--accent); padding-left: 12px; margin-left: -15px; }
@@ -211,6 +216,20 @@
 @endphp
 <script type="application/json" id="lei-notas-dados">{!! json_encode($leiNotasDados, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) !!}</script>
 @vite('resources/js/concursos/lei-notas.js')
+<script>
+// Cabeçalho preso: marca quando colou no topo e guarda a altura para o "Ir ao art." não esconder o artigo.
+(() => {
+    const cab = document.querySelector('.cab');
+    if (!cab) return;
+    const marco = document.createElement('div');
+    marco.setAttribute('aria-hidden', 'true');
+    cab.before(marco);
+    new IntersectionObserver(([e]) => cab.classList.toggle('colado', !e.isIntersecting)).observe(marco);
+    const medir = () => document.documentElement.style.setProperty('--cab-h', cab.offsetHeight + 'px');
+    new ResizeObserver(medir).observe(cab);
+    medir();
+})();
+</script>
 <script>
 (() => {
     const prefixo = @json($lei['prefixo'] ?? '');

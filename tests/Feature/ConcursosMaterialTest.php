@@ -337,7 +337,7 @@ MD;
         $this->importarQuestoes();
         $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
         $resposta = ['itens' => [
-            ['letra' => 'A', 'trechos' => ['DEZ  dias', 'inexistente'], 'motivo' => 'São cinco dias.'],
+            ['letra' => 'A', 'trechos' => ['DEZ  dias', 'inexistente'], 'motivo' => 'São cinco dias.', 'corrigida' => 'O prazo é de cinco dias.'],
             ['letra' => 'B', 'trechos' => ['cinco'], 'motivo' => 'É o gabarito, não entra.'],
         ]];
         $gemini = fn ($json) => ['candidates' => [['content' => ['parts' => [['text' => json_encode($json)]]]]]];
@@ -346,10 +346,11 @@ MD;
 
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertForbidden();
         $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A'])->assertOk();
-        $esperado = ['trechos' => ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.']]];
+        $esperado = ['trechos' => ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.', 'corrigida' => 'O prazo é de cinco dias.']]];
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson($esperado);
         $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson($esperado);
         Http::assertSentCount(1); // a segunda vem do banco
+        $this->assertStringContainsString('"corrigida"', json_encode(Http::recorded()[0][0]->data()));
 
         // Certo/Errado com gabarito E: o grifo vai no enunciado.
         $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
@@ -359,6 +360,133 @@ MD;
 
         $outro = User::factory()->create();
         $this->actingAs($outro)->getJson(route('concursos.material.questoes.trechos', $q1))->assertNotFound();
+    }
+
+    public function test_marcacao_antiga_sem_corrigida_e_refeita_e_fica_se_o_gemini_falhar(): void
+    {
+        config(['services.gemini.key' => 'chave-teste']);
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $antiga = ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'Velho.']];
+        $q1->forceFill(['trechos_errados' => $antiga])->save();
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B'])->assertOk();
+
+        $novo = ['itens' => [['letra' => 'A', 'trechos' => ['DEZ  dias'], 'motivo' => 'São cinco dias.', 'corrigida' => 'Cinco dias.']]];
+        $falha = Http::sequence();
+        for ($k = 0; $k < 4; $k++) {
+            $falha->push('erro', 500); // os quatro modelos falham na primeira vez
+        }
+        Http::fake(['generativelanguage.googleapis.com/*' => $falha->push(['candidates' => [['content' => ['parts' => [['text' => json_encode($novo)]]]]]])]);
+        $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()->assertExactJson(['trechos' => $antiga]);
+
+        $this->actingAs($this->user)->getJson(route('concursos.material.questoes.trechos', $q1))->assertOk()
+            ->assertJsonPath('trechos.A.corrigida', 'Cinco dias.');
+        $this->assertSame('Cinco dias.', $q1->fresh()->trechos_errados['A']['corrigida']);
+    }
+
+    public function test_painel_de_desempenho_filtros_por_assunto_e_data_e_historico(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $q1->update(['assunto' => 'Prazos Inventados']);
+        $q2->update(['assunto' => 'Itens Inventados']);
+        $responder = fn ($q, $r, $c = 'sei') => $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q), ['resposta' => $r, 'certeza' => $c])->assertOk();
+        $responder($q1, 'A');
+        $responder($q1, 'A');
+        $responder($q1, 'B', 'chute');
+        \App\Models\Concursos\MaterialTentativa::query()->update(['created_at' => now()->subDays(10)]);
+        $responder($q2, 'E');
+
+        $tela = $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertOk();
+        $tela->assertSee('Pontos de atenção')->assertSee('Prazos Inventados')
+            ->assertSee('1 errada 2+ vezes no app')->assertSee('1 acerto no chute')
+            ->assertSee('Já refeitas no app')->assertSee('3×')->assertSee('1/3');
+
+        // Assunto do TEC.
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'assunto' => 'Itens Inventados', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
+        // Refeita no app num período: q1 foi há 10 dias, q2 hoje.
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'de' => today()->toDateString(), 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'ate' => today()->subDays(5)->toDateString(), 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+        // Situações novas.
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'situacao' => 'reincidentes', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'situacao' => 'chute', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+
+        $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertOk()
+            ->assertSee('Desempenho por matéria')->assertSee('Prazos Inventados');
+    }
+
+    public function test_filtra_pelo_caderno_do_tec_mesmo_com_nomes_iguais(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $raiz = sys_get_temp_dir() . '/tec-cads-' . uniqid();
+        mkdir("{$raiz}/inv", 0777, true);
+        config(['concursos.tec.subpastas' => ['inv' => ['material' => $material->slug, 'prefixo' => '']]]);
+        file_put_contents("{$raiz}/cadernos-tec.json", json_encode([
+            ['id' => '900', 'nome' => 'C01. INV (Teste)', 'data' => '05/01/2026'],
+            ['id' => '901', 'nome' => 'C01. INV (Teste)', 'data' => '22/11/2026'],
+        ]));
+        file_put_contents("{$raiz}/inv/900-C01.json", json_encode(['cadernoId' => '900', 'caderno' => 'C01. INV (Teste)', 'questoes' => [['id' => 111111, 'errou' => true], ['id' => 222222]]]));
+        file_put_contents("{$raiz}/inv/901-C01.json", json_encode(['cadernoId' => '901', 'caderno' => 'C01. INV (Teste)', 'questoes' => [['id' => 222222]]]));
+        // Sem a lista da pasta o nome vem do arquivo.
+        file_put_contents("{$raiz}/inv/902-C09.json", json_encode(['cadernoId' => '902', 'caderno' => 'C09. Avulso', 'questoes' => [['id' => 111111]]]));
+
+        $tec = new \App\Services\Concursos\TecDatas($raiz);
+        $this->assertSame(2, $tec->cadernos($this->user->id));
+        $this->assertSame(0, $tec->cadernos($this->user->id));
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $this->assertSame(['900', '901'], array_column($q2->cadernos_tec, 'id'));
+
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertOk()
+            ->assertSee('C01. INV (Teste) · 05/01/2026 (2, 1 erradas)')->assertSee('C01. INV (Teste) · 22/11/2026 (1')->assertSee('C09. Avulso · nº 902 (1');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '901', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '902', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+    }
+
+    public function test_data_do_tec_vem_da_lista_de_cadernos_e_filtra(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $raiz = sys_get_temp_dir() . '/tec-datas-' . uniqid();
+        mkdir("{$raiz}/inv", 0777, true);
+        config(['concursos.tec.subpastas' => ['inv' => ['material' => $material->slug, 'prefixo' => '']]]);
+        file_put_contents("{$raiz}/cadernos-tec.json", json_encode([
+            ['id' => '900', 'nome' => 'C01. INV', 'dataCriacao' => '2026-01-01', 'dataUltimaResolucao' => '2026-10-05T14:00:00-03:00'],
+            ['id' => '901', 'nome' => 'C02. INV', 'data' => '12/09/2026'],
+            ['id' => '902', 'nome' => 'C03. INV'], // sem data
+        ]));
+        file_put_contents("{$raiz}/inv/900-C01.json", json_encode(['cadernoId' => '900', 'questoes' => [['id' => 111111, 'resolvida' => true], ['id' => 222222, 'resolvida' => true]]]));
+        file_put_contents("{$raiz}/inv/901-C02.json", json_encode(['cadernoId' => '901', 'questoes' => [['id' => 222222, 'resolvida' => true], ['id' => 111111, 'resolvida' => false]]]));
+
+        $r = (new \App\Services\Concursos\TecDatas($raiz))->atualizar($this->user->id);
+        $this->assertSame(2, $r['lista']);
+        $this->assertSame(['questoes' => 2, 'atualizadas' => 2], $r['materiais'][$material->slug]);
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $this->assertSame('2026-10-05', $q1->data_tec->toDateString()); // prefere a data de resolução à de criação
+        $this->assertSame('2026-09-12', $q2->data_tec->toDateString()); // a primeira vez em que resolveu
+        $this->assertSame(0, (new \App\Services\Concursos\TecDatas($raiz))->atualizar($this->user->id)['materiais'][$material->slug]['atualizadas']);
+
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'tec_ate' => '2026-09-30', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'tec_de' => '2026-10-01', 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertOk()
+            ->assertSee('Por mês no TEC (2)')->assertSee('Outubro de 2026');
+
+        array_map('unlink', glob("{$raiz}/inv/*") ?: []);
+        array_map('unlink', glob("{$raiz}/*.json") ?: []);
+        rmdir("{$raiz}/inv");
+        rmdir($raiz);
     }
 
     public function test_comentario_sem_professor_vem_do_gemini_e_pode_ser_editado_com_imagem(): void
@@ -386,9 +514,9 @@ MD;
 
         // Edição: limpa scripts, atributos e imagens de fora; mantém as anexadas ao material.
         $this->actingAs($this->user)->putJson(route('concursos.material.questoes.comentario.salvar', $q1), [
-            'html' => '<p onclick="x()">Meu <b>texto</b></p><img src="http://localhost/concursos/material/anexos/7" onerror="x"><img src="https://mal.com/a.png"><script>alert(1)</script><a href="javascript:x">link</a>',
+            'html' => '<p onclick="x()">Meu <b>texto</b></p><img src="http://localhost/concursos/material/anexos/7" onerror="x" width="250" style="width:9px"><img src="https://mal.com/a.png"><script>alert(1)</script><a href="javascript:x">link</a>',
         ])->assertOk()->assertJsonPath('fonte', 'aluno')
-            ->assertJsonPath('html', '<p>Meu <b>texto</b></p><img src="/concursos/material/anexos/7" alt=""><a>link</a>');
+            ->assertJsonPath('html', '<p>Meu <b>texto</b></p><img src="/concursos/material/anexos/7" alt="" width="250"><a>link</a>');
 
         // Vazio volta ao comentário do caderno.
         $this->actingAs($this->user)->putJson(route('concursos.material.questoes.comentario.salvar', $q1), ['html' => '<p> </p>'])
@@ -399,6 +527,73 @@ MD;
 
         $outro = User::factory()->create();
         $this->actingAs($outro)->putJson(route('concursos.material.questoes.comentario.salvar', $q1), ['html' => 'x'])->assertNotFound();
+    }
+
+    public function test_meus_comentarios_da_questao(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $url = route('concursos.material.questoes.meu-comentario', $q1);
+
+        $this->actingAs($this->user)->putJson($url, [
+            'html' => '<p>Errei pelo <mark>prazo</mark></p><img src="/concursos/material/anexos/3" width="200"><script>x</script>',
+        ])->assertOk()->assertJsonPath('html', '<p>Errei pelo <mark>prazo</mark></p><img src="/concursos/material/anexos/3" alt="" width="200">');
+        $this->assertSame('<p>Errei pelo <mark>prazo</mark></p><img src="/concursos/material/anexos/3" alt="" width="200">', $q1->fresh()->meu_comentario);
+        $this->assertNull($q1->fresh()->comentario_html); // não mexe no comentário do professor
+
+        // Vai junto com a questão na fila e aparece ao lado dela.
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertOk()->assertSee('Meus comentários')->assertSee('Errei pelo', false);
+
+        $this->actingAs($this->user)->putJson($url, ['html' => '<p> </p>'])->assertOk()->assertJsonPath('html', null);
+        $this->assertNull($q1->fresh()->meu_comentario);
+
+        $this->actingAs(User::factory()->create())->putJson($url, ['html' => 'x'])->assertNotFound();
+    }
+
+    public function test_questao_editada_com_imagem_e_restaurada(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $url = route('concursos.material.questoes.salvar', $q1);
+
+        $r = $this->actingAs($this->user)->putJson($url, [
+            'enunciado' => '<p onclick="x()">Qual o <b>prazo</b>?</p><img src="http://localhost/concursos/material/anexos/9"><img src="https://mal.com/a.png"><script>alert(1)</script>',
+            'alternativas' => ['A' => '<p>dez&nbsp;dias</p>', 'Z' => 'ignorada'],
+        ])->assertOk()->assertJsonPath('editada', true)
+            ->assertJsonPath('enunciado_html', '<p>Qual o <b>prazo</b>?</p><img src="/concursos/material/anexos/9" alt="">')
+            ->assertJsonPath('alternativas.0.html', "<p>dez\u{00A0}dias</p>")
+            ->assertJsonPath('alternativas.1.texto', 'cinco dias');
+        $q1->refresh();
+        $this->assertSame("Qual o prazo?\n\n[imagem]", $q1->enunciado); // texto puro para Gemini, busca e grifos
+        $this->assertSame(['dez dias', 'cinco dias'], array_column($q1->alternativas, 'texto'));
+        $this->assertSame('Qual o prazo inventado? I. um II. dois', $q1->original_questao['enunciado']);
+
+        // Segunda edição não perde o original; alternativa vazia é recusada.
+        $this->actingAs($this->user)->putJson($url, ['enunciado' => '<p>De novo</p>'])->assertOk();
+        $this->actingAs($this->user)->putJson($url, ['enunciado' => '<p>x</p>', 'alternativas' => ['B' => '<p> </p>']])->assertUnprocessable();
+        $this->actingAs($this->user)->putJson($url, ['enunciado' => '<script>x</script>'])->assertUnprocessable();
+
+        $this->actingAs($this->user)->putJson($url, ['restaurar' => true])->assertOk()
+            ->assertJsonPath('editada', false)->assertJsonPath('enunciado_html', null)
+            ->assertJsonPath('alternativas.0.html', null);
+        $q1->refresh();
+        $this->assertSame('Qual o prazo inventado? I. um II. dois', $q1->enunciado);
+        $this->assertSame('dez dias', $q1->alternativas[0]['texto']);
+        $this->assertNull($q1->original_questao);
+
+        // Marca-texto do navegador (span com background) vira <mark>.
+        $this->actingAs($this->user)->putJson($url, ['enunciado' => 'Um <span style="background-color: rgb(255, 243, 163);">trecho</span> <u>sublinhado</u>'])
+            ->assertOk()->assertJsonPath('enunciado_html', 'Um <mark>trecho</mark> <u>sublinhado</u>');
+        $this->actingAs($this->user)->putJson($url, ['restaurar' => true])->assertOk();
+
+        // Certo/Errado: só o enunciado.
+        $this->actingAs($this->user)->putJson(route('concursos.material.questoes.salvar', $q2), ['enunciado' => 'Item <i>corrigido</i>.'])
+            ->assertOk()->assertJsonPath('enunciado_html', 'Item <i>corrigido</i>.')->assertJsonPath('alternativas.0.texto', 'Certo');
+
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->putJson($url, ['enunciado' => 'x'])->assertNotFound();
     }
 
     public function test_pacotes_e_importacao_de_trechos_errados_pelo_chat(): void

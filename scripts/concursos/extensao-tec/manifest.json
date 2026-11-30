@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "TEC: vigia dos cadernos",
+  "version": "1.0",
+  "description": "Quando o .bat ou o botão do app abre a página de dados do TEC com #vigia-tec, roda o vigiar_tec.js do receptor local.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.tecconcursos.com.br/api/*"],
+      "js": ["vigia.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    }
+  ]
+}

@@ -83,6 +83,20 @@ class BackupDriveCommandTest extends TestCase
         Http::assertSentCount(3);
     }
 
+    public function test_aviso_guarda_timestamp_e_tolera_valor_antigo_que_nao_desserializa(): void
+    {
+        config(['telegram.bot_token' => 'x', 'telegram.allowed_chat_id' => '42']);
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => true])]);
+        $chave = 'backup-aviso:' . md5('banco principal');
+        // Com serializable_classes = false, um Carbon antigo no cache volta como __PHP_Incomplete_Class.
+        Cache::forever($chave, unserialize(serialize(now()), ['allowed_classes' => false]));
+
+        app(AvisoBackup::class)->falhou('banco principal', 'teste');
+
+        Http::assertSentCount(1);
+        $this->assertIsInt(Cache::get($chave));
+    }
+
     public function test_conferir_roda_o_backup_quando_atrasado_e_avisa_na_segunda_vez(): void
     {
         config(['telegram.bot_token' => 'x', 'telegram.allowed_chat_id' => '42', 'backup.dir' => $this->raiz . '/drive/Backups/financeiro',

@@ -20,20 +20,48 @@
     .filtros { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
     .filtros label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
     .filtros select, .filtros input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; min-width: 0; }
-    .barra { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .barra { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+    .nav-q { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .nav-q [data-pos] { min-width: 112px; text-align: center; }
+    .nav-q [data-aleatorio][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     .meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .meta b { color: var(--ink); font-weight: 600; }
     .enun { white-space: pre-line; font-size: 16px; line-height: 1.6; margin: 0 0 14px; }
+    .enun.html, .opt .tx.html, .qed-campo { white-space: normal; }
+    .enun.html p, .opt .tx.html p, .qed-campo p { margin: 0 0 8px; } .enun.html > :last-child, .opt .tx.html > :last-child, .qed-campo > :last-child { margin-bottom: 0; }
+    .enun img, .opt .tx img, .qed-campo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
+    .q-topo { display: flex; justify-content: flex-end; gap: 6px; margin: -4px 0 6px; }
+    .q-topo .editada { font-size: 12px; color: var(--muted); align-self: center; margin-right: auto; }
+    .qed { border: 1px dashed var(--accent); border-radius: 10px; padding: 10px; margin: 0 0 14px; display: grid; gap: 8px; }
+    #quiz [hidden] { display: none !important; }
+    .qed > label, .qed .alt-ed > span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+    .qed-campo { font-size: 15px; line-height: 1.55; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 44px; outline: none; }
+    .qed-campo:focus { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+    .qed .alt-ed { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: start; }
+    .qed .alt-ed > span { padding-top: 10px; font-size: 14px; color: var(--ink); }
     .opts { display: grid; gap: 8px; }
     .opt { display: flex; gap: 10px; align-items: flex-start; text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; cursor: pointer; white-space: pre-line; }
-    .opt:hover:not(:disabled) { border-color: var(--accent); }
+    .opt:hover:not(.travada) { border-color: var(--accent); }
     .opt .l { font-weight: 700; min-width: 20px; }
-    .opt:disabled { cursor: default; }
+    .opt.travada { cursor: default; }
     .opt { transition: border-color .15s, background-color .2s, transform .12s var(--mola), opacity .2s; }
-    .opt:active:not(:disabled) { transform: scale(.985); }
+    .opt:active:not(.travada) { transform: scale(.985); }
     .opt.certa { border-color: var(--ok); background: var(--ok-soft); animation: pulso-ok .5s var(--mola); }
     .opt.marcada-errada { border-color: var(--no); background: var(--no-soft); animation: tremer .38s; }
-    .opt:disabled:not(.certa):not(.marcada-errada) { opacity: .6; }
+    .opt.travada:not(.certa):not(.marcada-errada) { opacity: .6; }
+    .opt .l { user-select: none; }
+    .enun mark:not(.errado), .opt .tx mark:not(.errado), .com-corpo mark { background: #fff3a3; color: #1d1d1f; border-radius: 3px; padding: 0 1px; }
+    .marcador { position: fixed; z-index: 50; display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.25); animation: surgir .15s var(--mola); }
+    .marcador[hidden] { display: none; }
+    .marcador button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; min-width: 32px; height: 30px; border-radius: 7px; cursor: pointer; }
+    .marcador button:hover { background: var(--bg); }
+    .marcador .salvando { font-size: 12px; color: var(--muted); align-self: center; padding: 0 6px; }
+    .opt.escolhida { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); box-shadow: 0 0 0 1px var(--accent); }
+    .opt.escolhida .l { color: var(--accent); }
+    .opt.tachada .tx, .opt.tachada .l { text-decoration: line-through; text-decoration-thickness: 2px; }
+    .opt.tachada:not(.certa):not(.marcada-errada) { opacity: .5; }
+    .responder { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    .responder .dica { font-size: 12px; color: var(--muted); }
     @keyframes pulso-ok { 40% { transform: scale(1.015); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); } }
     @keyframes tremer { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
     .res { border-radius: 10px; padding: 10px 14px; margin: 14px 0 10px; font-weight: 700; animation: surgir .3s var(--mola); }
@@ -55,7 +83,29 @@
     .com-corpo > :first-child { margin-top: 0; } .com-corpo > :last-child { margin-bottom: 0; }
     .com-corpo p { margin: 0 0 8px; } .com-corpo h4, .com-corpo h3 { margin: 12px 0 6px; font-size: 14px; }
     .com-corpo ul, .com-corpo ol { margin: 0 0 8px; padding-left: 20px; }
+    /* Questão + "Meus comentários" ao lado (em tela estreita, embaixo). */
+    .wrap:has(.quiz-grade) { max-width: 1260px; }
+    .quiz-grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+    .quiz-grade > #quiz { margin: 0; }
+    .meu { position: sticky; top: 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 24px); }
+    .meu-topo { display: flex; align-items: baseline; gap: 8px; }
+    .meu-topo h2 { font-size: 15px; margin: 0; flex: 1; }
+    .meu-status { font-size: 12px; color: var(--muted); }
+    .meu-status.erro { color: var(--no); }
+    .meu-corpo { min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-size: 15px; line-height: 1.55; outline: none; }
+    .meu-corpo:focus { border-color: var(--accent); }
+    .meu-corpo:empty::before { content: attr(data-vazio); color: var(--muted); pointer-events: none; }
+    .meu-corpo p { margin: 0 0 8px; } .meu-corpo ul, .meu-corpo ol { margin: 0 0 8px; padding-left: 20px; }
+    .meu-corpo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
+    .meu .com-barra { margin-top: 0; }
+    @media (max-width: 1000px) { .quiz-grade { grid-template-columns: minmax(0, 1fr); } .meu { position: static; max-height: none; } }
     .com-corpo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
+    /* Alça para redimensionar imagem nos campos em edição (comentário e questão). */
+    .img-redim { position: absolute; z-index: 60; pointer-events: none; outline: 2px solid var(--accent); border-radius: 6px; }
+    .img-redim[hidden] { display: none; }
+    .img-redim-alca { position: absolute; right: -9px; bottom: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; cursor: nwse-resize; pointer-events: auto; touch-action: none; }
+    .img-redim-tam { position: absolute; left: 6px; bottom: 6px; font-size: 11px; background: rgba(0,0,0,.65); color: #fff; padding: 1px 6px; border-radius: 4px; }
+    .img-redim-orig { position: absolute; right: 6px; top: 6px; pointer-events: auto; font-size: 12px; padding: 2px 7px; border-radius: 4px; border: 0; background: rgba(0,0,0,.65); color: #fff; cursor: pointer; }
     .com-corpo blockquote { margin: 0 0 8px; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
     .com-corpo.carregando { color: var(--muted); }
     .com-corpo[contenteditable=true] { outline: 2px solid var(--accent); max-height: none; min-height: 120px; }
@@ -93,10 +143,16 @@
     .caixa-info { font-size: 14px; color: var(--muted); margin: -4px 0 10px; }
     .etq { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
     mark.errado { background: var(--no-soft); color: var(--no); font-weight: 600; border-radius: 4px; padding: 0 2px; box-shadow: inset 0 -2px 0 var(--no); animation: surgir .3s var(--mola); cursor: help; }
-    .opt:disabled:has(mark.errado) { opacity: .9; }
-    .porque { font-size: 14px; margin: -2px 0 10px; display: grid; gap: 4px; }
-    .porque b { color: var(--no); }
+    .opt.travada:has(mark.errado) { opacity: .9; }
+    .porque { font-size: 14px; margin: -2px 0 12px; display: grid; gap: 8px; }
     .porque.carregando { color: var(--muted); }
+    .porque .pq-tit { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .porque .pq-alt { border: 1px solid var(--line); border-left: 3px solid var(--no); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; animation: surgir .3s var(--mola); }
+    .porque .pq-alt.marcada { background: var(--no-soft); }
+    .porque .pq-letra { font-weight: 700; color: var(--no); margin-right: 4px; }
+    .porque .pq-corr { color: var(--muted); }
+    .porque .pq-corr b { color: var(--ok); font-weight: 700; margin-right: 4px; }
+    .porque .pq-corr span { color: var(--ink); }
     .ponto-card + .ponto-card { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
 @endsection
 
@@ -118,113 +174,57 @@
 </nav>
 
 @if (!$fila)
-    @if ($resumo->isEmpty())
-        <div class="card muted">Este material ainda não tem questões. Importe com <code>php artisan concursos:importar-todas …</code>.</div>
-    @else
-        @php($p = $painel)
-        <div class="card">
-            <div class="hoje">
-                <div><div class="big">{{ $p['hoje'] }}</div><div class="muted small">para revisar hoje</div></div>
-                <div class="info">
-                    <span>Caixa 1 (erros recentes): <b>{{ $p['porCaixa'][1] }}</b> · caixa 2 (7 dias): <b>{{ $p['porCaixa'][2] }}</b> · caixa 3 (30 dias): <b>{{ $p['porCaixa'][3] }}</b></span>
-                    <span>Amanhã: <b>{{ $p['amanha'] }}</b> · próximos 7 dias: <b>{{ $p['semana'] }}</b></span>
-                </div>
-                @if ($p['hoje'])
-                    <a class="btn main" href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'fila', 'iniciar' => 1]) }}">Revisar agora ({{ min(20, $p['hoje']) }})</a>
-                @else
-                    <span class="muted">Nada vencido hoje.</span>
-                @endif
-            </div>
-            <div class="chips">
-                <a class="chip errando" href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'errando', 'iniciar' => 1]) }}">{{ $p['estados']['errando'] }} ainda erro</a>
-                <a class="chip revisando" href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'revisando', 'iniciar' => 1]) }}">{{ $p['estados']['revisando'] }} revisando</a>
-                <a class="chip dominado" href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'dominado', 'iniciar' => 1]) }}">{{ $p['estados']['dominado'] }} dominadas</a>
-                <span class="chip neutro">{{ $p['total'] }} questões</span>
-            </div>
-        </div>
-
-        <h2 style="font-size:17px;margin:18px 0 8px">Explorar</h2>
-        <form class="card" method="GET" action="{{ route('concursos.material.refazer', $material) }}">
-            <input type="hidden" name="iniciar" value="1">
-            <div class="filtros">
-                <label>Caderno
-                    <select name="secao">
-                        <option value="">Todos</option>
-                        @foreach ($resumo as $r)<option value="{{ $r['id'] }}" @selected(($f['secao'] ?? null) == $r['id'])>{{ $r['titulo'] }}</option>@endforeach
-                    </select>
-                </label>
-                @if ($capitulos->isNotEmpty())
-                <label>Capítulo do livro
-                    <select name="capitulo">
-                        <option value="">Todos</option>
-                        @foreach ($capitulos as $c)<option value="{{ $c['id'] }}" @selected(($f['capitulo'] ?? null) == $c['id'])>{{ $c['titulo'] }} ({{ $c['n'] }})</option>@endforeach
-                    </select>
-                </label>
-                @endif
-                <label>Ponto de erro
-                    <select name="ponto">
-                        <option value="">Todos</option>
-                        @foreach ($assuntos as $a)<option value="{{ $a['id'] }}" @selected(($f['ponto'] ?? null) == $a['id'])>{{ $a['titulo'] }} ({{ $a['n'] }})</option>@endforeach
-                    </select>
-                </label>
-                @if ($bancas->count() > 1)
-                <label>Banca
-                    <select name="banca">
-                        <option value="">Todas</option>
-                        @foreach ($bancas as $b => $n)<option value="{{ $b }}" @selected(($f['banca'] ?? null) === $b)>{{ $b }} ({{ $n }})</option>@endforeach
-                    </select>
-                </label>
-                @endif
-                <label>Situação
-                    <select name="situacao">
-                        @foreach (\App\Http\Controllers\Concursos\RefazerController::SITUACOES as $k => $nome)<option value="{{ $k }}" @selected($f['situacao'] === $k)>{{ $nome }}</option>@endforeach
-                    </select>
-                </label>
-                <label>Ordem
-                    <select name="ordem">
-                        <option value="caderno" @selected($f['ordem'] === 'caderno')>Do caderno</option>
-                        <option value="aleatoria" @selected($f['ordem'] === 'aleatoria')>Aleatória</option>
-                    </select>
-                </label>
-                <label>Quantas
-                    <input type="number" name="qtd" min="1" max="200" value="{{ $f['qtd'] }}">
-                </label>
-                <button class="btn main" type="submit">Começar</button>
-            </div>
-        </form>
-        @if (request()->boolean('iniciar'))
-            <div class="card muted">Nenhuma questão com esses filtros. Tente “Todas” em Situação.</div>
-        @endif
-
-        <div class="card rolar">
-            <table class="cad">
-                <thead><tr><th>Caderno</th><th class="n">Total</th><th class="n">Ainda erro</th><th class="n opc">Revisando</th><th class="n opc">Dominadas</th><th></th></tr></thead>
-                <tbody>
-                    @foreach ($resumo as $r)
-                        <tr>
-                            <td>{{ $r['titulo'] }}</td>
-                            <td class="n">{{ $r['total'] }}</td>
-                            <td class="n {{ $r['errando'] ? 'err' : '' }}">{{ $r['errando'] }}</td>
-                            <td class="n opc rev">{{ $r['revisando'] }}</td>
-                            <td class="n opc dom">{{ $r['dominado'] }}</td>
-                            <td class="n"><a href="{{ route('concursos.material.refazer', [$material, 'secao' => $r['id'], 'situacao' => 'errando', 'iniciar' => 1]) }}">Refazer erradas</a></td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-    @endif
+    @include('concursos.material._questoes_painel')
 @else
+    <div class="quiz-grade">
     <div class="card" id="quiz">
-        <div class="barra"><span data-pos></span><span data-placar></span></div>
+        <div class="barra">
+            <div class="nav-q">
+                <button type="button" class="btn mini" data-ant title="Questão anterior (←)" aria-label="Questão anterior">‹ Anterior</button>
+                <span data-pos></span>
+                <button type="button" class="btn mini" data-seg title="Próxima questão (→)" aria-label="Próxima questão">Próxima ›</button>
+                <button type="button" class="btn mini" data-aleatorio aria-pressed="false" title="Embaralhar as questões que ainda não respondi">🔀 Aleatório</button>
+            </div>
+            <span data-placar></span>
+        </div>
         <div class="meta" data-meta></div>
-        <p class="enun" data-enun></p>
+        <div class="q-topo" data-q-topo>
+            <span class="editada" data-q-editada hidden>✎ editada por você</span>
+            <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
+        </div>
+        <div class="enun" data-enun></div>
+        <div class="qed" data-qed hidden>
+            <div class="com-barra">
+                <div class="ferr">
+                    <button type="button" class="btn mini" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+                    <button type="button" class="btn mini" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+                    <button type="button" class="btn mini" data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
+                    <button type="button" class="btn mini" data-cmd="insertUnorderedList" title="Lista">• Lista</button>
+                    <button type="button" class="btn mini" data-cmd="hiliteColor" title="Marca-texto">🖍</button>
+                    <button type="button" class="btn mini" data-qed-img title="Inserir imagem no campo onde está o cursor (também dá para colar ou arrastar)">🖼 Imagem</button>
+                    <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-qed-arquivo hidden multiple>
+                </div>
+                <span class="dica">Cole (Ctrl+V) ou arraste imagens no campo</span>
+            </div>
+            <label>Enunciado</label>
+            <div class="qed-campo" contenteditable="true" data-qed-enun></div>
+            <div data-qed-alts></div>
+            <div class="com-barra">
+                <button type="button" class="btn mini main" data-qed-salvar>Salvar questão</button>
+                <button type="button" class="btn mini" data-qed-cancelar>Cancelar</button>
+                <button type="button" class="btn mini" data-qed-restaurar hidden title="Desfaz suas edições e volta ao texto importado do caderno">↺ Restaurar original</button>
+            </div>
+        </div>
         <div class="certeza" data-certeza>Certeza:
             <button type="button" data-c="sei">1 · Sei</button>
             <button type="button" data-c="acho">2 · Acho</button>
             <button type="button" data-c="chute">3 · Chute</button>
         </div>
         <div class="opts" data-opts></div>
+        <div class="responder" data-responder-box>
+            <button type="button" class="btn main" data-responder disabled>Responder</button>
+            <span class="dica">Clique para escolher · duplo clique para tachar a que você acha errada</span>
+        </div>
         <div data-retorno hidden>
             <div class="res" data-res></div>
             <div class="porque" data-porque hidden></div>
@@ -259,6 +259,22 @@
             </div>
         </div>
     </div>
+    <aside class="card meu" data-meu aria-label="Meus comentários">
+        <div class="meu-topo"><h2>Meus comentários</h2><span class="meu-status" data-meu-status role="status" aria-live="polite"></span></div>
+        <div class="meu-corpo" contenteditable="true" data-meu-corpo data-vazio="Sua anotação sobre esta questão: por que errou, o que lembrar, a pegadinha… (salva sozinho)"></div>
+        <div class="com-barra">
+            <div class="ferr">
+                <button type="button" class="btn mini" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+                <button type="button" class="btn mini" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+                <button type="button" class="btn mini" data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
+                <button type="button" class="btn mini" data-cmd="insertUnorderedList" title="Lista">•</button>
+                <button type="button" class="btn mini" data-cmd="hiliteColor" title="Marca-texto">🖍</button>
+                <button type="button" class="btn mini" data-meu-img title="Inserir imagem (também dá para colar ou arrastar)">🖼</button>
+                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-meu-arquivo hidden multiple>
+            </div>
+        </div>
+    </aside>
+    </div>
     <div class="card fim" data-fim hidden>
         <h2 data-fim-titulo></h2>
         <ul data-fim-lista></ul>
@@ -268,7 +284,14 @@
             <a class="btn" href="{{ route('concursos.material.show', $material) }}">Ir ao resumo</a>
         </div>
     </div>
-    <p class="muted small">Teclas: 1/2/3 para a certeza, letra da alternativa (ou C/E) para responder, Enter para a próxima. Acerto no “chute” não sobe de caixa.</p>
+    <div class="marcador" data-marcador hidden role="toolbar" aria-label="Formatar o trecho selecionado">
+        <button type="button" data-m="bold" title="Negrito"><b>B</b></button>
+        <button type="button" data-m="underline" title="Sublinhado"><u>U</u></button>
+        <button type="button" data-m="hiliteColor" title="Marca-texto (de novo no trecho marcado tira)">🖍</button>
+        <button type="button" data-m="limpar" title="Tirar negrito, sublinhado e marca-texto do trecho">⌫</button>
+        <span class="salvando" data-m-status hidden>salvando…</span>
+    </div>
+    <p class="muted small">Selecione um trecho do enunciado, de uma alternativa ou do comentário para negritar, sublinhar ou passar marca-texto (salva sozinho). Teclas: 1/2/3 para a certeza, letra da alternativa (ou C/E) para escolher, Shift + letra para tachar, Enter para responder e depois para a próxima. Acerto no “chute” não sobe de caixa.</p>
     @csrf
 @endif
 
@@ -308,8 +331,12 @@
     });
 
     if (!fila.length) return;
-    let i = 0, acertos = 0, respondida = false, certeza = 'sei';
-    const erros = [];
+    let i = 0, respondida = false, certeza = 'sei';
+    // Respostas desta rodada (id → {letra, r}): voltar a uma questão mostra o resultado, sem responder de novo.
+    const feitas = new Map();
+    const ordemOriginal = fila.slice();
+    const contarAcertos = () => [...feitas.values()].filter(f => f.r.acertou).length;
+    const placar = () => { $('[data-placar]').textContent = feitas.size ? `${contarAcertos()} de ${feitas.size} certas` : ''; };
     const certezaBox = $('[data-certeza]');
     function marcarCerteza(c) {
         certeza = c;
@@ -321,44 +348,287 @@
         const q = fila[i];
         respondida = false;
         $('[data-pos]').textContent = `Questão ${i + 1} de ${fila.length}`;
-        $('[data-placar]').textContent = i ? `${acertos} de ${i} certas` : '';
+        $('[data-ant]').disabled = i === 0;
+        $('[data-seg]').disabled = i + 1 >= fila.length;
+        placar();
         const meta = $('[data-meta]');
         meta.replaceChildren();
         marcarCerteza('sei');
-        [['', q.caderno], ['Assunto: ', q.assunto], ['', q.origem], ['Antes: ', q.antes], ['Caixa ', q.caixa ? String(q.caixa) : null]].forEach(([r, v]) => {
+        [['', q.caderno], ['Assunto: ', q.assunto], ['', q.origem], ['Antes: ', q.antes], ['Refeita: ', q.vezes ? `${q.vezes}× no app (${q.acertos} certa${q.acertos === 1 ? '' : 's'})` : 'primeira vez no app'], ['Caixa ', q.caixa ? String(q.caixa) : null]].forEach(([r, v]) => {
             if (!v) return;
             const s = document.createElement('span');
             if (r) { const b = document.createElement('b'); b.textContent = r; s.append(b); }
             s.append(v);
             meta.append(s);
         });
-        $('[data-enun]').textContent = q.enunciado;
+        fecharEdicao();
         const quiz = $('#quiz'); quiz?.classList.remove('entrando'); void quiz?.offsetWidth; quiz?.classList.add('entrando');
         const opts = $('[data-opts]');
         opts.replaceChildren(...q.alternativas.map(a => {
-            const b = document.createElement('button');
-            b.type = 'button'; b.className = 'opt'; b.dataset.letra = a.letra;
+            const b = document.createElement('div'); // div, não button: o texto precisa ser selecionável
+            b.className = 'opt'; b.dataset.letra = a.letra; b.setAttribute('role', 'button'); b.tabIndex = 0;
             const l = document.createElement('span'); l.className = 'l'; l.textContent = q.tipo === 'CE' ? '' : a.letra + ')';
-            const t = document.createElement('span'); t.className = 'tx'; t.textContent = a.texto;
+            const t = document.createElement('span'); t.className = 'tx';
             b.append(l, t);
-            b.addEventListener('click', () => responder(a.letra));
+            b.addEventListener('click', () => { if (!temSelecao(b)) escolher(a.letra); });
+            b.addEventListener('dblclick', () => tachar(a.letra));
             return b;
         }));
+        pintarQuestao(q);
+        pintarMeu(q);
+        escolher(null);
+        $('[data-responder-box]').hidden = false;
         $('[data-retorno]').hidden = true;
         $('#quiz').scrollIntoView({ block: 'start', behavior: 'smooth' });
+        const feita = feitas.get(q.id);
+        if (feita) { respondida = true; $('[data-responder-box]').hidden = true; mostrarResultado(q, feita.letra, feita.r); }
+    }
+
+    /** Enunciado e textos das alternativas: o HTML editado (limpo no servidor) ou o texto do caderno. */
+    function pintarQuestao(q) {
+        const enun = $('[data-enun]');
+        enun.classList.toggle('html', !!q.enunciado_html);
+        if (q.enunciado_html) enun.innerHTML = q.enunciado_html; else enun.textContent = q.enunciado;
+        if (q.tipo === 'ME') q.alternativas.forEach(a => {
+            const t = $(`[data-opts] .opt[data-letra="${a.letra}"] .tx`);
+            if (!t) return;
+            t.classList.toggle('html', !!a.html);
+            if (a.html) t.innerHTML = a.html; else t.textContent = a.texto;
+        });
+        else $('[data-opts]').querySelectorAll('.opt').forEach(b => { b.querySelector('.tx').textContent = b.dataset.letra === 'C' ? 'Certo' : 'Errado'; });
+        $('[data-q-editada]').hidden = !q.editada;
+    }
+
+    // Edição da questão (enunciado e alternativas), com imagens dos anexos do material.
+    const qed = {
+        painel: $('[data-qed]'), enun: $('[data-qed-enun]'), alts: $('[data-qed-alts]'),
+        arquivo: $('[data-qed-arquivo]'), restaurar: $('[data-qed-restaurar]'), alvo: null, aberto: false,
+    };
+    const paraEditar = (html, texto) => html ?? texto.split(/\n\s*\n/).filter(b => b.trim()).map(b => '<p>' + escapar(b.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+    function fecharEdicao() {
+        qed.aberto = false;
+        qed.painel.hidden = true;
+        $('[data-enun]').hidden = false; $('[data-opts]').hidden = false; $('[data-q-editar]').hidden = false;
+    }
+    $('[data-q-editar]').addEventListener('click', () => {
+        const q = fila[i];
+        qed.enun.innerHTML = paraEditar(q.enunciado_html, q.enunciado);
+        qed.alts.replaceChildren(...(q.tipo === 'ME' ? q.alternativas : []).map(a => {
+            const linha = document.createElement('div'); linha.className = 'alt-ed';
+            const l = document.createElement('span'); l.textContent = a.letra + ')';
+            const c = document.createElement('div'); c.className = 'qed-campo'; c.contentEditable = 'true'; c.dataset.letra = a.letra;
+            c.innerHTML = paraEditar(a.html, a.texto);
+            linha.append(l, c);
+            return linha;
+        }));
+        qed.restaurar.hidden = !q.editada;
+        qed.painel.querySelectorAll('.qed-campo').forEach(c => ligarEditor(c, () => true));
+        $('[data-enun]').hidden = true; $('[data-opts]').hidden = true; $('[data-q-editar]').hidden = true;
+        qed.painel.hidden = false; qed.aberto = true; qed.alvo = qed.enun;
+        qed.enun.focus();
+    });
+    qed.painel.addEventListener('focusin', e => { if (e.target.classList?.contains('qed-campo')) qed.alvo = e.target; });
+    $('[data-qed-cancelar]').addEventListener('click', fecharEdicao);
+    $('[data-qed-img]').addEventListener('click', () => qed.arquivo.click());
+    qed.arquivo.addEventListener('change', () => { const alvo = qed.alvo ?? qed.enun; [...qed.arquivo.files].forEach(f => inserirImagem(f, alvo)); qed.arquivo.value = ''; });
+    async function salvarQuestao(extra) {
+        if (com.enviando) { alert('Espere a imagem terminar de enviar.'); return; }
+        const q = fila[i];
+        const corpo = new FormData();
+        corpo.append('_method', 'PUT'); corpo.append('_token', token);
+        if (extra) Object.entries(extra).forEach(([k, v]) => corpo.append(k, v));
+        else {
+            const comMark = el => { const c = el.cloneNode(true); marcaParaMark(c); return c.innerHTML; }; // marca-texto do navegador vira <mark>
+            corpo.append('enunciado', comMark(qed.enun));
+            qed.alts.querySelectorAll('.qed-campo').forEach(c => corpo.append(`alternativas[${c.dataset.letra}]`, comMark(c)));
+        }
+        const resp = await fetch(q.editar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+        const d = await resp.json().catch(() => ({}));
+        if (!resp.ok) { alert(Object.values(d.errors ?? {})[0]?.[0] ?? 'Não consegui salvar a questão.'); return; }
+        Object.assign(q, { enunciado: d.enunciado, enunciado_html: d.enunciado_html, alternativas: d.alternativas, editada: d.editada });
+        fecharEdicao();
+        pintarQuestao(q);
+    }
+    $('[data-qed-salvar]').addEventListener('click', () => salvarQuestao());
+    qed.restaurar.addEventListener('click', () => { if (confirm('Desfazer suas edições e voltar ao texto do caderno?')) salvarQuestao({ restaurar: 1 }); });
+
+    // Escolher a alternativa não responde: só o botão Responder (ou Enter) envia a escolhida.
+    let escolhida = null;
+    const opt = l => $(`[data-opts] .opt[data-letra="${l}"]`);
+    function escolher(letra) {
+        if (respondida) return;
+        escolhida = letra;
+        document.querySelectorAll('[data-opts] .opt').forEach(b => b.classList.toggle('escolhida', b.dataset.letra === letra));
+        $('[data-responder]').disabled = !letra;
+    }
+    /** Tacha (ou destacha) a alternativa que parece errada; tachar a escolhida tira a escolha. */
+    function tachar(letra) {
+        if (respondida) return;
+        const b = opt(letra);
+        if (!b) return;
+        b.classList.toggle('tachada');
+        if (b.classList.contains('tachada') && escolhida === letra) escolher(null);
+        getSelection()?.removeAllRanges();
+    }
+    $('[data-responder]').addEventListener('click', () => { if (escolhida) responder(escolhida); });
+
+    // Marcador rápido: selecionar texto do enunciado, de uma alternativa ou do comentário mostra B/U/🖍;
+    // aplica sem abrir o editor e salva sozinho (questão ou comentário).
+    const marc = { barra: $('[data-marcador]'), status: $('[data-m-status]'), alvo: null, range: null, timer: null };
+    const ALVOS = '.enun, .opt .tx, .com-corpo';
+    function temSelecao(dentro) {
+        const sel = getSelection();
+        return !!sel && !sel.isCollapsed && sel.rangeCount > 0 && dentro.contains(sel.getRangeAt(0).commonAncestorContainer);
+    }
+    function alvoDaSelecao() {
+        const sel = getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount || !sel.toString().trim()) return null;
+        const rg = sel.getRangeAt(0);
+        const no = rg.commonAncestorContainer.nodeType === 1 ? rg.commonAncestorContainer : rg.commonAncestorContainer.parentElement;
+        const alvo = no?.closest(ALVOS);
+        if (!alvo || !$('#quiz').contains(alvo) || alvo.isContentEditable || qed.aberto) return null;
+        if (alvo.matches('.opt .tx') && fila[i].tipo !== 'ME') return null; // "Certo"/"Errado" não se edita
+        if (alvo.matches('.com-corpo') && !com.html && !com.original) return null;
+        return alvo;
+    }
+    function avaliarSelecao() {
+        clearTimeout(marc.timer);
+        marc.timer = setTimeout(() => { // espera o duplo clique (tachar) decidir
+            const alvo = alvoDaSelecao();
+            if (!alvo) { marc.barra.hidden = true; return; }
+            marc.alvo = alvo; marc.range = getSelection().getRangeAt(0).cloneRange();
+            const r = marc.range.getBoundingClientRect();
+            marc.barra.hidden = false;
+            const w = marc.barra.offsetWidth, h = marc.barra.offsetHeight;
+            marc.barra.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+            marc.barra.style.top = (r.top > h + 12 ? r.top - h - 8 : r.bottom + 8) + 'px';
+        }, 260);
+    }
+    document.addEventListener('mouseup', e => { if (!marc.barra.contains(e.target)) avaliarSelecao(); });
+    document.addEventListener('keyup', e => { if (e.shiftKey || e.key.startsWith('Arrow')) avaliarSelecao(); });
+    document.addEventListener('scroll', () => { marc.barra.hidden = true; }, true);
+    marc.barra.addEventListener('mousedown', e => e.preventDefault()); // não perde a seleção
+    marc.barra.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => aplicarMarca(b.dataset.m)));
+
+    async function aplicarMarca(cmd) {
+        const alvo = marc.alvo;
+        if (!alvo || !marc.range) return;
+        const sel = getSelection();
+        if (cmd === 'limpar') tirarDoTrecho(marc.range, 'b, strong, u, mark:not(.errado), span[style]');
+        else if (cmd === 'hiliteColor' && tudoMarcado(marc.range)) tirarDoTrecho(marc.range, 'mark:not(.errado), span[style*="background"]');
+        else {
+            alvo.contentEditable = 'true';
+            sel.removeAllRanges(); sel.addRange(marc.range);
+            document.execCommand('styleWithCSS', false, false);
+            document.execCommand(cmd, false, cmd === 'hiliteColor' ? '#fff3a3' : null);
+            alvo.removeAttribute('contenteditable');
+        }
+        marcaParaMark(alvo);
+        alvo.normalize();
+        sel.removeAllRanges();
+        marc.barra.hidden = true; marc.alvo = null;
+        await salvarMarcas(alvo);
+    }
+    /** Todo o texto selecionado já está com marca-texto? (aí o 🖍 tira em vez de pôr) */
+    function tudoMarcado(rg) {
+        const raiz = rg.commonAncestorContainer.nodeType === 1 ? rg.commonAncestorContainer : rg.commonAncestorContainer.parentElement;
+        const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+        let algum = false;
+        for (let n = andar.currentNode.nodeType === 3 ? andar.currentNode : andar.nextNode(); n; n = andar.nextNode()) {
+            if (!rg.intersectsNode(n) || !n.textContent.trim()) continue;
+            if (n === rg.endContainer && rg.endOffset === 0) continue;
+            if (n === rg.startContainer && rg.startOffset >= n.length) continue;
+            if (!n.parentElement.closest('mark:not(.errado), span[style*="background"]')) return false;
+            algum = true;
+        }
+        return algum;
+    }
+    /**
+     * Tira do trecho selecionado as tags que casam com o seletor, só na parte selecionada: a tag é
+     * partida em antes / meio (sem a tag) / depois. Marcadores vazios guardam as pontas da seleção.
+     */
+    function tirarDoTrecho(rg, seletor) {
+        const raiz = rg.commonAncestorContainer.nodeType === 1 ? rg.commonAncestorContainer : rg.commonAncestorContainer.parentElement;
+        const dentro = [...(raiz.closest(ALVOS) ?? raiz).querySelectorAll(seletor)].filter(m => rg.intersectsNode(m));
+        const externos = dentro.filter(m => !dentro.some(o => o !== m && o.contains(m)));
+        const fim = document.createElement('span'), ini = document.createElement('span');
+        const rFim = rg.cloneRange(); rFim.collapse(false); rFim.insertNode(fim);
+        const rIni = rg.cloneRange(); rIni.collapse(true); rIni.insertNode(ini);
+        for (const m of externos) {
+            const meio = document.createRange(); meio.selectNodeContents(m);
+            if (m.contains(ini)) meio.setStartAfter(ini);
+            if (m.contains(fim)) meio.setEndBefore(fim);
+            const cauda = document.createRange(); cauda.setStart(meio.endContainer, meio.endOffset); cauda.setEnd(m, m.childNodes.length);
+            const depois = m.cloneNode(false); depois.append(cauda.extractContents());
+            const solto = meio.extractContents();
+            solto.querySelectorAll(seletor).forEach(x => x.replaceWith(...x.childNodes));
+            m.after(solto, depois);
+            [m, depois].forEach(x => { if (!x.textContent && !x.querySelector('img')) x.replaceWith(...x.childNodes); });
+        }
+        ini.remove(); fim.remove();
+    }
+    /** O marca-texto do navegador vira <span style="background">: troca por <mark> (o que o servidor guarda). */
+    function marcaParaMark(el) {
+        el.querySelectorAll('span[style*="background"]').forEach(sp => {
+            const m = document.createElement('mark');
+            m.append(...sp.childNodes); sp.replaceWith(m);
+        });
+        // Marcas encostadas viram uma só (ex.: marcou de novo um pedaço ao lado).
+        el.querySelectorAll('mark:not(.errado)').forEach(m => {
+            const prox = m.nextSibling;
+            if (prox?.nodeName === 'MARK' && !prox.classList.contains('errado')) { prox.prepend(...m.childNodes); m.remove(); }
+        });
+    }
+    /** HTML do elemento para salvar: sem os grifos de erro e, se ainda era texto puro, com as quebras de linha. */
+    function htmlParaSalvar(el, eraTexto) {
+        const c = el.cloneNode(true);
+        c.querySelectorAll('mark.errado').forEach(m => m.replaceWith(...m.childNodes));
+        c.normalize();
+        return eraTexto ? c.innerHTML.replace(/\n/g, '<br>') : c.innerHTML;
+    }
+    async function salvarMarcas(alvo) {
+        marc.status.hidden = false;
+        try {
+            const corpo = new FormData(); corpo.append('_method', 'PUT'); corpo.append('_token', token);
+            if (alvo.matches('.com-corpo')) {
+                corpo.append('html', htmlParaSalvar(com.corpo, false));
+                const resp = await fetch(com.q.comentario, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+                if (!resp.ok) throw new Error(resp.status);
+                const d = await resp.json();
+                com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
+                return;
+            }
+            const q = fila[i];
+            corpo.append('enunciado', htmlParaSalvar($('[data-enun]'), !q.enunciado_html));
+            if (q.tipo === 'ME') q.alternativas.forEach(a => { const t = $(`[data-opts] .opt[data-letra="${a.letra}"] .tx`); if (t) corpo.append(`alternativas[${a.letra}]`, htmlParaSalvar(t, !a.html)); });
+            const resp = await fetch(q.editar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error(resp.status);
+            const d = await resp.json();
+            // Guarda o novo HTML sem repintar: a tela já mostra a marca (e os grifos de erro continuam).
+            Object.assign(q, { enunciado: d.enunciado, enunciado_html: d.enunciado_html, alternativas: d.alternativas, editada: d.editada });
+            $('[data-q-editada]').hidden = !q.editada;
+        } catch (err) {
+            alert('Não consegui salvar a marcação.');
+        } finally { marc.status.hidden = true; }
     }
 
     async function responder(letra) {
-        if (respondida) return;
+        if (respondida || !letra) return;
         respondida = true;
+        $('[data-responder-box]').hidden = true;
         const q = fila[i];
         const corpo = new FormData(); corpo.append('resposta', letra); corpo.append('certeza', certeza); corpo.append('_token', token);
         const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
-        if (!resp.ok) { respondida = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
+        if (!resp.ok) { respondida = false; $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
         const r = await resp.json();
-        if (r.acertou) acertos++; else erros.push({ q, r });
+        feitas.set(q.id, { letra, r });
+        if (fila[i] !== q) return; // navegou enquanto registrava: o resultado aparece quando voltar
+        mostrarResultado(q, letra, r);
+    }
+
+    function mostrarResultado(q, letra, r) {
         document.querySelectorAll('.opt').forEach(b => {
-            b.disabled = true;
+            b.classList.add('travada'); b.classList.remove('escolhida');
             if (b.dataset.letra === r.gabarito) b.classList.add('certa');
             else if (b.dataset.letra === letra) b.classList.add('marcada-errada');
         });
@@ -389,18 +659,18 @@
         mostrarComentario(q, r);
         const tec = $('[data-tec]');
         tec.hidden = !r.tec; if (r.tec) tec.href = r.tec;
-        $('[data-placar]').textContent = `${acertos} de ${i + 1} certas`;
+        placar();
         $('[data-retorno]').hidden = false;
         $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
         $('[data-prox]').focus({ preventScroll: true });
     }
 
-    // Depois de responder: grifa em vermelho o que torna cada alternativa errada (gerado uma vez pelo
-    // Gemini e guardado na questão). Em Certo/Errado, o grifo vai no próprio item. No erro, também
-    // explica por que a marcada está errada; no acerto, só grifa as outras, sem aviso de espera.
+    // Depois de responder: grifa em vermelho o que torna cada alternativa errada e explica, uma a uma,
+    // por que está errada e como ficaria certa (gerado uma vez pelo Gemini e guardado na questão). Em
+    // Certo/Errado, o grifo e a explicação são do próprio item. A marcada (no erro) vem primeiro.
     async function grifarErros(q, letra, acertou) {
         const box = $('[data-porque]');
-        if (!acertou) { box.className = 'porque carregando'; box.textContent = 'Procurando o erro das alternativas…'; box.hidden = false; }
+        box.className = 'porque carregando'; box.textContent = 'Analisando as alternativas erradas…'; box.hidden = false;
         let t = null;
         try {
             const resp = await fetch(q.trechos, { headers: { 'Accept': 'application/json' } });
@@ -413,14 +683,22 @@
         } else {
             document.querySelectorAll('.opt').forEach(b => { if (t[b.dataset.letra]) grifar(b.querySelector('.tx'), t[b.dataset.letra]); });
         }
-        const marcada = acertou ? null : (q.tipo === 'CE' ? t.enunciado : t[letra]);
         box.className = 'porque';
         box.replaceChildren();
-        if (marcada?.motivo) {
-            const p = document.createElement('div');
-            const b = document.createElement('b'); b.textContent = q.tipo === 'CE' ? 'Por que está errado: ' : `Por que ${letra} está errada: `;
-            p.append(b, marcada.motivo);
-            box.append(p);
+        const el = (tag, cls, ...filhos) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...filhos); return e; };
+        const chaves = q.tipo === 'CE' ? ['enunciado'] : Object.keys(t).sort((x, y) => (x === letra ? -1 : y === letra ? 1 : x.localeCompare(y)));
+        const itens = chaves.map(k => [k, t[k]]).filter(([, v]) => v && (v.motivo || v.corrigida));
+        if (itens.length) {
+            box.append(el('div', 'pq-tit', q.tipo === 'CE' ? 'Por que o item está errado' : (acertou ? 'Por que as outras estão erradas' : 'Por que as alternativas estão erradas')));
+            itens.forEach(([k, v]) => {
+                const card = el('div', 'pq-alt' + (!acertou && (k === letra || q.tipo === 'CE') ? ' marcada' : ''));
+                const motivo = el('div', '');
+                if (q.tipo !== 'CE') motivo.append(el('span', 'pq-letra', k + ')'));
+                motivo.append(v.motivo || '');
+                card.append(motivo);
+                if (v.corrigida) card.append(el('div', 'pq-corr', el('b', '', 'Corrigida:'), el('span', '', v.corrigida)));
+                box.append(card);
+            });
         }
         box.hidden = !box.childElementCount;
     }
@@ -481,93 +759,235 @@
     $('[data-com-salvar]').addEventListener('click', async () => {
         if (com.enviando) { alert('Espere a imagem terminar de enviar.'); return; }
         const corpo = new FormData();
-        corpo.append('_method', 'PUT'); corpo.append('_token', token); corpo.append('html', com.corpo.innerHTML);
+        corpo.append('_method', 'PUT'); corpo.append('_token', token);
+        const limpo = com.corpo.cloneNode(true); marcaParaMark(limpo); corpo.append('html', limpo.innerHTML);
         const resp = await fetch(com.q.comentario, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
         if (!resp.ok) { alert('Não consegui salvar o comentário.'); return; }
         const d = await resp.json();
         com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
         pintarComentario();
     });
-    com.edit.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('mousedown', e => {
+    // Barras de formatação (comentário e questão): agem no campo editável com o cursor.
+    document.querySelectorAll('[data-cmd]').forEach(b => b.addEventListener('mousedown', e => {
         e.preventDefault(); // não tira o foco do texto
         document.execCommand(b.dataset.cmd, false, b.dataset.cmd === 'hiliteColor' ? '#fff3a3' : null);
     }));
     $('[data-com-img]').addEventListener('click', () => com.arquivo.click());
-    com.arquivo.addEventListener('change', () => { [...com.arquivo.files].forEach(inserirImagem); com.arquivo.value = ''; });
-    com.corpo.addEventListener('paste', e => {
-        if (com.corpo.contentEditable !== 'true') return;
-        const imgs = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'));
-        if (imgs.length) { e.preventDefault(); imgs.forEach(inserirImagem); return; }
-        // Texto colado entra sem a formatação de fora (o servidor limparia de todo jeito).
-        const txt = e.clipboardData?.getData('text/plain');
-        if (txt) { e.preventDefault(); document.execCommand('insertText', false, txt); }
-    });
-    com.corpo.addEventListener('dragover', e => { if (com.corpo.contentEditable === 'true') e.preventDefault(); });
-    com.corpo.addEventListener('drop', e => {
-        if (com.corpo.contentEditable !== 'true') return;
-        const imgs = [...(e.dataTransfer?.files ?? [])].filter(f => f.type.startsWith('image/'));
-        if (!imgs.length) return;
-        e.preventDefault();
-        const pos = document.caretRangeFromPoint?.(e.clientX, e.clientY);
-        if (pos) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(pos); }
-        imgs.forEach(inserirImagem);
-    });
-    async function inserirImagem(arq) {
+    com.arquivo.addEventListener('change', () => { [...com.arquivo.files].forEach(f => inserirImagem(f, com.corpo)); com.arquivo.value = ''; });
+    /** Colar/arrastar imagem (vira anexo) e colar texto sem a formatação de fora, enquanto ativo() for verdade. */
+    function ligarEditor(el, ativo) {
+        if (el.dataset.ligado) return;
+        el.dataset.ligado = '1';
+        el.addEventListener('paste', e => {
+            if (!ativo()) return;
+            const imgs = [...(e.clipboardData?.files ?? [])].filter(f => f.type.startsWith('image/'));
+            if (imgs.length) { e.preventDefault(); imgs.forEach(f => inserirImagem(f, el)); return; }
+            const txt = e.clipboardData?.getData('text/plain'); // o servidor limparia de todo jeito
+            if (txt) { e.preventDefault(); document.execCommand('insertText', false, txt); }
+        });
+        el.addEventListener('dragover', e => { if (ativo()) e.preventDefault(); });
+        el.addEventListener('drop', e => {
+            if (!ativo()) return;
+            const imgs = [...(e.dataTransfer?.files ?? [])].filter(f => f.type.startsWith('image/'));
+            if (!imgs.length) return;
+            e.preventDefault();
+            const pos = document.caretRangeFromPoint?.(e.clientX, e.clientY);
+            if (pos) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(pos); }
+            imgs.forEach(f => inserirImagem(f, el));
+        });
+    }
+    ligarEditor(com.corpo, () => com.corpo.contentEditable === 'true');
+    async function inserirImagem(arq, alvo) {
         if (arq.size > 8 * 1024 * 1024) { alert('Imagem grande demais (máx. 8 MB).'); return; }
         const img = document.createElement('img');
         img.alt = arq.name; img.src = URL.createObjectURL(arq); img.style.opacity = '.5';
         const sel = getSelection();
-        if (sel.rangeCount && com.corpo.contains(sel.anchorNode)) {
+        if (sel.rangeCount && alvo.contains(sel.anchorNode)) {
             const rg = sel.getRangeAt(0);
             rg.deleteContents(); rg.insertNode(img); rg.setStartAfter(img); rg.collapse(true);
             sel.removeAllRanges(); sel.addRange(rg);
-        } else com.corpo.append(img);
+        } else alvo.append(img);
         com.enviando++;
         try {
             const corpo = new FormData(); corpo.append('arquivo', arq); corpo.append('_token', token);
-            const resp = await fetch(com.q.anexos, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            const resp = await fetch(fila[i].anexos, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
             if (!resp.ok) throw new Error(resp.status);
             const { src } = await resp.json();
             URL.revokeObjectURL(img.src);
             img.src = src; img.style.opacity = '';
+            alvo.dispatchEvent(new Event('input', { bubbles: true })); // "Meus comentários" salva sozinho
         } catch (err) {
             img.remove(); alert('Não consegui enviar a imagem.');
         } finally { com.enviando--; }
     }
 
-    /** Envolve em <mark class="errado"> cada trecho (sem diferenciar maiúsculas nem espaços). */
+    // "Meus comentários": anotação própria da questão, ao lado dela; salva sozinho ao parar de digitar,
+    // ao sair do campo e ao trocar de questão.
+    const meu = { corpo: $('[data-meu-corpo]'), status: $('[data-meu-status]'), q: null, timer: null, sujo: false };
+    function pintarMeu(q) {
+        if (meu.sujo) salvarMeu();
+        meu.q = q; meu.sujo = false;
+        meu.corpo.innerHTML = q.meu_comentario ?? '';
+        meu.status.textContent = ''; meu.status.classList.remove('erro');
+    }
+    /** Salva o texto do campo agora (o HTML e a questão são pegos já, antes de qualquer espera). */
+    function htmlMeu() {
+        const c = meu.corpo.cloneNode(true);
+        marcaParaMark(c);
+        return c.innerHTML;
+    }
+    async function salvarMeu(q = meu.q, html = htmlMeu(), keepalive = false) {
+        clearTimeout(meu.timer);
+        if (!q) return;
+        if (q === meu.q) meu.sujo = false;
+        if (com.enviando && !keepalive) { meu.timer = setTimeout(() => salvarMeu(q, meu.q === q ? htmlMeu() : html), 700); return; }
+        const vazio = !meu.corpo.textContent.trim() && !meu.corpo.querySelector('img');
+        const corpo = new FormData(); corpo.append('_method', 'PUT'); corpo.append('_token', token);
+        corpo.append('html', q === meu.q && vazio ? '' : html);
+        if (q === meu.q) meu.status.textContent = 'Salvando…';
+        try {
+            const resp = await fetch(q.meu_comentario_url, { method: 'POST', body: corpo, keepalive, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error(resp.status);
+            q.meu_comentario = (await resp.json()).html;
+            if (q === meu.q && !meu.sujo) { meu.status.textContent = 'Salvo'; meu.status.classList.remove('erro'); }
+        } catch (err) {
+            if (q === meu.q) { meu.sujo = true; meu.status.textContent = 'Não salvo'; meu.status.classList.add('erro'); }
+        }
+    }
+    meu.corpo.addEventListener('input', () => {
+        meu.sujo = true; meu.status.textContent = '…'; meu.status.classList.remove('erro');
+        clearTimeout(meu.timer); meu.timer = setTimeout(() => salvarMeu(), 1200);
+    });
+    meu.corpo.addEventListener('blur', () => { if (meu.sujo) salvarMeu(); });
+    addEventListener('pagehide', () => { if (meu.sujo) salvarMeu(meu.q, htmlMeu(), true); });
+    ligarEditor(meu.corpo, () => true);
+    $('[data-meu-img]').addEventListener('click', () => $('[data-meu-arquivo]').click());
+    $('[data-meu-arquivo]').addEventListener('change', e => { [...e.target.files].forEach(f => inserirImagem(f, meu.corpo)); e.target.value = ''; });
+
+    // Imagens nos campos em edição (comentário e questão): clique na imagem e arraste a alça do canto.
+    // A largura fica no atributo width da <img> (o servidor guarda só esse número).
+    const rd = { img: null, caixa: Object.assign(document.createElement('div'), { className: 'img-redim', hidden: true }) };
+    rd.caixa.innerHTML = '<span class="img-redim-tam"></span><button type="button" class="img-redim-orig" title="Voltar ao tamanho original">↺ original</button><div class="img-redim-alca" title="Arraste para mudar o tamanho"></div>';
+    document.body.append(rd.caixa);
+    const campoDa = img => img?.closest('[contenteditable=true]');
+    function posicionarAlca() {
+        if (!rd.img?.isConnected || !campoDa(rd.img)) { rd.img = null; rd.caixa.hidden = true; return; }
+        const r = rd.img.getBoundingClientRect();
+        Object.assign(rd.caixa.style, { left: `${r.left + scrollX}px`, top: `${r.top + scrollY}px`, width: `${r.width}px`, height: `${r.height}px` });
+        rd.caixa.querySelector('.img-redim-tam').textContent = `${Math.round(r.width)} px`;
+        rd.caixa.hidden = false;
+    }
+    document.addEventListener('click', e => {
+        if (rd.caixa.contains(e.target)) return;
+        const img = e.target.closest?.('img');
+        rd.img = img && campoDa(img) ? img : null;
+        posicionarAlca();
+    });
+    document.addEventListener('scroll', () => rd.img && posicionarAlca(), true);
+    addEventListener('resize', () => rd.img && posicionarAlca());
+    document.addEventListener('input', () => rd.img && posicionarAlca());
+    const avisarMudanca = () => campoDa(rd.img)?.dispatchEvent(new Event('input', { bubbles: true }));
+    rd.caixa.querySelector('.img-redim-orig').addEventListener('mousedown', e => e.preventDefault());
+    rd.caixa.querySelector('.img-redim-orig').addEventListener('click', () => {
+        if (!rd.img) return;
+        rd.img.removeAttribute('width'); rd.img.style.width = '';
+        posicionarAlca(); avisarMudanca();
+    });
+    const alca = rd.caixa.querySelector('.img-redim-alca');
+    alca.addEventListener('pointerdown', e => {
+        if (!rd.img) return;
+        e.preventDefault();
+        alca.setPointerCapture(e.pointerId);
+        const x0 = e.clientX, w0 = rd.img.getBoundingClientRect().width, max = campoDa(rd.img).clientWidth;
+        const mover = ev => {
+            rd.img.width = Math.round(Math.max(40, Math.min(max, w0 + ev.clientX - x0)));
+            rd.img.style.width = '';
+            posicionarAlca();
+        };
+        const soltar = () => {
+            alca.removeEventListener('pointermove', mover);
+            alca.removeEventListener('pointerup', soltar);
+            alca.removeEventListener('pointercancel', soltar);
+            avisarMudanca();
+        };
+        alca.addEventListener('pointermove', mover);
+        alca.addEventListener('pointerup', soltar);
+        alca.addEventListener('pointercancel', soltar);
+    });
+
+    /**
+     * Envolve em <mark class="errado"> cada trecho (sem diferenciar maiúsculas nem espaços). Procura em
+     * cada pedaço de texto do elemento, então negrito, imagens etc. da questão editada ficam no lugar.
+     */
     function grifar(el, { trechos = [], motivo = '' }) {
-        const texto = el.textContent;
-        const faixas = [];
-        trechos.forEach(tr => {
-            const re = new RegExp(tr.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'giu');
-            for (const m of texto.matchAll(re)) if (m[0]) faixas.push([m.index, m.index + m[0].length]);
+        const res = trechos.filter(tr => tr.trim()).map(tr => new RegExp(tr.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'giu'));
+        if (!res.length) return;
+        const andar = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const nosTexto = [];
+        while (andar.nextNode()) nosTexto.push(andar.currentNode);
+        nosTexto.forEach(no => {
+            const texto = no.nodeValue;
+            const faixas = [];
+            res.forEach(re => { for (const m of texto.matchAll(re)) if (m[0]) faixas.push([m.index, m.index + m[0].length]); });
+            if (!faixas.length) return;
+            faixas.sort((x, y) => x[0] - y[0]);
+            const juntas = [faixas[0]];
+            faixas.slice(1).forEach(f => { const u = juntas[juntas.length - 1]; if (f[0] <= u[1]) u[1] = Math.max(u[1], f[1]); else juntas.push(f); });
+            const nos = [];
+            let pos = 0;
+            juntas.forEach(([x, y]) => {
+                if (x > pos) nos.push(document.createTextNode(texto.slice(pos, x)));
+                const m = document.createElement('mark'); m.className = 'errado'; m.textContent = texto.slice(x, y);
+                if (motivo) m.title = motivo;
+                nos.push(m);
+                pos = y;
+            });
+            if (pos < texto.length) nos.push(document.createTextNode(texto.slice(pos)));
+            no.replaceWith(...nos);
         });
-        if (!faixas.length) return;
-        faixas.sort((a, b) => a[0] - b[0]);
-        const juntas = [faixas[0]];
-        faixas.slice(1).forEach(f => { const u = juntas[juntas.length - 1]; if (f[0] <= u[1]) u[1] = Math.max(u[1], f[1]); else juntas.push(f); });
-        const nos = [];
-        let pos = 0;
-        juntas.forEach(([a, b]) => {
-            if (a > pos) nos.push(document.createTextNode(texto.slice(pos, a)));
-            const m = document.createElement('mark'); m.className = 'errado'; m.textContent = texto.slice(a, b);
-            if (motivo) m.title = motivo;
-            nos.push(m);
-            pos = b;
-        });
-        if (pos < texto.length) nos.push(document.createTextNode(texto.slice(pos)));
-        el.replaceChildren(...nos);
     }
 
     function escapar(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+    function irPara(n) {
+        if (n < 0 || n >= fila.length || n === i) return;
+        i = n;
+        mostrar();
+    }
+
+    // Aleatório: as já respondidas e a atual ficam onde estão; as que faltam são embaralhadas.
+    // Desligar volta à ordem original, continuando na mesma questão. A escolha fica lembrada.
+    function aleatorio(ligar, doInicio = false) {
+        const atual = fila[i];
+        const antes = doInicio ? [] : fila.slice(0, i + 1);
+        const resto = ordemOriginal.filter(q => !antes.includes(q));
+        if (ligar) {
+            for (let k = resto.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [resto[k], resto[j]] = [resto[j], resto[k]]; }
+            fila.splice(0, fila.length, ...antes, ...resto);
+        } else {
+            fila.splice(0, fila.length, ...ordemOriginal);
+            i = fila.indexOf(atual);
+        }
+        $('[data-aleatorio]').setAttribute('aria-pressed', String(ligar));
+        try { localStorage.setItem('refazer-aleatorio', ligar ? '1' : ''); } catch (err) { /* sem armazenamento */ }
+        $('[data-ant]').disabled = i === 0;
+        $('[data-seg]').disabled = i + 1 >= fila.length;
+        $('[data-pos]').textContent = `Questão ${i + 1} de ${fila.length}`;
+        if (respondida) $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
+    }
+    $('[data-aleatorio]').addEventListener('click', e => aleatorio(e.currentTarget.getAttribute('aria-pressed') !== 'true'));
+    $('[data-ant]').addEventListener('click', () => irPara(i - 1));
+    $('[data-seg]').addEventListener('click', () => irPara(i + 1));
+
     function proxima() {
         if (!respondida) return;
-        if (++i < fila.length) return mostrar();
-        $('#quiz').hidden = true;
+        if (i + 1 < fila.length) return irPara(i + 1);
+        const acertos = contarAcertos(), total = feitas.size;
+        const erros = fila.filter(q => feitas.has(q.id) && !feitas.get(q.id).r.acertou).map(q => ({ q, r: feitas.get(q.id).r }));
+        $('#quiz').hidden = true; $('[data-meu]').hidden = true;
         $('[data-fim]').hidden = false;
-        $('[data-fim-titulo]').textContent = `${acertos} de ${fila.length} certas (${Math.round(100 * acertos / fila.length)}%)`;
+        $('[data-fim-titulo]').textContent = `${acertos} de ${total} certas (${Math.round(100 * acertos / Math.max(1, total))}%)`
+            + (total < fila.length ? ` · ${fila.length - total} pulada${fila.length - total === 1 ? '' : 's'}` : '');
         $('[data-fim-lista]').replaceChildren(...erros.map(({ q, r }) => {
             const li = document.createElement('li');
             const txt = `${q.caderno}: ${q.assunto ?? q.enunciado.slice(0, 80) + '…'}`;
@@ -579,12 +999,16 @@
 
     $('[data-prox]').addEventListener('click', proxima);
     document.addEventListener('keydown', e => {
-        if (dlg.open || e.target.closest('input, select, textarea, [contenteditable=true]')) return;
-        if (e.key === 'Enter' && respondida) { e.preventDefault(); return proxima(); }
+        if (dlg.open || qed.aberto || e.target.closest('input, select, textarea, [contenteditable=true]')) return;
+        if (e.key === 'Enter') { e.preventDefault(); return respondida ? proxima() : responder(escolhida); }
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return irPara(i + (e.key === 'ArrowLeft' ? -1 : 1)); }
         const k = e.key.toUpperCase();
         if (!respondida && ['1', '2', '3'].includes(k)) return marcarCerteza(['sei', 'acho', 'chute'][+k - 1]);
-        if (!respondida && fila[i].alternativas.some(a => a.letra === k)) responder(k);
+        if (!respondida && fila[i].alternativas.some(a => a.letra === k)) return e.shiftKey ? tachar(k) : escolher(k);
     });
+    let lembrarAleatorio = false;
+    try { lembrarAleatorio = localStorage.getItem('refazer-aleatorio') === '1'; } catch (err) { /* sem armazenamento */ }
+    if (lembrarAleatorio && fila.length > 1) aleatorio(true, true); // começa já embaralhada, inclusive a primeira
     mostrar();
 })();
 </script>

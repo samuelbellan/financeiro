@@ -6,9 +6,9 @@
       "runtimeExecutable": "cmd",
       "runtimeArgs": [
         "/c",
-        "set CLOUD_APP_URL=http://localhost:8010&& php artisan serve --port=8010"
+        "set CLOUD_APP_URL=http://localhost:8013&& php artisan serve --port=8013"
       ],
-      "port": 8010
+      "port": 8013
     }
   ]
 }

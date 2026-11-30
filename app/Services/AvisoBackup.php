@@ -22,11 +22,14 @@ class AvisoBackup
     {
         Log::error("[Backup] {$qual}: {$motivo}");
         $chave = $this->chave($qual);
+        // Guarda o timestamp (int), não um Carbon: o cache não desserializa objetos
+        // (config/cache.php, serializable_classes = false) e devolveria __PHP_Incomplete_Class.
         $ultimo = Cache::get($chave);
-        if ($ultimo && now()->diffInHours($ultimo, true) < self::REPETE_HORAS) {
+        $agora = now()->getTimestamp();
+        if (is_int($ultimo) && ($agora - $ultimo) < self::REPETE_HORAS * 3600) {
             return;
         }
-        Cache::forever($chave, now());
+        Cache::forever($chave, $agora);
         $this->enviar("⚠️ Backup falhou: {$qual}\n{$motivo}\n\nO PC tenta de novo a cada hora; aviso de novo em " . self::REPETE_HORAS . ' h se continuar.');
     }
 

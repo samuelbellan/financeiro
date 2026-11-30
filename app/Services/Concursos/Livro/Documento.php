@@ -28,14 +28,32 @@ class Documento
         'doutrina' => 'Doutrina',
         'jurisprudencia' => 'Jurisprudência',
         'leiseca' => 'Lei seca',
+        'dica' => 'Dica',
+        'importante' => 'Importante',
+        'resumo' => 'Resumo',
+        'memorize' => 'Memorize',
+        'formula' => 'Fórmula',
+        'comparativo' => 'Comparativo',
+        'observacao' => 'Observação',
     ];
 
+    /** Cor do texto (classes no CSS, que acertam o tom no tema claro e no escuro). */
+    public const CORES_TEXTO = ['vermelho', 'laranja', 'verde', 'azul', 'roxo', 'cinza'];
+
+    public const TAMANHOS_TEXTO = ['pequeno', 'grande', 'enorme'];
+
+    /** Alinhamento de parágrafo e título (à esquerda é o padrão, sem atributo). */
+    public const ALINHAMENTOS = ['centro', 'direita', 'justificar'];
+
     private const BLOCOS = ['paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'blockquote', 'horizontalRule',
-        'image', 'table', 'tableRow', 'tableHeader', 'tableCell', 'caixa', 'pontoErro', 'questao', 'rascunho'];
+        'image', 'table', 'tableRow', 'tableHeader', 'tableCell', 'caixa', 'pontoErro', 'questao', 'rascunho', 'colunas', 'coluna'];
 
     private const EM_LINHA = ['text', 'hardBreak', 'lei', 'notaPonto'];
 
-    private const MARCAS = ['bold', 'italic', 'underline', 'strike', 'code', 'link', 'grifo'];
+    /** Blocos que aceitam tinta à mão por cima (iguais a resources/js/concursos/livro/tinta-bloco.js). */
+    private const COM_TINTA = ['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'image', 'table', 'caixa', 'pontoErro', 'questao'];
+
+    private const MARCAS = ['bold', 'italic', 'underline', 'strike', 'code', 'link', 'grifo', 'corTexto', 'tamanhoTexto'];
 
     public static function vazio(): array
     {
@@ -53,13 +71,42 @@ class Documento
         return ['type' => 'doc', 'content' => $conteudo ?: [['type' => 'paragraph']]];
     }
 
-    private function limparFilhos(mixed $nos): array
+    private function limparFilhos(mixed $nos, ?string $pai = null): array
     {
         $saida = [];
         foreach (is_array($nos) ? $nos : [] as $no) {
-            if (is_array($no) && ($limpo = $this->limparNo($no)) !== null) {
-                $saida[] = $limpo;
+            if (!is_array($no) || ($limpo = $this->limparNo($no)) === null) {
+                continue;
             }
+            $ehColuna = $limpo['type'] === 'coluna';
+            if ($pai === 'colunas' && !$ehColuna) {
+                // Bloco solto entre as colunas: entra na coluna anterior (ou abre uma).
+                if ($saida) {
+                    $saida[count($saida) - 1]['content'][] = $limpo;
+                } else {
+                    $saida[] = ['type' => 'coluna', 'content' => [$limpo]];
+                }
+                continue;
+            }
+            if ($pai !== 'colunas' && $ehColuna) {
+                array_push($saida, ...$limpo['content']); // coluna fora do lugar: fica o conteúdo
+                continue;
+            }
+            if ($limpo['type'] === 'colunas') {
+                $cols = $limpo['content'] ?? [];
+                if (count($cols) < 2) { // uma coluna só não é coluna: solta o conteúdo
+                    foreach ($cols as $c) {
+                        array_push($saida, ...$c['content']);
+                    }
+                    continue;
+                }
+                while (count($cols) > 4) { // no máximo 4: as sobras vão para a última
+                    $extra = array_pop($cols);
+                    array_push($cols[3]['content'], ...$extra['content']);
+                }
+                $limpo['content'] = $cols;
+            }
+            $saida[] = $limpo;
         }
 
         return $saida;
@@ -75,7 +122,8 @@ class Documento
         $saida = ['type' => $tipo];
 
         $attrs = match ($tipo) {
-            'heading' => ['level' => max(2, min(4, (int) ($a['level'] ?? 2)))],
+            'heading' => ['level' => max(2, min(4, (int) ($a['level'] ?? 2)))] + $this->alinhamento($a),
+            'paragraph' => $this->alinhamento($a),
             'orderedList' => ['start' => max(1, (int) ($a['start'] ?? 1))],
             'tableCell', 'tableHeader' => [
                 'colspan' => max(1, min(20, (int) ($a['colspan'] ?? 1))),
@@ -83,6 +131,8 @@ class Documento
             ],
             'image' => $this->srcValido($a['src'] ?? null)
                 ? ['src' => $a['src'], 'alt' => mb_substr((string) ($a['alt'] ?? ''), 0, 200)]
+                    + (($w = (int) round((float) ($a['width'] ?? 0))) > 0 ? ['width' => max(40, min(2000, $w))] : [])
+                    + (in_array($a['alinhar'] ?? null, ['esquerda', 'direita'], true) ? ['alinhar' => $a['alinhar']] : [])
                 : null,
             'caixa' => ['tipo' => array_key_exists($a['tipo'] ?? '', self::CAIXAS) ? $a['tipo'] : 'atencao'],
             'pontoErro' => ['pontoId' => ($id = (int) ($a['pontoId'] ?? 0)) > 0 ? $id : null, 'titulo' => mb_substr(trim((string) ($a['titulo'] ?? '')), 0, 200) ?: 'Ponto que eu erro'],
@@ -94,6 +144,9 @@ class Documento
         };
         if ($attrs === null) {
             return null; // nó sem o mínimo (imagem de fora, questão sem id): descartado
+        }
+        if (in_array($tipo, self::COM_TINTA, true) && ($tinta = $this->limparTinta($a['tinta'] ?? null))) {
+            $attrs['tinta'] = $tinta;
         }
         if ($attrs) {
             $saida['attrs'] = $attrs;
@@ -110,12 +163,12 @@ class Documento
                 $saida['marks'] = $marcas;
             }
         } elseif (!in_array($tipo, ['hardBreak', 'lei', 'notaPonto', 'image', 'horizontalRule', 'questao', 'rascunho'], true)) {
-            $filhos = $this->limparFilhos($no['content'] ?? []);
+            $filhos = $this->limparFilhos($no['content'] ?? [], $tipo);
             if ($filhos) {
                 $saida['content'] = $filhos;
-            } elseif (in_array($tipo, ['caixa', 'pontoErro', 'blockquote', 'listItem', 'tableCell', 'tableHeader'], true)) {
+            } elseif (in_array($tipo, ['caixa', 'pontoErro', 'blockquote', 'listItem', 'tableCell', 'tableHeader', 'coluna'], true)) {
                 $saida['content'] = [['type' => 'paragraph']];
-            } elseif (in_array($tipo, ['bulletList', 'orderedList', 'table', 'tableRow'], true)) {
+            } elseif (in_array($tipo, ['bulletList', 'orderedList', 'table', 'tableRow', 'colunas'], true)) {
                 return null;
             }
         }
@@ -142,12 +195,25 @@ class Documento
                 $cor = in_array($a['cor'] ?? '', MaterialAnotacao::CORES, true) ? $a['cor'] : 'amarelo';
                 $id = preg_match('/^[a-z0-9-]{1,40}$/', (string) ($a['id'] ?? '')) ? $a['id'] : null;
                 $saida[] = ['type' => 'grifo', 'attrs' => ['cor' => $cor, 'id' => $id]];
+            } elseif ($tipo === 'corTexto') {
+                if (in_array($a['cor'] ?? null, self::CORES_TEXTO, true)) {
+                    $saida[] = ['type' => 'corTexto', 'attrs' => ['cor' => $a['cor']]];
+                }
+            } elseif ($tipo === 'tamanhoTexto') {
+                if (in_array($a['tam'] ?? null, self::TAMANHOS_TEXTO, true)) {
+                    $saida[] = ['type' => 'tamanhoTexto', 'attrs' => ['tam' => $a['tam']]];
+                }
             } else {
                 $saida[] = ['type' => $tipo];
             }
         }
 
         return $saida;
+    }
+
+    private function alinhamento(array $a): array
+    {
+        return in_array($a['alinhar'] ?? null, self::ALINHAMENTOS, true) ? ['alinhar' => $a['alinhar']] : [];
     }
 
     /** Cores de tinta do rascunho à mão (iguais às de resources/js/concursos/livro/rascunho.js). */
@@ -159,9 +225,27 @@ class Documento
      */
     private function limparRascunho(array $a): array
     {
+        return ['altura' => max(160, min(6000, (int) ($a['altura'] ?? 360))), 'tracos' => $this->limparTracos($a['tracos'] ?? null, 1050, 6050)];
+    }
+
+    /**
+     * Tinta por cima de um bloco: traços em unidades da largura do bloco (1000), com origem no canto
+     * de cima à esquerda; pode passar para as margens e para baixo do bloco.
+     */
+    public function limparTinta(mixed $tracos): array
+    {
+        return $this->limparTracos($tracos, 1600, 20000, -600);
+    }
+
+    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1}, com as coordenadas presas aos limites. */
+    private function limparTracos(mixed $lista, float $xMax, float $yMax, float $min = -50): array
+    {
         $tracos = [];
         $total = 0;
-        foreach (array_slice(is_array($a['tracos'] ?? null) ? $a['tracos'] : [], 0, 3000) as $t) {
+        foreach (array_slice(is_array($lista) ? $lista : [], 0, 3000) as $t) {
+            if (!is_array($t)) {
+                continue;
+            }
             $pts = is_array($t['p'] ?? null) ? array_values($t['p']) : [];
             $n = intdiv(min(count($pts), 9000), 3) * 3;
             if ($n < 3 || ($total += $n) > 450_000) {
@@ -172,7 +256,7 @@ class Documento
                 if (!is_numeric($pts[$i]) || !is_numeric($pts[$i + 1]) || !is_numeric($pts[$i + 2])) {
                     continue 2;
                 }
-                array_push($p, round(max(-50, min(1050, (float) $pts[$i])), 1), round(max(-50, min(6050, (float) $pts[$i + 1])), 1), round(max(0, min(1, (float) $pts[$i + 2])), 2));
+                array_push($p, round(max($min, min($xMax, (float) $pts[$i])), 1), round(max($min, min($yMax, (float) $pts[$i + 1])), 1), round(max(0, min(1, (float) $pts[$i + 2])), 2));
             }
             $traco = ['c' => array_key_exists($t['c'] ?? '', self::TINTAS) ? $t['c'] : 'preto', 'p' => $p];
             if (!empty($t['s'])) {
@@ -181,7 +265,7 @@ class Documento
             $tracos[] = $traco;
         }
 
-        return ['altura' => max(160, min(6000, (int) ($a['altura'] ?? 360))), 'tracos' => $tracos];
+        return $tracos;
     }
 
     /**
@@ -204,8 +288,16 @@ class Documento
     private function htmlRascunho(array $a): string
     {
         $altura = (int) ($a['altura'] ?? 360);
+        $paths = $this->htmlTracos($a['tracos'] ?? []);
+
+        return '<figure class="rascunho"><svg viewBox="0 0 1000 ' . $altura . '" width="100%" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Rascunho à mão">' . $paths . '</svg></figure>';
+    }
+
+    /** Paths SVG dos traços (espessura fixa, sem pressão). */
+    private function htmlTracos(array $tracos): string
+    {
         $paths = '';
-        foreach ($a['tracos'] ?? [] as $t) {
+        foreach ($tracos as $t) {
             [$cor, $tam, $op] = self::TINTAS[$t['c'] ?? 'preto'] ?? self::TINTAS['preto'];
             $p = $t['p'] ?? [];
             $d = [];
@@ -218,7 +310,26 @@ class Documento
             $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . ($tam * 0.8) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
         }
 
-        return '<figure class="rascunho"><svg viewBox="0 0 1000 ' . $altura . '" width="100%" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Rascunho à mão">' . $paths . '</svg></figure>';
+        return $paths;
+    }
+
+    /**
+     * Põe a tinta dentro do elemento do bloco (primeiro filho, marcado com data-tinta): o SVG fica
+     * por cima, na largura do bloco. Tabela fica sem (SVG solto dentro de <table> não vale).
+     */
+    private function comTinta(string $html, array $a): string
+    {
+        if (empty($a['tinta']) || $html === '' || str_starts_with($html, '<table') || ($fim = strpos($html, '>')) === false) {
+            return $html;
+        }
+        $abre = substr($html, 0, $fim);
+        $vazio = str_ends_with($abre, '/') || str_starts_with($html, '<hr');
+        $svg = '<svg class="tinta-bloco" viewBox="0 0 1000 1000" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $this->htmlTracos($a['tinta']) . '</svg>';
+        if ($vazio) {
+            return '<div data-tinta>' . $html . $svg . '</div>';
+        }
+
+        return $abre . ' data-tinta>' . $svg . substr($html, $fim + 1);
     }
 
     /** Só imagens enviadas para o próprio sistema (rota de anexos). */
@@ -379,6 +490,13 @@ class Documento
 
     private function htmlNo(array $no, Citacoes $cit, array $ctx): string
     {
+        $html = $this->htmlNoSemTinta($no, $cit, $ctx);
+
+        return in_array($no['type'] ?? null, self::COM_TINTA, true) ? $this->comTinta($html, $no['attrs'] ?? []) : $html;
+    }
+
+    private function htmlNoSemTinta(array $no, Citacoes $cit, array $ctx): string
+    {
         $a = $no['attrs'] ?? [];
         $dentro = fn () => $this->htmlFilhos($no['content'] ?? [], $cit, $ctx);
 
@@ -388,11 +506,15 @@ class Documento
             case 'hardBreak':
                 return '<br>';
             case 'paragraph':
-                return '<p>' . $dentro() . '</p>';
+                return '<p' . $this->classeAlinhar($a) . '>' . $dentro() . '</p>';
             case 'heading':
                 $n = (int) ($a['level'] ?? 2) + 1; // h1 é o título do capítulo
 
-                return "<h{$n}>" . $dentro() . "</h{$n}>";
+                return "<h{$n}" . $this->classeAlinhar($a) . '>' . $dentro() . "</h{$n}>";
+            case 'colunas':
+                return '<div class="colunas" data-colunas="' . count($no['content'] ?? []) . '">' . $dentro() . '</div>';
+            case 'coluna':
+                return '<div class="coluna">' . $dentro() . '</div>';
             case 'bulletList':
                 return '<ul>' . $dentro() . '</ul>';
             case 'orderedList':
@@ -404,7 +526,11 @@ class Documento
             case 'horizontalRule':
                 return '<hr>';
             case 'image':
-                return '<figure><img src="' . e($a['src'] ?? '') . '" alt="' . e($a['alt'] ?? '') . '" loading="lazy"></figure>';
+                $largura = ($w = (int) ($a['width'] ?? 0)) > 0 ? ' width="' . $w . '"' : '';
+
+                $lado = in_array($a['alinhar'] ?? null, ['esquerda', 'direita'], true) ? ' class="img-' . $a['alinhar'] . '"' : '';
+
+                return '<figure' . $lado . '><img src="' . e($a['src'] ?? '') . '" alt="' . e($a['alt'] ?? '') . '"' . $largura . ' loading="lazy"></figure>';
             case 'table':
                 return '<table>' . $dentro() . '</table>';
             case 'tableRow':
@@ -454,6 +580,11 @@ class Documento
         }
     }
 
+    private function classeAlinhar(array $a): string
+    {
+        return in_array($a['alinhar'] ?? null, self::ALINHAMENTOS, true) ? ' class="al-' . $a['alinhar'] . '"' : '';
+    }
+
     private function htmlTexto(array $no, array $ctx): string
     {
         $html = e($no['text'] ?? '');
@@ -465,6 +596,8 @@ class Documento
                 'strike' => "<s>{$html}</s>",
                 'code' => "<code>{$html}</code>",
                 'link' => '<a href="' . e($m['attrs']['href'] ?? '#') . '" rel="noopener" target="_blank">' . $html . '</a>',
+                'corTexto' => '<span class="cor-texto ' . e($m['attrs']['cor'] ?? '') . '">' . $html . '</span>',
+                'tamanhoTexto' => '<span class="tam-' . e($m['attrs']['tam'] ?? '') . '">' . $html . '</span>',
                 'grifo' => '<mark class="grifo ' . e($m['attrs']['cor'] ?? 'amarelo') . '"' . (($id = $m['attrs']['id'] ?? null) ? ' data-nota="' . e($id) . '"' : '') . '>' . $html . '</mark>',
                 default => $html,
             };
