@@ -248,6 +248,10 @@ class FinancialSummaryAndCardLimitsTest extends TestCase
 
     public function test_card_previsao_abates_existing_invoice_parcelas_from_previous_months(): void
     {
+        // Data fixa com a fatura de novembro ainda aberta (fecha em 10/11). Sem isso,
+        // a partir do fechamento a previsão passa a ter restante zero e o teste depende do dia em que roda.
+        Carbon::setTestNow('2026-10-26 10:00:00');
+
         // Compra feita em OUTUBRO (ou parcelada), mas cuja parcela vence em NOVEMBRO
         $compraOutubro = CartaoCompra::create([
             'cartao_id' => $this->cartao->id,

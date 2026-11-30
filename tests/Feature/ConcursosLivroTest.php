@@ -123,8 +123,8 @@ class ConcursosLivroTest extends TestCase
         $material = $this->material();
         $this->abrir($material); // monta os capítulos
 
-        // Erradas do caderno entram na caixa 1, vencidas hoje: a matéria aparece em "Para revisar hoje".
-        $this->actingAs($this->user)->get(route('concursos.material.index'))->assertOk()
+        // Erradas do caderno entram na caixa 1, vencidas hoje: a matéria aparece em "Para revisar hoje" (aba Revisões).
+        $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertOk()
             ->assertSeeInOrder(['Para revisar hoje', 'Contabilidade Inventada', 'Matérias', 'Contabilidade Inventada'])
             ->assertSee('2 ainda erro')
             ->assertSee(route('concursos.material.refazer', [$material, 'situacao' => 'fila', 'iniciar' => 1]));
@@ -137,7 +137,7 @@ class ConcursosLivroTest extends TestCase
             $this->assertSame(2, $q->fresh()->caixa);
             $this->assertSame('revisando', $q->fresh()->load('ultimaTentativa')->estado());
         }
-        $this->actingAs($this->user)->get(route('concursos.material.index'))->assertSee('Nada vencido hoje')->assertSee('2 revisando');
+        $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertSee('Nada vencido hoje')->assertSee('2 revisando');
     }
 
     public function test_capitulo_mostra_texto_links_de_lei_e_questoes(): void
