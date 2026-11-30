@@ -82,6 +82,12 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     
     // Finanças de Casa & Supermercado
     Route::get('/financas', [FinancasController::class, 'index'])->name('financas.index');
+
+    // App do celular (PWA): painel, insights e lançamento por voz
+    Route::get('/financas/app', [\App\Http\Controllers\FinancasAppController::class, 'index'])->name('financas.app');
+    Route::get('/financas/app/resumo', [\App\Http\Controllers\FinancasAppController::class, 'resumo'])->name('financas.app.resumo');
+    Route::post('/financas/app/interpretar', [\App\Http\Controllers\FinancasAppController::class, 'interpretar'])->middleware('throttle:30,1')->name('financas.app.interpretar');
+    Route::post('/financas/app/lancar', [\App\Http\Controllers\FinancasAppController::class, 'lancar'])->name('financas.app.lancar');
     Route::get('/financas/mercado', [MercadoController::class, 'index'])->name('financas.mercado.index');
     Route::post('/financas/mercado/upload', [MercadoController::class, 'upload'])->name('financas.mercado.upload');
     Route::delete('/financas/mercado/notas/{notaFiscal}', [MercadoController::class, 'destroy'])->name('financas.mercado.notas.destroy');
