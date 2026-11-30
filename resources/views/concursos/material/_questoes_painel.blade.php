@@ -149,7 +149,7 @@
             <label>Caderno do TEC
                 <select name="caderno_tec">
                     <option value="">Todos</option>
-                    @foreach ($cadernosTec as $c)<option value="{{ $c['id'] }}" @selected(($f['caderno_tec'] ?? null) === $c['id'])>{{ $c['titulo'] }} ({{ $c['total'] }}{{ $c['erradas'] ? ', ' . $c['erradas'] . ' erradas' : '' }})</option>@endforeach
+                    @foreach ($cadernosTec as $c)<option value="{{ $c['id'] }}" @selected(($f['caderno_tec'] ?? null) === $c['id'])>{{ $c['titulo'] }} ({{ $c['total'] }}{{ $c['erradas'] ? ', ' . $c['erradas'] . ' erradas' : '' }}){{ $c['app'] ? ' · para fazer no app' : '' }}</option>@endforeach
                 </select>
             </label>
             @endif
@@ -211,6 +211,15 @@
             </label>
             <label>Quantas
                 <input type="number" name="qtd" min="1" max="200" value="{{ $f['qtd'] }}">
+            </label>
+            <label>Modo
+                <select name="modo" data-modo>
+                    <option value="estudo" @selected(($f['modo'] ?? 'estudo') === 'estudo')>Estudo · corrige na hora</option>
+                    <option value="teste" @selected(($f['modo'] ?? null) === 'teste')>Teste · gabarito só no fim, com cronômetro</option>
+                </select>
+            </label>
+            <label>Limite do teste (min)
+                <input type="number" name="limite" min="1" max="600" value="{{ $f['limite'] ?? '' }}" placeholder="sem limite" data-limite>
             </label>
             <button class="btn main" type="submit">Começar</button>
         </div>
@@ -363,6 +372,10 @@
 
         // Atalhos de período (refeita no app).
         const form = document.getElementById('montar');
+        // Limite só vale no modo teste.
+        const modo = form?.querySelector('[data-modo]'), limite = form?.querySelector('[data-limite]');
+        const ajustarLimite = () => { if (limite) limite.disabled = modo.value !== 'teste'; };
+        modo?.addEventListener('change', ajustarLimite); ajustarLimite();
         form?.querySelectorAll('[data-periodo]').forEach(b => b.addEventListener('click', () => {
             const de = form.querySelector('[name=de]'), ate = form.querySelector('[name=ate]');
             if (b.dataset.periodo === '') { de.value = ate.value = ''; return; }

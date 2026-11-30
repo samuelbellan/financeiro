@@ -115,7 +115,7 @@ class TecDatas
                 ];
                 foreach ($cad['questoes'] as $q) {
                     if (isset($q['id'])) {
-                        $porMaterial[$conf['material']][(string) $q['id']][$id] = $info + ['errou' => ! empty($q['errou'])];
+                        $porMaterial[$conf['material']][(string) $q['id']][$id] = $info + ['errou' => ! empty($q['errou']), 'feita' => ($q['resolvida'] ?? true) !== false];
                     }
                 }
             }

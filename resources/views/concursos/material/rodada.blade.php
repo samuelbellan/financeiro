@@ -22,14 +22,21 @@
     .rolar { overflow-x: auto; }
     h2.sec { font-size: 17px; margin: 22px 0 8px; }
     @media (max-width: 560px) { table.res .opc { display: none; } }
+    .nova { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .nova label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .nova select, .nova input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+    .nova input { width: 110px; }
+    .tempo { color: var(--muted); font-size: 14px; margin: -6px 0 14px; }
 @endsection
 
 @section('content')
 @php
-    $feitas = $certas + $erradas;
+    $feitas = $rodada->modo === 'teste' ? count($itens) : $certas + $erradas; // no teste, em branco conta como erro
     $pct = $feitas ? (int) round(100 * $certas / $feitas) : null;
     $tom = $pct === null ? '' : ($pct >= 80 ? 'bom' : ($pct >= 60 ? 'medio' : 'ruim'));
     $n = count($itens);
+    $teste = $rodada->modo === 'teste';
+    $dur = fn (?int $s) => $s === null ? '—' : ($s >= 3600 ? intdiv($s, 3600) . 'h' . str_pad((string) intdiv($s % 3600, 60), 2, '0', STR_PAD_LEFT) : intdiv($s, 60) . 'min ' . str_pad((string) ($s % 60), 2, '0', STR_PAD_LEFT) . 's');
 @endphp
 <div class="cab">
     <h1>{{ $rodada->titulo }}</h1>
@@ -40,55 +47,80 @@
     <div class="placar">
         <span class="v {{ $tom }}">{{ $certas }}/{{ $feitas }}</span>
         <span class="r">
-            @if ($faltam)
+            @if ($faltam && $teste)
+                {{ $faltam }} em branco ·
+            @elseif ($faltam)
                 {{ $faltam }} de {{ $n }} ainda por fazer ·
             @else
                 terminada {{ $rodada->terminada_em?->isToday() ? 'hoje' : 'em ' . $rodada->terminada_em?->format('d/m/Y') }} ·
             @endif
-            {{ $n }} {{ $n === 1 ? 'questão' : 'questões' }} que você tinha errado no TEC
+            {{ $n }} {{ $n === 1 ? 'questão' : 'questões' }} · {{ $rodada->rotuloTipo() }}{{ $teste ? ' · modo teste' : '' }}
             @if ($pct !== null) · {{ $pct }}% de acerto agora @endif
         </span>
     </div>
+    @if ($teste)
+        <p class="tempo">⏱ {{ $dur($rodada->tempo_seg) }} de prova{{ $n ? ' · média de ' . $dur((int) round($rodada->tempo_seg / $n)) . ' por questão' : '' }}{{ $rodada->limite_min ? ' · limite de ' . $rodada->limite_min . ' min' : '' }}</p>
+    @endif
     <div class="barra-res" aria-hidden="true">
         <span class="ok" style="width: {{ $n ? 100 * $certas / $n : 0 }}%"></span>
         <span class="no" style="width: {{ $n ? 100 * $erradas / $n : 0 }}%"></span>
     </div>
     <div class="acoes">
-        @if ($faltam)
+        @if ($faltam && !$teste)
             <a class="btn main" href="{{ route('concursos.material.rodada', [$material, $rodada]) }}">Continuar (faltam {{ $faltam }})</a>
         @endif
-        @if ($erradas)
+        @if ($erradas || ($teste && $faltam))
             <form method="POST" action="{{ route('concursos.material.rodada.refazer', [$material, $rodada]) }}">
                 @csrf <input type="hidden" name="quais" value="erradas">
-                <button class="btn {{ $faltam ? '' : 'main' }}" type="submit">Refazer as {{ $erradas }} que errei</button>
+                <button class="btn {{ $faltam && !$teste ? '' : 'main' }}" type="submit">Refazer as {{ $teste ? $erradas + $faltam : $erradas }} que errei{{ $teste && $faltam ? ' ou deixei em branco' : '' }}</button>
             </form>
         @endif
-        <a class="btn" href="{{ route('concursos.material.rodada', [$material, $rodada]) }}">Rever as questões</a>
-        @unless ($faltam)
-            <form method="POST" action="{{ route('concursos.material.rodada.refazer', [$material, $rodada]) }}">
-                @csrf <input type="hidden" name="quais" value="todas">
-                <button class="btn" type="submit">Refazer todas as {{ $n }}</button>
-            </form>
-        @endunless
+        <a class="btn" href="{{ route('concursos.material.rodada', [$material, $rodada]) }}">{{ $teste ? 'Ver a correção questão a questão' : 'Rever as questões' }}</a>
     </div>
+
+    <form class="nova" method="POST" action="{{ route('concursos.material.rodada.refazer', [$material, $rodada]) }}" data-nova>
+        @csrf
+        <label>Nova rodada com
+            <select name="quais">
+                <option value="erradas">as que errei nesta{{ $teste ? ' (e as em branco)' : '' }}</option>
+                <option value="todas">todas desta rodada ({{ $n }})</option>
+                @if ($caderno)
+                    @if ($caderno['erradas'])<option value="erradas_tec">as erradas no TEC ({{ $caderno['erradas'] }})</option>@endif
+                    @if ($caderno['certas'] > 0)<option value="certas_tec">as certas no TEC ({{ $caderno['certas'] }})</option>@endif
+                    <option value="todas_caderno">todas do caderno ({{ $caderno['total'] }})</option>
+                @endif
+            </select>
+        </label>
+        <label>Modo
+            <select name="modo" data-modo>
+                <option value="estudo">Estudo · corrige na hora</option>
+                <option value="teste" @selected($teste)>Teste · gabarito no fim</option>
+            </select>
+        </label>
+        <label>Limite (min)
+            <input type="number" name="limite" min="1" max="600" placeholder="sem limite" value="{{ $rodada->limite_min }}" data-limite>
+        </label>
+        <button class="btn" type="submit">Começar</button>
+    </form>
 </div>
 
 <div class="card rolar">
     <table class="res">
-        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th><th></th></tr></thead>
+        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th>@if ($teste)<th class="opc">Tempo</th>@endif<th></th></tr></thead>
         <tbody>
             @foreach ($itens as $it)
                 <tr>
                     <td class="n">{{ $it['n'] }}</td>
                     <td>{{ $it['assunto'] }}</td>
                     <td>
-                        @if ($it['acertou'] === null)<span class="sit falta">não fiz</span>
+                        @if ($it['acertou'] === null)<span class="sit falta">{{ $teste ? 'em branco' : 'não fiz' }}</span>
                         @elseif ($it['acertou'])<span class="sit ok">✓ acertei</span>
                         @else<span class="sit no">✗ errei</span>@endif
                     </td>
                     <td class="opc">{{ $it['resposta'] ?? '—' }}</td>
                     <td class="opc">{{ $it['gabarito'] }}</td>
                     <td class="opc">{{ $it['certeza'] ?? '—' }}</td>
+                    @if ($teste)<td class="opc n">{{ $dur($it['seg']) }}</td>@endif
                     <td>@if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener">TEC</a>@endif</td>
                 </tr>
             @endforeach
@@ -100,13 +132,14 @@
     <h2 class="sec">Rodadas deste caderno</h2>
     <div class="card rolar">
         <table class="res">
-            <thead><tr><th>Quando</th><th>Questões</th><th>Resultado</th><th></th></tr></thead>
+            <thead><tr><th>Quando</th><th>Questões</th><th>Resultado</th><th class="opc">Tempo</th><th></th></tr></thead>
             <tbody>
                 @foreach ($rodadas as $r)
                     <tr>
                         <td class="n">{{ $r['quando']->format('d/m/Y H:i') }}</td>
-                        <td>{{ $r['n'] }}</td>
-                        <td>{{ $r['certas'] }}/{{ $r['feitas'] }}{{ $r['terminada'] ? '' : ' · em andamento' }}</td>
+                        <td>{{ $r['n'] }} · {{ $r['tipo'] }}{{ $r['teste'] ? ' · teste' : '' }}</td>
+                        <td>@if ($r['teste'] && !$r['terminada'])em andamento@else{{ $r['certas'] }}/{{ $r['teste'] ? $r['n'] : $r['feitas'] }}{{ $r['terminada'] ? '' : ' · em andamento' }}@endif</td>
+                        <td class="opc n">{{ $r['tempo'] !== null ? $dur($r['tempo']) : '—' }}</td>
                         <td>
                             @if ($r['id'] === $rodada->id)<b>esta</b>
                             @else<a href="{{ route('concursos.material.rodada.resultado', [$material, $r['id']]) }}">ver</a>@endif
@@ -117,4 +150,15 @@
         </table>
     </div>
 @endif
+@endsection
+
+@section('js')
+<script>
+(() => {
+    const f = document.querySelector('[data-nova]');
+    const modo = f?.querySelector('[data-modo]'), limite = f?.querySelector('[data-limite]');
+    const ajustar = () => { if (limite) limite.disabled = modo.value !== 'teste'; };
+    modo?.addEventListener('change', ajustar); ajustar();
+})();
+</script>
 @endsection

@@ -108,9 +108,16 @@ class TecCadernosNovos
         arsort($assuntos);
         $assunto = (string) array_key_first($assuntos);
         $total = count($resolvidas);
+        $app = $total === 0 && preg_match('/\bAPP\b/', $dados['caderno']); // salvo para fazer no app
+        if ($app) {
+            $assuntos = array_count_values(array_filter(array_map(fn ($q) => explode(', ', $q['assunto'] ?? '')[0], $dados['questoes'])));
+            arsort($assuntos);
+            $assunto = (string) array_key_first($assuntos);
+        }
         foreach ($todas['secoes'] as &$s) {
             $s['titulo'] = "C{$m[1]}" . ($assunto !== '' ? " · {$assunto}" : '');
-            $s['origem'] = sprintf('1 caderno(s) · %d questões · %d acertos (%d%%) · %d erros', $total, $total - $erros, $total ? round(100 * ($total - $erros) / $total) : 0, $erros);
+            $s['origem'] = $app ? sprintf('1 caderno para fazer no app · %d questões', count($dados['questoes']))
+                : sprintf('1 caderno(s) · %d questões · %d acertos (%d%%) · %d erros', $total, $total - $erros, $total ? round(100 * ($total - $erros) / $total) : 0, $erros);
         }
         unset($s);
 

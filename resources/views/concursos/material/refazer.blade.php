@@ -119,6 +119,13 @@
     a.lei { font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
     .rodada-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
     .rodada-topo b { color: var(--ink); }
+    .rodada-topo .dir { display: flex; align-items: center; gap: 8px; }
+    .cron { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--card); }
+    .cron.alerta { color: var(--no); border-color: var(--no); }
+    .mapa { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
+    .mapa button { min-width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+    .mapa button.resp { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
+    .mapa button.on { outline: 2px solid var(--ink); outline-offset: 1px; }
     .fim h2 { font-size: 20px; margin: 0 0 8px; }
     .fim ul { padding-left: 20px; font-size: 14px; }
     dialog.art { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); max-width: 680px; width: calc(100% - 32px); max-height: 80vh; padding: 0; }
@@ -202,10 +209,22 @@
     @include('concursos.material._questoes_painel')
 @else
     @isset($rodada)
-        <div class="rodada-topo">
-            <span><b>Atividade:</b> {{ $rodada['titulo'] }} · erradas do caderno</span>
-            <a class="btn mini" href="{{ $rodada['resultado'] }}">Ver como estou indo</a>
-        </div>
+        @if ($rodada['teste'])
+            <div class="rodada-topo">
+                <span><b>Teste:</b> {{ $rodada['titulo'] }} · {{ $rodada['tipo'] }} · gabarito só na entrega</span>
+                <span class="dir">
+                    <span class="cron" data-cron title="Tempo de prova (só conta com a página aberta)">⏱ 0:00</span>
+                    <button type="button" class="btn mini main" data-entregar>Entregar</button>
+                </span>
+            </div>
+            <div class="mapa" data-mapa aria-label="Questões do teste"></div>
+            <form method="POST" action="{{ $rodada['teste']['entregar'] }}" data-entregar-form hidden>@csrf<input type="hidden" name="dados"></form>
+        @else
+            <div class="rodada-topo">
+                <span><b>{{ $rodada['modo'] === 'teste' ? 'Teste entregue:' : 'Atividade:' }}</b> {{ $rodada['titulo'] }} · {{ $rodada['tipo'] }}</span>
+                <a class="btn mini" href="{{ $rodada['resultado'] }}">{{ $rodada['modo'] === 'teste' ? 'Ver resultado' : 'Ver como estou indo' }}</a>
+            </div>
+        @endif
     @endisset
     <div class="quiz-grade">
     <div class="card" id="quiz">
@@ -354,6 +373,7 @@
 (() => {
     const fila = @json($fila);
     const rodada = @json($rodada ?? null); // atividade de um caderno: respostas ligadas a ela, retoma de onde parou
+    const teste = rodada?.teste ?? null;   // modo teste: escolhe sem corrigir; o gabarito sai na entrega
     const token = document.querySelector('input[name=_token]')?.value;
     const $ = s => document.querySelector(s);
 
@@ -385,15 +405,28 @@
     const feitas = new Map();
     fila.forEach(q => { if (q.feita) feitas.set(q.id, q.feita); }); // já respondidas nesta atividade
     i = Math.max(0, fila.findIndex(q => !feitas.has(q.id))); // continua na primeira que falta
+    // Teste: id → {r, certeza, seg}, o que já estava salvo na rodada.
+    const marcadas = new Map(Object.entries(teste?.respostas ?? {}).map(([k, v]) => [+k, { r: v.r ?? null, certeza: v.certeza ?? null, seg: +v.seg || 0 }]));
+    if (teste) i = Math.max(0, fila.findIndex(q => !marcadas.get(q.id)?.r));
+    else if (rodada?.modo === 'teste') i = 0; // teste entregue: a correção começa da primeira
     const ordemOriginal = fila.slice();
     const contarAcertos = () => [...feitas.values()].filter(f => f.r.acertou).length;
-    const placar = () => { $('[data-placar]').textContent = feitas.size ? `${contarAcertos()} de ${feitas.size} certas` : ''; };
+    const contarMarcadas = () => fila.filter(q => marcadas.get(q.id)?.r).length;
+    const placar = () => {
+        $('[data-placar]').textContent = teste ? `${contarMarcadas()} de ${fila.length} respondidas`
+            : feitas.size ? `${contarAcertos()} de ${feitas.size} certas` : '';
+    };
     const certezaBox = $('[data-certeza]');
     function marcarCerteza(c) {
         certeza = c;
         certezaBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
     }
-    certezaBox.addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b && !respondida) marcarCerteza(b.dataset.c); });
+    certezaBox.addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b && !respondida) { marcarCerteza(b.dataset.c); anotarCerteza(); } });
+    /** Teste: a certeza acompanha a resposta já marcada. */
+    function anotarCerteza() {
+        const m = teste && marcadas.get(fila[i].id);
+        if (m?.r && m.certeza !== certeza) { m.certeza = certeza; sujo = true; }
+    }
 
     function mostrar() {
         const q = fila[i];
@@ -430,7 +463,12 @@
         }));
         pintarQuestao(q);
         pintarMeu(q);
-        escolher(null);
+        escolher(null, false);
+        if (teste) {
+            const m = marcadas.get(q.id);
+            if (m?.r) { escolher(m.r, false); if (m.certeza) marcarCerteza(m.certeza); }
+            pintarMapa();
+        }
         $('[data-responder-box]').hidden = false;
         $('[data-retorno]').hidden = true;
         $('#quiz').scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -524,11 +562,20 @@
     // Escolher a alternativa não responde: só o botão Responder (ou Enter) envia a escolhida.
     let escolhida = null;
     const opt = l => $(`[data-opts] .opt[data-letra="${l}"]`);
-    function escolher(letra) {
+    function escolher(letra, gravar = true) {
         if (respondida) return;
+        if (teste && gravar && letra === escolhida) letra = null; // no teste, clicar de novo desmarca (fica em branco)
         escolhida = letra;
         document.querySelectorAll('[data-opts] .opt').forEach(b => b.classList.toggle('escolhida', b.dataset.letra === letra));
-        $('[data-responder]').disabled = !letra;
+        $('[data-responder]').disabled = !teste && !letra;
+        if (teste && gravar) {
+            const q = fila[i];
+            const m = marcadas.get(q.id) ?? { r: null, certeza: null, seg: 0 };
+            m.r = letra; m.certeza = letra ? certeza : null;
+            marcadas.set(q.id, m);
+            sujo = true;
+            pintarMapa(); placar();
+        }
     }
     /** Tacha (ou destacha) a alternativa que parece errada; tachar a escolhida tira a escolha. */
     function tachar(letra) {
@@ -539,7 +586,7 @@
         if (b.classList.contains('tachada') && escolhida === letra) escolher(null);
         getSelection()?.removeAllRanges();
     }
-    $('[data-responder]').addEventListener('click', () => { if (escolhida) responder(escolhida); });
+    $('[data-responder]').addEventListener('click', () => { if (teste) avancarTeste(); else if (escolhida) responder(escolhida); });
 
     // Marcador rápido: selecionar texto do enunciado, de uma alternativa ou do comentário mostra B/U/🖍;
     // aplica sem abrir o editor e salva sozinho (questão ou comentário).
@@ -682,6 +729,7 @@
     }
 
     async function responder(letra) {
+        if (teste) return avancarTeste();
         if (respondida || !letra) return;
         respondida = true;
         $('[data-responder-box]').hidden = true;
@@ -1067,18 +1115,96 @@
         if (!erros.length) $('[data-fim-lista]').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Nenhum erro nesta rodada.' }));
     }
 
+    // ---- Modo teste: cronômetro, mapa das questões, autosave e entrega ----
+    let sujo = false, entregando = false, tempo = teste?.tempo ?? 0, ultimoEnvio = Date.now();
+    const fmt = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
+    function pintarMapa() {
+        const mapa = $('[data-mapa]');
+        if (!mapa) return;
+        if (mapa.childElementCount !== fila.length) {
+            mapa.replaceChildren(...fila.map((q, k) => {
+                const b = document.createElement('button'); b.type = 'button'; b.textContent = k + 1;
+                b.addEventListener('click', () => irPara(k));
+                return b;
+            }));
+        }
+        [...mapa.children].forEach((b, k) => {
+            const r = !!marcadas.get(fila[k].id)?.r;
+            b.classList.toggle('on', k === i);
+            b.classList.toggle('resp', r);
+            b.title = `Questão ${k + 1} · ` + (r ? 'respondida' : 'em branco');
+        });
+    }
+    function pintarCron() {
+        const c = $('[data-cron]');
+        if (!c) return;
+        const lim = teste.limite ? teste.limite * 60 : null;
+        c.textContent = '⏱ ' + (lim ? `${fmt(lim - tempo)} restantes` : fmt(tempo));
+        c.classList.toggle('alerta', !!lim && lim - tempo <= 300);
+    }
+    function dadosTeste() {
+        const respostas = {};
+        marcadas.forEach((m, id) => { respostas[id] = m; });
+        return JSON.stringify({ respostas, tempo });
+    }
+    function salvarTeste(beacon = false) {
+        if (!teste || entregando) return;
+        const corpo = new FormData(); corpo.append('_token', token); corpo.append('dados', dadosTeste());
+        sujo = false; ultimoEnvio = Date.now();
+        if (beacon && navigator.sendBeacon) { navigator.sendBeacon(teste.salvar, corpo); return; }
+        fetch(teste.salvar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } })
+            .then(r => { if (r.status === 409) location.href = rodada.resultado; else if (!r.ok) sujo = true; })
+            .catch(() => { sujo = true; });
+    }
+    function entregar(automatico = false) {
+        if (entregando) return;
+        const brancos = fila.length - contarMarcadas();
+        if (!automatico && !confirm(`Entregar o teste? ${brancos ? brancos + ' em branco (contam como erro).' : 'Todas respondidas.'}\nDepois de entregar não dá para mudar as respostas.`)) return;
+        entregando = true;
+        const form = $('[data-entregar-form]');
+        form.querySelector('[name=dados]').value = dadosTeste();
+        form.submit();
+    }
+    /** Teste: "Próxima" (botão ou Enter) avança; na última, oferece ir à primeira em branco ou entregar. */
+    function avancarTeste() {
+        if (i + 1 < fila.length) return irPara(i + 1);
+        const falta = fila.findIndex(q => !marcadas.get(q.id)?.r);
+        if (falta >= 0 && falta !== i && confirm(`A questão ${falta + 1} está em branco. Ir para ela?`)) return irPara(falta);
+        entregar();
+    }
+    if (teste) {
+        $('[data-aleatorio]').hidden = true;
+        $('[data-responder]').textContent = 'Próxima →';
+        $('[data-responder-box] .dica').textContent = 'Clique para escolher (de novo desmarca) · duplo clique para tachar · Enter vai para a próxima';
+        $('[data-entregar]').addEventListener('click', () => entregar());
+        pintarCron();
+        // Só conta com a página visível; o tempo de cada questão vai junto com a resposta.
+        setInterval(() => {
+            if (entregando || document.visibilityState !== 'visible') return;
+            tempo++;
+            const q = fila[i];
+            const m = marcadas.get(q.id) ?? { r: null, certeza: null, seg: 0 };
+            m.seg++; marcadas.set(q.id, m);
+            pintarCron();
+            if (teste.limite && tempo >= teste.limite * 60) { entregar(true); return; }
+            if ((sujo && Date.now() - ultimoEnvio > 4000) || Date.now() - ultimoEnvio > 30000) salvarTeste();
+        }, 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarTeste(true); });
+        addEventListener('pagehide', () => salvarTeste(true));
+    }
+
     $('[data-prox]').addEventListener('click', proxima);
     document.addEventListener('keydown', e => {
         if (dlg.open || qed.aberto || e.target.closest('input, select, textarea, [contenteditable=true]')) return;
-        if (e.key === 'Enter') { e.preventDefault(); return respondida ? proxima() : responder(escolhida); }
+        if (e.key === 'Enter') { e.preventDefault(); return teste ? avancarTeste() : respondida ? proxima() : responder(escolhida); }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return irPara(i + (e.key === 'ArrowLeft' ? -1 : 1)); }
         const k = e.key.toUpperCase();
-        if (!respondida && ['1', '2', '3'].includes(k)) return marcarCerteza(['sei', 'acho', 'chute'][+k - 1]);
+        if (!respondida && ['1', '2', '3'].includes(k)) { marcarCerteza(['sei', 'acho', 'chute'][+k - 1]); return anotarCerteza(); }
         if (!respondida && fila[i].alternativas.some(a => a.letra === k)) return e.shiftKey ? tachar(k) : escolher(k);
     });
     let lembrarAleatorio = false;
     try { lembrarAleatorio = localStorage.getItem('refazer-aleatorio') === '1'; } catch (err) { /* sem armazenamento */ }
-    if (lembrarAleatorio && fila.length > 1) aleatorio(true, true); // começa já embaralhada, inclusive a primeira
+    if (lembrarAleatorio && fila.length > 1 && !teste) aleatorio(true, true); // começa já embaralhada, inclusive a primeira
     mostrar();
 })();
 </script>

@@ -77,7 +77,8 @@ class MaterialQuestoesImportador
     }
 
     /**
-     * Todas as questões resolvidas nos cadernos (converter_tec.py --todas, com "resultado": certa | errada).
+     * Todas as questões resolvidas nos cadernos (converter_tec.py --todas, com "resultado": certa | errada;
+     * null nos cadernos "APP", salvos no TEC para fazer no app: entram sem resultado e fora da fila).
      * As que já existem no material (pelo nº do TEC) mantêm texto, ponto e tentativas: só ganham o
      * resultado do TEC (errada vence certa, porque a mesma questão pode ter caído em dois cadernos).
      * As novas entram sem capítulo; erradas novas entram na caixa 1 da fila, vencidas hoje.
@@ -113,10 +114,11 @@ class MaterialQuestoesImportador
                     $r['secoes_criadas']++;
                 }
                 foreach (array_values($s['questoes'] ?? []) as $i => $q) {
-                    $resultado = ($q['resultado'] ?? '') === 'certa' ? 'certa' : 'errada';
+                    $resultado = array_key_exists('resultado', $q) && $q['resultado'] === null ? null
+                        : (($q['resultado'] ?? '') === 'certa' ? 'certa' : 'errada');
                     $id = (string) ($q['id'] ?? '');
                     if ($id !== '' && ($existente = $porId[$id] ?? null)) {
-                        if ($existente->resultado_tec === null || ($resultado === 'errada' && $existente->resultado_tec === 'certa')) {
+                        if ($resultado !== null && ($existente->resultado_tec === null || ($resultado === 'errada' && $existente->resultado_tec === 'certa'))) {
                             $existente->update(['resultado_tec' => $resultado] + ($resultado === 'errada' && !$existente->caixa ? ['caixa' => 1, 'revisar_em' => $hoje] : []));
                         }
                         $r['existentes']++;
