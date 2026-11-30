@@ -21,6 +21,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,18 +66,17 @@ class RefazerController extends Controller
             'qtd' => ['nullable', 'integer', 'min:1', 'max:200'],
             'ids' => ['nullable', 'string', 'max:4000'], // questões de um grifo do resumo
             'tec' => ['nullable', 'string', 'max:8000'], // números do TEC (selo "N questões" de uma seção do resumo)
+            'modo' => ['nullable', Rule::in(['estudo', 'teste'])], // teste: gabarito só na entrega, com cronômetro
+            'limite' => ['nullable', 'integer', 'min:1', 'max:600'], // minutos (teste)
         ]) + ['situacao' => 'fila', 'ordem' => 'caderno', 'qtd' => 20];
+        $f['modo'] ??= 'estudo';
 
-        $todas = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])
-            ->where('material_id', $material->id)
-            ->get()
-            ->sortBy(fn ($q) => sprintf('%05d-%05d', $q->secao?->ordem ?? 0, $q->ordem))
-            ->values());
-        // Um caderno do TEC sozinho (situação "fila" ou "erradas no TEC") vira uma atividade: começa,
-        // continua de onde parou ou mostra como foi. Outras situações e filtros seguem a busca livre.
-        if ($request->boolean('iniciar') && ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['fila', 'erradas_tec'], true)
+        $todas = $this->todasDo($material);
+        // Um caderno do TEC sozinho (erradas, certas ou todas dele) vira uma atividade: começa, continua
+        // de onde parou ou mostra como foi. Outras situações e filtros seguem a busca livre.
+        if ($request->boolean('iniciar') && ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['fila', 'erradas_tec', 'certas_tec', 'todas'], true)
             && !array_filter(array_intersect_key($f, array_flip(['secao', 'ponto', 'capitulo', 'banca', 'assunto', 'de', 'ate', 'tec_de', 'tec_ate', 'ids', 'tec'])))) {
-            return $this->abrirCaderno($request, $material, $f['caderno_tec'], $todas);
+            return $this->abrirCaderno($request, $material, $f, $todas);
         }
         $de = isset($f['de']) ? Carbon::parse($f['de'])->startOfDay() : null;
         $ate = isset($f['ate']) ? Carbon::parse($f['ate'])->endOfDay() : null;
@@ -116,6 +116,12 @@ class RefazerController extends Controller
             $filtradas = $filtradas->shuffle();
         }
         $fila = $request->boolean('iniciar') ? $filtradas->take($f['qtd'])->values() : collect();
+        // Revisão montada em modo teste vira uma rodada (sem caderno), para guardar respostas e tempo.
+        if ($fila->isNotEmpty() && $f['modo'] === 'teste') {
+            $nova = $this->novaRodada($request, $material, null, 'Teste · ' . self::SITUACOES[$f['situacao']], $fila->pluck('id')->all(), 'montada', 'teste', $f['limite'] ?? null);
+
+            return redirect()->route('concursos.material.rodada', [$material, $nova]);
+        }
 
         return view('concursos.material.refazer', [
             'material' => $material,
@@ -158,6 +164,10 @@ class RefazerController extends Controller
         ]);
         $rodada = isset($dados['rodada']) ? MaterialRodada::find($dados['rodada']) : null;
         abort_if($rodada && ($rodada->user_id !== $request->user()->id || !$rodada->tem($questao->id)), 404);
+        abort_if($rodada?->emTeste(), 409, 'Rodada em modo teste: o gabarito sai na entrega.');
+        if ($rodada?->modo === 'teste') {
+            $rodada = null; // teste entregue: refazer uma em branco na revisão não muda o placar dele
+        }
 
         $acertou = $dados['resposta'] === $questao->gabarito;
         $caixaAntes = $questao->caixa;
@@ -171,11 +181,8 @@ class RefazerController extends Controller
         ]);
         $questao->registrarResposta($acertou, $dados['certeza'] ?? null);
         $rodada?->fecharSeCompleta();
-
         if (!$acertou) {
-            foreach ($this->pontosDa($questao) as $p) {
-                $p->update(['vezes_errado' => $p->vezes_errado + 1, 'ultimo_erro_em' => today()]);
-            }
+            $this->erroNosPontos($questao);
         }
 
         return response()->json($this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh())));
@@ -209,29 +216,79 @@ class RefazerController extends Controller
     }
 
     /**
-     * "Começar" com um caderno do TEC: a última rodada dele (em andamento → continua; terminada → o
-     * resultado) ou uma nova com as erradas do caderno. Sem rodada mas com as erradas já refeitas
-     * depois do caderno (antes de existir a rodada), monta a rodada com essas respostas.
+     * "Começar" com um caderno do TEC: a rodada dele em andamento continua; sem escolha de modo (links
+     * antigos), a última terminada mostra o resultado; senão, uma nova com as erradas, as certas ou todas
+     * do caderno. A primeira rodada de erradas aproveita as respostas dadas no app depois do caderno.
      */
-    private function abrirCaderno(Request $request, Material $material, string $cadernoId, Collection $todas): RedirectResponse
+    private function abrirCaderno(Request $request, Material $material, array $f, Collection $todas): RedirectResponse
     {
-        $rodada = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $cadernoId)->latest('id')->first();
-        if (!$rodada) {
-            $caderno = $this->cadernosTec($todas)->firstWhere('id', $cadernoId);
-            abort_if($caderno === null, 404);
-            $doCaderno = $todas->filter(fn ($q) => collect($q->cadernos_tec ?? [])->contains('id', $cadernoId))->values();
-            $erradas = $doCaderno->filter(fn ($q) => collect($q->cadernos_tec)->contains(fn ($c) => $c['id'] === $cadernoId && !empty($c['errou'])))->values();
-            $rodada = MaterialRodada::create([
-                'material_id' => $material->id,
-                'user_id' => $request->user()->id,
-                'caderno_tec' => $cadernoId,
-                'titulo' => $caderno['titulo'],
-                'questoes' => ($erradas->isNotEmpty() ? $erradas : $doCaderno)->pluck('id')->all(), // sem erradas: o caderno todo
-            ]);
-            $this->aproveitarRespostas($rodada, $erradas, $caderno['data']);
+        $cadernoId = $f['caderno_tec'];
+        $rodadas = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $cadernoId);
+        if ($aberta = (clone $rodadas)->whereNull('terminada_em')->latest('id')->first()) {
+            $ir = redirect()->route('concursos.material.rodada', [$material, $aberta]);
+
+            return $request->filled('modo') ? $ir->with('status', 'Este caderno tem uma rodada em andamento: termine-a antes de começar outra.') : $ir;
+        }
+        $ultima = (clone $rodadas)->latest('id')->first();
+        if ($ultima && !$request->filled('modo')) {
+            return redirect()->route('concursos.material.rodada.resultado', [$material, $ultima]);
+        }
+
+        $caderno = $this->cadernosTec($todas)->firstWhere('id', $cadernoId);
+        abort_if($caderno === null, 404);
+        $tipo = match ($f['situacao']) { 'certas_tec' => 'certas_tec', 'todas' => 'todas', default => 'erradas_tec' };
+        $qs = $this->doCaderno($todas, $cadernoId, $tipo);
+        if ($qs->isEmpty() && $tipo === 'erradas_tec') { // sem erradas (ou caderno feito só no app): o caderno todo
+            $tipo = 'todas';
+            $qs = $this->doCaderno($todas, $cadernoId, $tipo);
+        }
+        if ($qs->isEmpty()) {
+            return back()->with('status', 'Este caderno não tem questões ' . MaterialRodada::TIPOS[$tipo] . '.');
+        }
+        $rodada = $this->novaRodada($request, $material, $cadernoId, $caderno['titulo'], $qs->pluck('id')->all(), $tipo, $f['modo'], $f['limite'] ?? null);
+        if (!$ultima && $tipo === 'erradas_tec' && $f['modo'] === 'estudo') {
+            $this->aproveitarRespostas($rodada, $qs, $caderno['data']);
         }
 
         return redirect()->route($rodada->terminada_em ? 'concursos.material.rodada.resultado' : 'concursos.material.rodada', [$material, $rodada]);
+    }
+
+    /** Questões do caderno na ordem do material: as que errou, as que acertou (resolvidas no TEC) ou todas. */
+    private function doCaderno(Collection $todas, string $cadernoId, string $tipo): Collection
+    {
+        return $todas->filter(function ($q) use ($cadernoId, $tipo) {
+            $c = collect($q->cadernos_tec ?? [])->firstWhere('id', $cadernoId);
+
+            return $c !== null && match ($tipo) {
+                'erradas_tec' => !empty($c['errou']),
+                'certas_tec' => ($c['feita'] ?? true) && empty($c['errou']),
+                default => true,
+            };
+        })->values();
+    }
+
+    private function novaRodada(Request $request, Material $material, ?string $cadernoId, string $titulo, array $ids, string $tipo, string $modo, ?int $limite): MaterialRodada
+    {
+        return MaterialRodada::create([
+            'material_id' => $material->id,
+            'user_id' => $request->user()->id,
+            'caderno_tec' => $cadernoId,
+            'titulo' => $titulo,
+            'questoes' => array_values($ids),
+            'tipo' => $tipo,
+            'modo' => $modo,
+            'limite_min' => $modo === 'teste' ? $limite : null,
+        ]);
+    }
+
+    /** Todas as questões do material, na ordem das seções, com a última tentativa preparada. */
+    private function todasDo(Material $material): Collection
+    {
+        return DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])
+            ->where('material_id', $material->id)
+            ->get()
+            ->sortBy(fn ($q) => sprintf('%05d-%05d', $q->secao?->ordem ?? 0, $q->ordem))
+            ->values());
     }
 
     /** Liga à rodada nova a primeira resposta de cada errada feita no app desde o dia do caderno. */
@@ -253,14 +310,25 @@ class RefazerController extends Controller
     }
 
     /** As questões da rodada, já com as respostas dadas nela (voltar mostra o resultado; continua na primeira que falta). */
-    public function rodada(Request $request, Material $material, MaterialRodada $rodada): View
+    public function rodada(Request $request, Material $material, MaterialRodada $rodada): View|RedirectResponse
     {
         $this->daRodada($request, $material, $rodada);
+        if ($rodada->emTeste() && $rodada->esgotado()) {
+            $this->corrigirTeste($rodada);
+
+            return redirect()->route('concursos.material.rodada.resultado', [$material, $rodada]);
+        }
+        $teste = $rodada->emTeste();
         $qs = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])->whereKey($rodada->questoes)->get())->keyBy('id');
-        $respostas = $rodada->respostas();
+        $respostas = $teste ? collect() : $rodada->respostas();
         $fila = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()
-            ->map(function (MaterialQuestao $q) use ($respostas) {
+            ->map(function (MaterialQuestao $q) use ($respostas, $teste) {
                 $tela = $this->paraTela($q);
+                if ($teste) { // nada que entregue o gabarito antes da hora
+                    $tela['tec'] = null;
+                    $tela['antes'] = null;
+                    $tela['caixa'] = null;
+                }
                 if ($t = $respostas[$q->id] ?? null) {
                     $tela['feita'] = ['letra' => $t->resposta, 'r' => $this->retorno($q, $t->acertou, null)];
                 }
@@ -275,17 +343,119 @@ class RefazerController extends Controller
             'rodada' => [
                 'id' => $rodada->id,
                 'titulo' => $rodada->titulo,
+                'tipo' => $rodada->rotuloTipo(),
+                'modo' => $rodada->modo,
                 'resultado' => route('concursos.material.rodada.resultado', [$material, $rodada]),
+                'teste' => $teste ? [
+                    'respostas' => (object) ($rodada->respostas ?? []),
+                    'tempo' => $rodada->tempo_seg,
+                    'limite' => $rodada->limite_min,
+                    'salvar' => route('concursos.material.rodada.teste', [$material, $rodada]),
+                    'entregar' => route('concursos.material.rodada.entregar', [$material, $rodada]),
+                ] : null,
             ],
         ]);
     }
 
-    /** Como foi a rodada: placar, cada questão, as rodadas anteriores do caderno e refazer as erradas. */
-    public function rodadaResultado(Request $request, Material $material, MaterialRodada $rodada): View
+    /** Modo teste: guarda as respostas e o tempo (autosave; também pelo sendBeacon ao sair da página). */
+    public function salvarTeste(Request $request, Material $material, MaterialRodada $rodada): JsonResponse
     {
         $this->daRodada($request, $material, $rodada);
+        if (!$rodada->emTeste()) {
+            return response()->json(['ok' => false, 'terminada' => true], 409);
+        }
+        $this->guardarTeste($request, $rodada);
+
+        return response()->json(['ok' => true, 'tempo' => $rodada->tempo_seg, 'esgotado' => $rodada->esgotado()]);
+    }
+
+    /** Modo teste: guarda o que chegou, corrige tudo de uma vez e mostra o resultado. */
+    public function entregar(Request $request, Material $material, MaterialRodada $rodada): RedirectResponse
+    {
+        $this->daRodada($request, $material, $rodada);
+        if ($rodada->emTeste()) {
+            $this->guardarTeste($request, $rodada);
+            $this->corrigirTeste($rodada);
+        }
+
+        return redirect()->route('concursos.material.rodada.resultado', [$material, $rodada]);
+    }
+
+    /**
+     * Junta ao que já estava salvo as respostas de `dados` (JSON: {respostas: {id: {r, certeza, seg}}, tempo}).
+     * Só aceita questões da rodada e letras da questão; r vazio apaga a resposta (o tempo fica).
+     */
+    private function guardarTeste(Request $request, MaterialRodada $rodada): void
+    {
+        $dados = json_decode((string) $request->input('dados', ''), true);
+        if (!is_array($dados)) {
+            return;
+        }
+        $qs = MaterialQuestao::whereKey($rodada->questoes)->get()->keyBy('id');
+        $atual = $rodada->respostas ?? [];
+        foreach ((array) ($dados['respostas'] ?? []) as $id => $r) {
+            $q = $qs[(int) $id] ?? null;
+            if (!$q || !is_array($r)) {
+                continue;
+            }
+            $letra = $r['r'] ?? null;
+            $atual[$q->id] = [
+                'r' => is_string($letra) && in_array($letra, $q->opcoes(), true) ? $letra : null,
+                'certeza' => in_array($r['certeza'] ?? null, array_keys(MaterialQuestao::CERTEZAS), true) ? $r['certeza'] : null,
+                'seg' => max((int) ($atual[$q->id]['seg'] ?? 0), min(86400, (int) ($r['seg'] ?? 0))),
+            ];
+        }
+        $tempo = max($rodada->tempo_seg, min(86400, (int) ($dados['tempo'] ?? 0)));
+        $rodada->forceFill(['respostas' => $atual, 'tempo_seg' => $tempo])->save();
+    }
+
+    /** As respostas do teste viram tentativas (na ordem da rodada), mexem nas caixas e fecham a rodada. */
+    private function corrigirTeste(MaterialRodada $rodada): void
+    {
+        DB::connection(config('concursos.connection'))->transaction(function () use ($rodada) {
+            $qs = MaterialQuestao::whereKey($rodada->questoes)->get()->keyBy('id');
+            $respostas = $rodada->respostas ?? [];
+            foreach ($rodada->questoes as $id) {
+                $q = $qs[(int) $id] ?? null;
+                $r = $respostas[$id] ?? $respostas[(string) $id] ?? null;
+                if (!$q || empty($r['r'])) {
+                    continue; // em branco: fica sem tentativa
+                }
+                $acertou = $r['r'] === $q->gabarito;
+                MaterialTentativa::create([
+                    'questao_id' => $q->id,
+                    'user_id' => $rodada->user_id,
+                    'resposta' => $r['r'],
+                    'acertou' => $acertou,
+                    'certeza' => $r['certeza'] ?? null,
+                    'rodada_id' => $rodada->id,
+                ]);
+                $q->registrarResposta($acertou, $r['certeza'] ?? null);
+                if (!$acertou) {
+                    $this->erroNosPontos($q);
+                }
+            }
+            $rodada->forceFill(['terminada_em' => now()])->save();
+        });
+    }
+
+    private function erroNosPontos(MaterialQuestao $questao): void
+    {
+        foreach ($this->pontosDa($questao) as $p) {
+            $p->update(['vezes_errado' => $p->vezes_errado + 1, 'ultimo_erro_em' => today()]);
+        }
+    }
+
+    /** Como foi a rodada: placar, cada questão, as rodadas anteriores do caderno e refazer as erradas. */
+    public function rodadaResultado(Request $request, Material $material, MaterialRodada $rodada): View|RedirectResponse
+    {
+        $this->daRodada($request, $material, $rodada);
+        if ($rodada->emTeste()) { // o placar só depois de entregar
+            return redirect()->route('concursos.material.rodada', [$material, $rodada]);
+        }
         $qs = MaterialQuestao::with(['ponto', 'capitulo'])->whereKey($rodada->questoes)->get()->keyBy('id');
         $respostas = $rodada->respostas();
+        $tempos = $rodada->modo === 'teste' ? collect($rodada->respostas ?? [])->map(fn ($r) => (int) ($r['seg'] ?? 0)) : collect();
         $itens = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()->values()
             ->map(fn (MaterialQuestao $q, int $n) => [
                 'n' => $n + 1,
@@ -295,14 +465,18 @@ class RefazerController extends Controller
                 'acertou' => $respostas[$q->id]->acertou ?? null,
                 'certeza' => isset($respostas[$q->id]) ? (MaterialQuestao::CERTEZAS[$respostas[$q->id]->certeza] ?? null) : null,
                 'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
+                'seg' => $tempos[$q->id] ?? null,
             ]);
-        $rodadas = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)
+        $rodadas = ($rodada->caderno_tec
+            ? MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)
+            : MaterialRodada::whereKey($rodada->id))
             ->orderByDesc('id')->get()
             ->map(function (MaterialRodada $r) {
                 $resp = $r->respostas();
 
                 return ['id' => $r->id, 'quando' => $r->created_at, 'n' => count($r->questoes), 'feitas' => $resp->count(),
-                    'certas' => $resp->where('acertou', true)->count(), 'terminada' => $r->terminada_em !== null];
+                    'certas' => $resp->where('acertou', true)->count(), 'terminada' => $r->terminada_em !== null,
+                    'tipo' => $r->rotuloTipo(), 'teste' => $r->modo === 'teste', 'tempo' => $r->modo === 'teste' ? $r->tempo_seg : null];
             });
 
         return view('concursos.material.rodada', [
@@ -310,30 +484,45 @@ class RefazerController extends Controller
             'rodada' => $rodada,
             'itens' => $itens,
             'certas' => $itens->where('acertou', true)->count(),
-            'erradas' => $itens->where('acertou', false)->count(),
+            'erradas' => $itens->whereStrict('acertou', false)->count(),
             'faltam' => $itens->whereNull('acertou')->count(),
             'rodadas' => $rodadas,
+            'caderno' => $rodada->caderno_tec ? $this->cadernosTec($this->todasDo($material))->firstWhere('id', $rodada->caderno_tec) : null,
         ]);
     }
 
-    /** Nova rodada do mesmo caderno: só as que errou nesta ou todas de novo. */
+    /**
+     * Nova rodada a partir desta: as que errou nela (no teste, também as em branco), todas dela de novo
+     * ou, num caderno do TEC, as erradas, as certas ou todas do caderno. Em modo estudo ou teste.
+     */
     public function rodadaRefazer(Request $request, Material $material, MaterialRodada $rodada): RedirectResponse
     {
         $this->daRodada($request, $material, $rodada);
-        $quais = $request->validate(['quais' => ['required', Rule::in(['erradas', 'todas'])]])['quais'];
-        $respostas = $rodada->respostas();
-        $ids = $quais === 'todas' ? $rodada->questoes
-            : array_values(array_filter($rodada->questoes, fn ($id) => isset($respostas[$id]) && !$respostas[$id]->acertou));
-        if ($ids === []) {
-            return back()->with('status', 'Você não errou nenhuma nesta rodada.');
-        }
-        $nova = MaterialRodada::create([
-            'material_id' => $material->id,
-            'user_id' => $request->user()->id,
-            'caderno_tec' => $rodada->caderno_tec,
-            'titulo' => $rodada->titulo,
-            'questoes' => $ids,
+        $dados = $request->validate([
+            'quais' => ['required', Rule::in(['erradas', 'todas', 'erradas_tec', 'certas_tec', 'todas_caderno'])],
+            'modo' => ['nullable', Rule::in(['estudo', 'teste'])],
+            'limite' => ['nullable', 'integer', 'min:1', 'max:600'],
         ]);
+        $quais = $dados['quais'];
+        if (in_array($quais, ['erradas_tec', 'certas_tec', 'todas_caderno'], true)) {
+            abort_if($rodada->caderno_tec === null, 404);
+            $tipo = $quais === 'todas_caderno' ? 'todas' : $quais;
+            $ids = $this->doCaderno($this->todasDo($material), $rodada->caderno_tec, $tipo)->pluck('id')->all();
+        } else {
+            $tipo = 'refazer_' . $quais;
+            $respostas = $rodada->respostas();
+            $branco = $rodada->modo === 'teste' && $rodada->terminada_em !== null; // em branco no teste conta como errada
+            $ids = $quais === 'todas' ? $rodada->questoes
+                : array_values(array_filter($rodada->questoes, fn ($id) => isset($respostas[$id]) ? !$respostas[$id]->acertou : $branco));
+        }
+        if ($ids === []) {
+            return back()->with('status', $quais === 'erradas' ? 'Você não errou nenhuma nesta rodada.' : 'Não há questões ' . MaterialRodada::TIPOS[$tipo] . '.');
+        }
+        if ($rodada->caderno_tec && ($aberta = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)->whereNull('terminada_em')->latest('id')->first())) {
+            return redirect()->route('concursos.material.rodada', [$material, $aberta])
+                ->with('status', 'Este caderno tem uma rodada em andamento: termine-a antes de começar outra.');
+        }
+        $nova = $this->novaRodada($request, $material, $rodada->caderno_tec, $rodada->titulo, $ids, $tipo, $dados['modo'] ?? 'estudo', $dados['limite'] ?? null);
 
         return redirect()->route('concursos.material.rodada', [$material, $nova]);
     }
@@ -582,9 +771,10 @@ class RefazerController extends Controller
         $out = [];
         foreach ($todas as $q) {
             foreach ($q->cadernos_tec ?? [] as $c) {
-                $out[$c['id']] ??= ['id' => $c['id'], 'nome' => $c['nome'], 'data' => $c['data'] ?? null, 'total' => 0, 'erradas' => 0];
+                $out[$c['id']] ??= ['id' => $c['id'], 'nome' => $c['nome'], 'data' => $c['data'] ?? null, 'total' => 0, 'erradas' => 0, 'feitas' => 0];
                 $out[$c['id']]['total']++;
                 $out[$c['id']]['erradas'] += ! empty($c['errou']) ? 1 : 0; // errou naquele caderno
+                $out[$c['id']]['feitas'] += ($c['feita'] ?? true) ? 1 : 0; // resolvida no TEC (caderno "APP": nenhuma)
             }
         }
 
@@ -596,6 +786,8 @@ class RefazerController extends Controller
                 'data' => $c['data'],
                 'total' => $c['total'],
                 'erradas' => $c['erradas'],
+                'certas' => $c['feitas'] - $c['erradas'],
+                'app' => $c['feitas'] === 0, // salvo no TEC para fazer aqui
             ])->values();
     }
 

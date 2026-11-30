@@ -10,7 +10,8 @@
  *     (Também dá para colar este arquivo no Console de uma página /api/ do TEC.)
  *
  * Só entram cadernos finalizados, com nome "Cnn. SIGLA ..." de uma matéria conhecida (tabela abaixo);
- * os "Erradas:" (refação) ficam de fora. Se o TEC responder 405/429 o script espera e continua.
+ * os "Erradas:" (refação) ficam de fora. Exceção: caderno com "APP" no nome (ex.: "C05. DTRIB ... APP")
+ * foi salvo para fazer no app e entra mesmo sem estar finalizado (as questões chegam sem resposta). Se o TEC responder 405/429 o script espera e continua.
  */
 (async () => {
   const PASTA_TEC = 5145567;
@@ -40,6 +41,7 @@
   };
   const esp = ms => new Promise(r => setTimeout(r, ms));
   const limpo = n => n.trim().replace(/\s+-\s+(Aprendiz\s+-\s+)?Guruja$/, '');
+  const doApp = n => /\bAPP\b/.test(n); // caderno salvo para fazer no app (não precisa estar finalizado)
   const subpasta = n => {
     const m = n.match(/^C\d{2}\.\s*([A-Z]+)/);
     const v = m && MATERIAS[m[1]];
@@ -86,7 +88,7 @@
     const novos = [];
     for (const i of todos) {
       const n = limpo(i.nome);
-      if (!i.finalizado || /^Erradas/i.test(n) || feitos.has(String(i.id))) continue;
+      if ((!i.finalizado && !doApp(n)) || /^Erradas/i.test(n) || feitos.has(String(i.id))) continue;
       const p = subpasta(n);
       if (!p) { semMateria.add(n.replace(/^(C\d{2}\.\s*\S+(\s\S+)?).*/, '$1')); continue; }
       novos.push({ id: String(i.id), n, pasta: p });
@@ -134,7 +136,7 @@
       });
       if (!r.ok) throw new Error(`o receptor recusou ${cad.n} (${r.status}: ${await r.text()}). Ele está com --raiz?`);
       salvos++;
-      log(`${salvos}/${novos.length} ${cad.pasta}: ${cad.n} — ${out.questoes.length} questões, ${out.questoes.filter(x => x.errou).length} erradas`);
+      log(`${salvos}/${novos.length} ${cad.pasta}: ${cad.n} — ${out.questoes.length} questões, ` + (doApp(cad.n) ? 'para fazer no app' : `${out.questoes.filter(x => x.errou).length} erradas`));
     }
 
     if (salvos) {

@@ -239,7 +239,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material/{material}/refazer', [\App\Http\Controllers\Concursos\RefazerController::class, 'index'])->whereNumber('material')->name('material.refazer');
         Route::get('/material/{material}/rodadas/{rodada}', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodada'])->whereNumber(['material', 'rodada'])->name('material.rodada');
         Route::get('/material/{material}/rodadas/{rodada}/resultado', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodadaResultado'])->whereNumber(['material', 'rodada'])->name('material.rodada.resultado');
-        Route::post('/material/{material}/rodadas/{rodada}/refazer', [\App\Http\Controllers\Concursos\RefazerController::class, 'rodadaRefazer'])->whereNumber(['material', 'rodada'])->name('material.rodada.refazer');
+        Route::post('/material/{material}/rodadas/{rodada}/teste', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTeste'])->whereNumber(['material', 'rodada'])->name('material.rodada.teste');
+        Route::post('/material/{material}/rodadas/{rodada}/entregar', [\App\Http\Controllers\Concursos\RefazerController::class, 'entregar'])->whereNumber(['material', 'rodada'])->name('material.rodada.entregar');
+        Route::post('/material/{material}/rodadas/{rodada}/refazer',[\App\Http\Controllers\Concursos\RefazerController::class, 'rodadaRefazer'])->whereNumber(['material', 'rodada'])->name('material.rodada.refazer');
         Route::post('/material/questoes/{questao}/responder', [\App\Http\Controllers\Concursos\RefazerController::class, 'responder'])->whereNumber('questao')->name('material.questoes.responder');
         Route::post('/material/questoes/{questao}/preparar', [\App\Http\Controllers\Concursos\RefazerController::class, 'preparar'])->whereNumber('questao')->name('material.questoes.preparar');
         Route::get('/material/questoes/{questao}/trechos', [\App\Http\Controllers\Concursos\RefazerController::class, 'trechos'])->whereNumber('questao')->name('material.questoes.trechos');

@@ -488,9 +488,10 @@ MD;
 
         $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertOk()
             ->assertSee('C01. INV (Teste) · 05/01/2026 (2, 1 erradas)')->assertSee('C01. INV (Teste) · 22/11/2026 (1')->assertSee('C09. Avulso · nº 902 (1');
-        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '901', 'situacao' => 'todas', 'iniciar' => 1]))
+        // Todas de um caderno viram uma rodada dele.
+        $this->actingAs($this->user)->followingRedirects()->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '901', 'situacao' => 'todas', 'iniciar' => 1]))
             ->assertSee('Item inventado.')->assertDontSee('Qual o prazo inventado?');
-        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '902', 'situacao' => 'todas', 'iniciar' => 1]))
+        $this->actingAs($this->user)->followingRedirects()->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '902', 'situacao' => 'todas', 'iniciar' => 1]))
             ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
     }
 
@@ -527,11 +528,138 @@ MD;
         $u->post(route('concursos.material.rodada.refazer', [$material, $rodada]), ['quais' => 'erradas'])->assertRedirect();
         $this->assertSame([$q1->id], \App\Models\Concursos\MaterialRodada::latest('id')->first()->questoes);
 
-        // Outra situação continua sendo a busca livre.
-        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'todas', 'iniciar' => 1]))->assertOk();
+        // Com uma rodada do caderno em andamento, começar outra volta para ela.
+        $aberta = \App\Models\Concursos\MaterialRodada::latest('id')->first();
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'todas', 'modo' => 'estudo', 'iniciar' => 1]))
+            ->assertRedirect(route('concursos.material.rodada', [$material, $aberta]));
         // Rodada de outro aluno não abre.
         $outro = User::factory()->create();
         $this->actingAs($outro)->get($rodadaUrl)->assertNotFound();
+    }
+
+    /** q1 (ME, gabarito B) errada e q2 (CE, gabarito E) certa no caderno 900. */
+    private function cadernoComCertaEErrada(): Material
+    {
+        $this->importarQuestoes();
+        foreach (['q111111' => true, 'q222222' => false] as $chave => $errou) {
+            \App\Models\Concursos\MaterialQuestao::where('chave', $chave)->first()
+                ->forceFill(['cadernos_tec' => [['id' => '900', 'nome' => 'C01. INV', 'data' => '2026-11-20', 'errou' => $errou, 'feita' => true]]])->save();
+        }
+
+        return Material::first();
+    }
+
+    public function test_rodada_do_caderno_com_as_certas_ou_todas(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $u = $this->actingAs($this->user);
+
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'certas_tec', 'modo' => 'estudo', 'iniciar' => 1]))->assertRedirect();
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $this->assertSame([$q2->id], $r->questoes);
+        $this->assertSame('certas_tec', $r->tipo);
+        $u->get(route('concursos.material.rodada', [$material, $r]))->assertSee('certas no TEC');
+        $u->postJson(route('concursos.material.questoes.responder', $q2), ['resposta' => 'E', 'rodada' => $r->id])->assertOk();
+
+        // Do resultado: nova rodada com todas do caderno.
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()->assertSee('todas do caderno (2)');
+        $u->post(route('concursos.material.rodada.refazer', [$material, $r]), ['quais' => 'todas_caderno', 'modo' => 'estudo'])->assertRedirect();
+        $this->assertCount(2, \App\Models\Concursos\MaterialRodada::latest('id')->first()->questoes);
+    }
+
+    public function test_modo_teste_so_corrige_na_entrega_e_guarda_o_tempo(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $u = $this->actingAs($this->user);
+
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'todas', 'modo' => 'teste', 'limite' => 30, 'iniciar' => 1]))->assertRedirect();
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $this->assertSame(['teste', 30, [$q1->id, $q2->id]], [$r->modo, $r->limite_min, $r->questoes]);
+        $u->get(route('concursos.material.rodada', [$material, $r]))->assertOk()
+            ->assertSee('Teste:')->assertSee('Entregar')->assertDontSee('Comentário inventado.')->assertDontSee('tecconcursos.com.br/questoes', false);
+
+        // Sem gabarito antes da hora: responder pela rota normal e ver o resultado não valem.
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A', 'rodada' => $r->id])->assertStatus(409);
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertRedirect(route('concursos.material.rodada', [$material, $r]));
+
+        // Autosave: guarda resposta, certeza e tempo; letra inválida e questão de fora são ignoradas.
+        $dados = fn (array $resp, int $tempo) => ['dados' => json_encode(['respostas' => $resp, 'tempo' => $tempo])];
+        $u->postJson(route('concursos.material.rodada.teste', [$material, $r]), $dados([
+            $q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 40], $q2->id => ['r' => 'X', 'seg' => 5], 999999 => ['r' => 'A'],
+        ], 50))->assertOk()->assertJson(['ok' => true, 'tempo' => 50]);
+        $r->refresh();
+        $this->assertSame(['r' => 'A', 'certeza' => 'chute', 'seg' => 40], $r->respostas[$q1->id]);
+        $this->assertNull($r->respostas[$q2->id]['r']);
+        $this->assertSame(0, \App\Models\Concursos\MaterialTentativa::count());
+        // O tempo não volta para trás (aba antiga mandando menos).
+        $u->postJson(route('concursos.material.rodada.teste', [$material, $r]), $dados([], 10))->assertJson(['tempo' => 50]);
+        $u->get(route('concursos.material.rodada', [$material, $r]))->assertSee('"tempo":50', false)->assertSee('"certeza":"chute"', false);
+
+        // Entrega: q1 errada (A), q2 em branco.
+        $u->post(route('concursos.material.rodada.entregar', [$material, $r]), $dados([$q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 45]], 70))
+            ->assertRedirect(route('concursos.material.rodada.resultado', [$material, $r]));
+        $r->refresh();
+        $this->assertNotNull($r->terminada_em);
+        $this->assertSame(70, $r->tempo_seg);
+        $t = \App\Models\Concursos\MaterialTentativa::sole();
+        $this->assertSame([$q1->id, 'A', false, 'chute', $r->id], [$t->questao_id, $t->resposta, $t->acertou, $t->certeza, $t->rodada_id]);
+        $this->assertSame(1, $q1->fresh()->caixa);
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()
+            ->assertSee('0/2')->assertSee('em branco')->assertSee('1min 10s de prova')->assertSee('0min 45s')
+            ->assertSee('Refazer as 2 que errei ou deixei em branco');
+        // Depois de entregue não muda mais.
+        $u->postJson(route('concursos.material.rodada.teste', [$material, $r]), $dados([], 99))->assertStatus(409);
+        // Refazer as erradas + em branco, de novo em teste.
+        $u->post(route('concursos.material.rodada.refazer', [$material, $r]), ['quais' => 'erradas', 'modo' => 'teste'])->assertRedirect();
+        $nova = \App\Models\Concursos\MaterialRodada::latest('id')->first();
+        $this->assertSame(['teste', 'refazer_erradas', [$q1->id, $q2->id]], [$nova->modo, $nova->tipo, $nova->questoes]);
+    }
+
+    public function test_teste_com_limite_estourado_e_entregue_ao_abrir(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $u = $this->actingAs($this->user);
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'todas', 'modo' => 'teste', 'limite' => 1, 'iniciar' => 1]));
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $r->forceFill(['tempo_seg' => 200, 'respostas' => [$q2->id => ['r' => 'E', 'certeza' => null, 'seg' => 200]]])->save();
+
+        $u->get(route('concursos.material.rodada', [$material, $r]))->assertRedirect(route('concursos.material.rodada.resultado', [$material, $r]));
+        $this->assertTrue(\App\Models\Concursos\MaterialTentativa::sole()->acertou);
+    }
+
+    public function test_revisao_montada_em_modo_teste_vira_rodada_sem_caderno(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'situacao' => 'todas', 'modo' => 'teste', 'iniciar' => 1]))->assertRedirect();
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $this->assertSame([null, 'montada', 'teste', 2], [$r->caderno_tec, $r->tipo, $r->modo, count($r->questoes)]);
+        $this->actingAs($this->user)->post(route('concursos.material.rodada.entregar', [$material, $r]))->assertRedirect();
+        $this->actingAs($this->user)->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()->assertSee('revisão montada');
+    }
+
+    public function test_caderno_do_app_entra_sem_resultado_e_fora_da_fila(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $r = app(\App\Services\Concursos\MaterialQuestoesImportador::class)->importarTodas(['secoes' => [['secao' => 'c02', 'questoes' => [
+            ['chave' => 'q444444', 'id' => '444444', 'tipo' => 'CE', 'enunciado' => 'Item do app.', 'alternativas' => [], 'gabarito' => 'C', 'resultado' => null],
+            ['chave' => 'q111111', 'id' => '111111', 'tipo' => 'ME', 'enunciado' => 'x', 'alternativas' => [], 'gabarito' => 'B', 'resultado' => null],
+        ]]]], $this->user->id, $material->slug);
+        $this->assertSame([1, 0, 1], [$r['novas'], $r['certas'], $r['existentes']]);
+        $nova = \App\Models\Concursos\MaterialQuestao::where('chave', 'q444444')->first();
+        $this->assertSame([null, null], [$nova->resultado_tec, $nova->caixa]);
+        $this->assertSame('errada', \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first()->resultado_tec); // não mexe na existente
+
+        // Caderno sem nenhuma feita no TEC: aparece como "para fazer no app" e "Começar" leva o caderno todo.
+        $nova->forceFill(['cadernos_tec' => [['id' => '777', 'nome' => 'C02. INV APP', 'data' => null, 'errou' => false, 'feita' => false]]])->save();
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))->assertSee('C02. INV APP · nº 777 (1) · para fazer no app');
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '777', 'situacao' => 'fila', 'modo' => 'teste', 'iniciar' => 1]))->assertRedirect();
+        $this->assertSame([[$nova->id], 'todas'], [\App\Models\Concursos\MaterialRodada::sole()->questoes, \App\Models\Concursos\MaterialRodada::sole()->tipo]);
     }
 
     public function test_respostas_feitas_antes_da_rodada_entram_nela(): void

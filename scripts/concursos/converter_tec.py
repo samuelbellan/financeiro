@@ -110,8 +110,14 @@ def questao_saida(q):
     }
 
 
+def caderno_do_app(d):
+    """Caderno salvo no TEC para fazer no app ("APP" no nome): as questões entram mesmo sem resposta."""
+    return bool(re.search(r'\bAPP\b', d.get('caderno') or ''))
+
+
 def gerar_todas(a, cadernos):
-    """Todas as resolvidas (sem anuladas), uma vez cada, na seção do primeiro caderno em que apareceu."""
+    """Todas as resolvidas (sem anuladas), uma vez cada, na seção do primeiro caderno em que apareceu.
+    Nos cadernos do app entram também as não resolvidas, com "resultado": null (ainda não feitas)."""
     errou = {}
     for _, d in cadernos:
         for q in d['questoes']:
@@ -119,18 +125,21 @@ def gerar_todas(a, cadernos):
                 errou[q['id']] = errou.get(q['id'], False) or bool(q['errou'])
     secoes, vistas = OrderedDict(), set()
     for num, d in cadernos:
+        app = caderno_do_app(d)
         for q in d['questoes']:
-            if not q['resolvida'] or q.get('anulada') or q['id'] in vistas:
+            if q.get('anulada') or q['id'] in vistas or not (q['resolvida'] or app):
                 continue
             vistas.add(q['id'])
-            secoes.setdefault(num, []).append(questao_saida(q) | {'resultado': 'errada' if errou[q['id']] else 'certa'})
+            resultado = None if q['id'] not in errou else ('errada' if errou[q['id']] else 'certa')
+            secoes.setdefault(num, []).append(questao_saida(q) | {'resultado': resultado})
     saida = {'material': a.slug, 'secoes': [{'secao': f'c{n}', 'questoes': qs} for n, qs in secoes.items()]}
     os.makedirs(a.saida, exist_ok=True)
     with open(os.path.join(a.saida, f'{a.slug}-todas.json'), 'w', encoding='utf-8') as f:
         json.dump(saida, f, ensure_ascii=False, indent=1)
     sys.stdout.reconfigure(encoding='utf-8')
     certas = sum(1 for v in errou.values() if not v)
-    print(f"{len(vistas)} questões únicas: {certas} certas, {len(vistas) - certas} erradas")
+    nao_feitas = len(vistas - set(errou))
+    print(f"{len(vistas)} questões únicas: {certas} certas, {len(errou) - certas} erradas, {nao_feitas} para fazer no app")
 
 
 def main():

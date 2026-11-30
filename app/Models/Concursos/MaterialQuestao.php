@@ -28,7 +28,10 @@ class MaterialQuestao extends ConcursosModel
      */
     public function estado(): string
     {
-        $acertouUltima = $this->ultimaTentativa ? $this->ultimaTentativa->acertou : $this->resultado_tec === 'certa';
+        if (!$this->ultimaTentativa && $this->resultado_tec === null) {
+            return 'nova'; // de caderno salvo para fazer no app, ainda não feita
+        }
+        $acertouUltima = $this->ultimaTentativa ?$this->ultimaTentativa->acertou : $this->resultado_tec === 'certa';
         if (!$acertouUltima) {
             return 'errando';
         }
