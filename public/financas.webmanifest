@@ -1,0 +1,21 @@
+{
+    "name": "Finanças",
+    "short_name": "Finanças",
+    "description": "Resumo do mês, insights e lançamentos por voz.",
+    "lang": "pt-BR",
+    "id": "/financas/app",
+    "start_url": "/financas/app",
+    "scope": "/financas/app",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#F4F6F8",
+    "theme_color": "#0F766E",
+    "icons": [
+        { "src": "/img/financas/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+        { "src": "/img/financas/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+        { "src": "/img/financas/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    ],
+    "shortcuts": [
+        { "name": "Lançar por voz", "url": "/financas/app?voz=1", "icons": [{ "src": "/img/financas/icon-192.png", "sizes": "192x192" }] }
+    ]
+}
