@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanças</title>
+<style>
+  :root { --bg: #F4F6F8; --ink: #111827; --muted: #6B7280; --brand: #0F766E; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0B1120; --ink: #E5E7EB; --muted: #9CA3AF; --brand: #14B8A6; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--ink);
+         font-family: system-ui, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  h1 { font-size: 20px; margin: 0 0 8px; } p { color: var(--muted); font-size: 15px; line-height: 1.5; margin: 0 0 20px; }
+  button { border: 0; border-radius: 12px; padding: 14px 24px; font-size: 16px; font-weight: 600; background: var(--brand); color: #fff; }
+</style>
+</head>
+<body>
+<div>
+  <h1>Sem conexão com o PC</h1>
+  <p>O servidor do Financeiro não respondeu. Confira se o PC está ligado e o Tailscale conectado.<br>
+     Os avisos do banco continuam guardados no celular e vão quando o PC voltar.</p>
+  <button onclick="location.replace('https://samu.tail036655.ts.net/financas/app')">Tentar de novo</button>
+</div>
+</body>
+</html>
