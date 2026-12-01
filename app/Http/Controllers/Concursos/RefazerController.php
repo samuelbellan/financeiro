@@ -281,6 +281,24 @@ class RefazerController extends Controller
         ]);
     }
 
+    /**
+     * Rodada de caderno ainda aberta ganha as questões dele que chegaram depois de ela começar (a
+     * importação do caderno pode estar no meio quando o aluno clica em Começar). Ordem do material.
+     */
+    private function completarDoCaderno(Material $material, MaterialRodada $rodada): void
+    {
+        if ($rodada->caderno_tec === null || $rodada->terminada_em !== null || !in_array($rodada->tipo, ['erradas_tec', 'certas_tec', 'todas'], true)) {
+            return;
+        }
+        $doCaderno = $this->doCaderno($this->todasDo($material), $rodada->caderno_tec, $rodada->tipo)->pluck('id')->all();
+        $atuais = array_map('intval', $rodada->questoes);
+        if (array_diff($doCaderno, $atuais) === []) {
+            return;
+        }
+        // As do caderno na ordem dele; as que já estavam e saíram do filtro continuam, no fim.
+        $rodada->forceFill(['questoes' => array_values(array_unique(array_merge($doCaderno, $atuais)))])->save();
+    }
+
     /** Todas as questões do material, na ordem das seções, com a última tentativa preparada. */
     private function todasDo(Material $material): Collection
     {
@@ -313,6 +331,7 @@ class RefazerController extends Controller
     public function rodada(Request $request, Material $material, MaterialRodada $rodada): View|RedirectResponse
     {
         $this->daRodada($request, $material, $rodada);
+        $this->completarDoCaderno($material, $rodada);
         if ($rodada->emTeste() && $rodada->esgotado()) {
             $this->corrigirTeste($rodada);
 
