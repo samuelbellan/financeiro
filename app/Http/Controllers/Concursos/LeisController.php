@@ -214,7 +214,7 @@ class LeisController extends Controller
         })->values()->all();
     }
 
-    public function artigo(string $lei, string $artigo, AcervoLeis $acervo): JsonResponse
+    public function artigo(Request $request, string $lei, string $artigo, AcervoLeis $acervo, Reancorador $reancorador): JsonResponse
     {
         abort_unless($acervo->existe($lei), 404);
         try {
@@ -224,12 +224,22 @@ class LeisController extends Controller
         }
         abort_if($a === null, 404);
 
+        $html = $acervo->mdParaHtml($a['md']);
+        $userId = $request->user()?->id;
+        // Os mesmos grifos da página da lei, para o diálogo do resumo mostrar e criar grifos.
+        $grifos = $userId
+            ? $reancorador->posicionar(Reancorador::textoDoHtml($html), LeiGrifo::where(['user_id' => $userId, 'lei' => $lei, 'ancora' => $a['ancora']])->orderBy('id')->get())
+            : [];
+
         return response()->json([
             'titulo' => $acervo->info($lei)['sigla'] . ', ' . $a['rotulo'],
             'lei' => $acervo->info($lei)['sigla'],
             'rotulo' => $a['rotulo'],
-            'html' => $acervo->mdParaHtml($a['md']),
+            'html' => $html,
             'url' => route('concursos.leis.show', $lei) . '#' . $a['ancora'],
+            'grifos' => $grifos,
+            'urlGrifar' => $userId ? route('concursos.leis.grifar', [$lei, $a['ancora']]) : null,
+            'urlGrifo' => $userId ? route('concursos.leis.grifos.update', '__G__') : null,
         ]);
     }
 

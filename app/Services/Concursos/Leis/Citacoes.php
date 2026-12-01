@@ -71,6 +71,10 @@ class Citacoes
             return null;
         }
         $num = Str::upper($num);
+        $atalho = self::atalho($resto);
+        if ($atalho !== null) {
+            $cauda = ', ' . $atalho;
+        }
 
         return [
             'rotulo' => $info['sigla'] . ', art. ' . $num . $cauda,
@@ -78,6 +82,33 @@ class Citacoes
             'json' => route('concursos.leis.artigo', [$sigla, $num]),
             'juris' => false,
         ];
+    }
+
+    /**
+     * Forma curta, sem o "§" (difícil de digitar): "1 a" → "§1º, a"; "pu" → "parágrafo único";
+     * "2 III b" → "§2º, III, b"; "II a" → "II, a". O número vem logo depois do artigo e é o parágrafo.
+     * null quando o resto não está nessa forma (aí ele vai como foi escrito).
+     */
+    public static function atalho(string $resto): ?string
+    {
+        $tokens = preg_split('/[\s,]+/u', trim($resto), -1, PREG_SPLIT_NO_EMPTY);
+        if (!$tokens) {
+            return null;
+        }
+        $partes = [];
+        foreach ($tokens as $i => $t) {
+            if ($i === 0 && ctype_digit($t)) {
+                $partes[] = '§' . $t . ((int) $t <= 9 ? 'º' : '');
+            } elseif ($i === 0 && $t === 'pu') {
+                $partes[] = 'parágrafo único';
+            } elseif (preg_match('/^([IVXLC]+|[a-z])$/', $t) && $t !== 'pu') {
+                $partes[] = $t;
+            } else {
+                return null;
+            }
+        }
+
+        return implode(', ', $partes);
     }
 
     /**

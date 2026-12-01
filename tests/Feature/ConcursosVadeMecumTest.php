@@ -176,6 +176,23 @@ class ConcursosVadeMecumTest extends TestCase
             ->assertOk()->assertSee('data-grifos=', false)->assertSee('Com grifo (1)')->assertSee('<div class="corpo">', false);
     }
 
+    public function test_artigo_do_dialogo_traz_os_grifos_do_aluno_e_onde_grifar(): void
+    {
+        $url = route('concursos.leis.grifar', ['li', 'art-1']);
+        $this->actingAs($this->user)->postJson($url, ['inicio' => 8, 'fim' => 13, 'cor' => 'verde'])->assertOk();
+        $outro = User::factory()->create();
+        LeiGrifo::create(['user_id' => $outro->id, 'lei' => 'li', 'ancora' => 'art-1', 'cor' => 'rosa', 'trecho' => 'inventado', 'antes' => 'Texto ', 'depois' => '.']);
+        LeiGrifo::create(['user_id' => $this->user->id, 'lei' => 'li', 'ancora' => 'art-2', 'cor' => 'azul', 'trecho' => 'Outro', 'antes' => 'Art. 2º ', 'depois' => ' texto']);
+
+        $r = $this->actingAs($this->user)->getJson(route('concursos.leis.artigo', ['li', '1']))->assertOk();
+        $this->assertSame([['id' => LeiGrifo::where('cor', 'verde')->value('id'), 'cor' => 'verde', 'trecho' => 'Texto', 'inicio' => 8, 'fim' => 13]], $r->json('grifos'));
+        $this->assertSame($url, $r->json('urlGrifar'));
+
+        // O que se grifa pela URL do diálogo aparece na página da lei.
+        $this->actingAs($this->user)->postJson($r->json('urlGrifar'), ['inicio' => 14, 'fim' => 23, 'cor' => 'azul'])->assertOk();
+        $this->assertCount(2, $this->actingAs($this->user)->getJson(route('concursos.leis.artigo', ['li', '1']))->json('grifos'));
+    }
+
     public function test_grifo_vira_orfao_quando_o_trecho_some_da_lei(): void
     {
         LeiGrifo::create(['user_id' => $this->user->id, 'lei' => 'li', 'ancora' => 'art-2', 'cor' => 'rosa',

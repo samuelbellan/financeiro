@@ -83,8 +83,14 @@ export async function abrirCitacao(titulo, href, json) {
         const resp = await fetch(json, { headers: { Accept: 'application/json' } });
         const r = await resp.json().catch(() => ({}));
         if (!resp.ok) { corpo.textContent = r.erro ?? 'Texto não encontrado no acervo.'; return; }
-        dlg.querySelector('#art-titulo').textContent = r.titulo;
+        // O rótulo do link pode ser mais específico que o artigo ("…, art. 68, §1º, a"): fica ele no título.
+        dlg.querySelector('#art-titulo').textContent = titulo.toLowerCase().startsWith(String(r.titulo).toLowerCase()) ? titulo : r.titulo;
         corpo.innerHTML = r.html; // HTML montado no servidor a partir do acervo (Markdown escapado)
+        corpo.scrollTop = 0;
+        dlg.scrollTop = 0;
+        if (r.urlGrifar) (await import('./grifos-lei.js')).ativarGrifos(dlg, corpo, r);
+        const resto = titulo.match(/\bart\.\s*[\dA-Z]+(?:-[A-Z])?(.+)$/)?.[1];
+        if (resto) (await import('./dispositivo.js')).destacarDispositivo(corpo, resto);
     } catch (e) {
         corpo.textContent = 'Não consegui carregar o artigo.';
     }
