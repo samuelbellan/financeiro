@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Concursos;
 
 use App\Http\Controllers\Controller;
+use App\Models\Concursos\LeiFavorita;
 use App\Models\Concursos\LeiGrifo;
 use App\Models\Concursos\LeiMarca;
 use App\Models\Concursos\LeiNota;
@@ -12,6 +13,7 @@ use App\Models\Concursos\MaterialPonto;
 use App\Services\Concursos\Leis\AcervoLeis;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\Leis\IncidenciaLeis;
+use App\Services\Concursos\Leis\IndiceLeis;
 use App\Services\Concursos\Leis\Reancorador;
 use App\Services\Concursos\Leis\Jurisprudencia;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +30,7 @@ use RuntimeException;
  */
 class LeisController extends Controller
 {
-    public function index(Request $request, AcervoLeis $acervo): View
+    public function index(Request $request, AcervoLeis $acervo, IndiceLeis $indice): View
     {
         $userId = $request->user()?->id;
         $grifos = $userId
@@ -54,8 +56,76 @@ class LeisController extends Controller
         });
 
         $grupos = $leis->groupBy('grupo');
+        $favoritas = $this->favoritas($userId, $acervo, $indice);
+        $indiceOk = $indice->existe();
 
-        return view('concursos.leis.index', compact('leis', 'grupos'));
+        return view('concursos.leis.index', compact('leis', 'grupos', 'favoritas', 'indiceOk'));
+    }
+
+    /** Favoritas do aluno, da mais recente para a mais antiga, com sigla/nome/ementa para o card. */
+    private function favoritas(?int $userId, AcervoLeis $acervo, IndiceLeis $indice): Collection
+    {
+        if (!$userId) {
+            return collect();
+        }
+        $siglas = LeiFavorita::where('user_id', $userId)->orderByDesc('id')->pluck('lei');
+        $doIndice = $indice->porSiglas($siglas->reject(fn ($s) => isset($acervo->catalogo()[$s]))->all());
+
+        return $siglas->map(function ($s) use ($acervo, $doIndice) {
+            if ($cat = $acervo->catalogo()[$s] ?? null) {
+                return ['chave' => $s, 'sigla' => $cat['sigla'], 'nome' => $cat['nome'], 'ementa' => null, 'grupo' => $cat['grupo'] ?? null];
+            }
+            if (isset($doIndice[$s])) {
+                return $doIndice[$s] + ['grupo' => null];
+            }
+            $info = $acervo->info($s);
+
+            return $info ? ['chave' => $s, 'sigla' => $info['sigla'], 'nome' => $info['nome'], 'ementa' => null, 'grupo' => null] : null;
+        })->filter()->values();
+    }
+
+    /** Pesquisa no acervo inteiro por número, ano ou palavras da ementa (JSON para a página de Leis). */
+    public function pesquisar(Request $request, IndiceLeis $indice): JsonResponse
+    {
+        $q = mb_substr(trim((string) $request->query('q', '')), 0, 120);
+        $favs = LeiFavorita::where('user_id', $request->user()->id)->pluck('lei')->flip();
+        $itens = $q === '' ? [] : array_map(fn ($r) => $r + [
+            'url' => route('concursos.leis.show', $r['chave']),
+            'favorita' => $favs->has($r['chave']),
+        ], $indice->pesquisar($q));
+        // Frase (4+ palavras): também procura o trecho dentro dos artigos.
+        $trechos = preg_match_all('/\pL{2,}/u', $q) >= 4
+            ? array_map(fn ($t) => $t + ['url' => route('concursos.leis.show', $t['chave']) . '#' . $t['ancora']], $indice->pesquisarTrecho($q))
+            : [];
+
+        return response()->json(['q' => $q, 'indice' => $indice->existe(), 'itens' => $itens, 'trechos' => $trechos]);
+    }
+
+    /** Liga/desliga a lei nas favoritas. */
+    public function favoritar(Request $request, string $lei, AcervoLeis $acervo): JsonResponse
+    {
+        abort_unless($acervo->existe($lei), 404);
+        $userId = $request->user()->id;
+        $atual = LeiFavorita::where('user_id', $userId)->where('lei', $lei)->first();
+        $querer = $request->has('favorita') ? $request->boolean('favorita') : !$atual;
+        if ($querer && !$atual) {
+            LeiFavorita::create(['user_id' => $userId, 'lei' => $lei]);
+        } elseif (!$querer && $atual) {
+            $atual->delete();
+        }
+
+        return response()->json(['lei' => $lei, 'favorita' => $querer]);
+    }
+
+    /** Traz para o banco as favoritas que estavam só no localStorage do navegador (versão antiga). */
+    public function importarFavoritas(Request $request, AcervoLeis $acervo): JsonResponse
+    {
+        $leis = collect($request->input('leis', []))->filter(fn ($l) => is_string($l) && preg_match('/^[a-z][a-z0-9]{0,29}$/', $l) && $acervo->existe($l));
+        foreach ($leis as $lei) {
+            LeiFavorita::firstOrCreate(['user_id' => $request->user()->id, 'lei' => $lei]);
+        }
+
+        return response()->json(['importadas' => $leis->count()]);
     }
 
     public function show(Request $request, string $lei, AcervoLeis $acervo, Citacoes $citacoes, IncidenciaLeis $incidencia, Reancorador $reancorador): View
@@ -70,6 +140,7 @@ class LeisController extends Controller
 
         return view('concursos.leis.show', [
             'chave' => $lei,
+            'favorita' => LeiFavorita::where('user_id', $request->user()->id)->where('lei', $lei)->exists(),
             'lei' => $acervo->info($lei),
             'meta' => $meta,
             'blocos' => $blocos,
