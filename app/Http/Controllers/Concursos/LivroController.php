@@ -10,6 +10,7 @@ use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialGrifoQuestao;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
+use App\Models\Concursos\Midia;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\Livro\ConversorLivro;
 use App\Services\Concursos\Livro\Documento;
@@ -72,6 +73,8 @@ class LivroController extends Controller
             'anterior' => $i > 0 ? $plano[$i - 1] : null,
             'proximo' => $i !== false && $i < $plano->count() - 1 ? $plano[$i + 1] : null,
             'tempoLeitura' => $this->documento->tempoLeitura($doc, $soTeoria),
+            'midiasCap' => Midia::where('user_id', $request->user()->id)->where('capitulo_id', $capitulo->id)
+                ->selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo'),
             // Capítulo de teoria: lê-se só a teoria (os pontos ficam na área de Questões e no editor).
             // Capítulo só do diário de erros (assunto do TEC): mostra os pontos, que é tudo o que ele tem.
             'html' => $this->documento->html($doc, $citacoes, ['pontos' => $pontos, 'questoes' => $questoes,
