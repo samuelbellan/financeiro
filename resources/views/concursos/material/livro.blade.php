@@ -366,6 +366,11 @@
     .pagina h1 { font-family: var(--serif); font-size: 32px; font-weight: 700; letter-spacing: -.015em; max-width: 34ch; }
     .pagina h1:has(+ .cap-tempo:not([hidden])) { margin-bottom: 6px; }
     .cap-tempo { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 22px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cap-midias { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 22px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 600; }
+    .cap-midias a { text-decoration: none; }
+    .cap-midias a:hover { text-decoration: underline; }
+    .pagina h1:has(+ .cap-tempo[hidden] + .cap-midias) { margin-bottom: 6px; }
+    .cap-tempo:not([hidden]) + .cap-midias { margin-top: -16px; }
     .cap-tempo svg, .capa-tempo svg { width: 14px; height: 14px; flex: none; opacity: .8; }
     .capa-tempo { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .ind-tempo { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -544,7 +549,7 @@
         .cap-menu > summary { opacity: 1; }
     }
     @media print {
-        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf, .abas-aula { display: none !important; }
+        .menu, .livro-lateral, .pag-topo, .barra, .navega, .questoes-cap, .margem, .bolha, .slash, .caneta-paleta, .rascunho-barra, .aula-pdf, .abas-aula, .cap-midias { display: none !important; }
         .livro-pagina.aba-pdf .pagina { display: block !important; }
         .livro { display: block; }
         .pagina { border: 0; padding: 0; }
@@ -612,6 +617,18 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span data-tempo-texto>{{ $tempoLeitura ? \App\Services\Concursos\Livro\Documento::formatarDuracao($tempoLeitura) . ' de leitura' : '' }}</span>
                 </p>
+                @isset($midiasCap)
+                    @php $filtroCap = ['material' => $material->id, 'capitulo' => $capitulo->id]; @endphp
+                    <p class="cap-midias">
+                        @if ($midiasCap['audio'] ?? 0)
+                            <a href="{{ route('concursos.midias.audios', $filtroCap) }}">🎧 {{ $midiasCap['audio'] }} {{ $midiasCap['audio'] > 1 ? 'áudios' : 'áudio' }}</a>
+                        @endif
+                        @if ($midiasCap['video'] ?? 0)
+                            <a href="{{ route('concursos.midias.videos', $filtroCap) }}">▶ {{ $midiasCap['video'] }} {{ $midiasCap['video'] > 1 ? 'vídeos' : 'vídeo' }}</a>
+                        @endif
+                        <a href="{{ route('concursos.midias.audios', $filtroCap + ['gravar' => 1]) }}" title="Gravar um áudio explicando este assunto, para ouvir depois">🎙 Gravar áudio deste assunto</a>
+                    </p>
+                @endisset
                 <div data-estatico>{!! $html !!}</div>
                 <div data-editor hidden></div>
             </article>

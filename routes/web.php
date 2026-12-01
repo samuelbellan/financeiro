@@ -252,6 +252,18 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');
+        // Biblioteca de áudios (inclui gravações próprias) e vídeos, ligados a matéria, capítulo ou questão.
+        Route::prefix('midias')->name('midias.')->group(function () {
+            Route::get('/audios', [\App\Http\Controllers\Concursos\MidiasController::class, 'audios'])->name('audios');
+            Route::get('/videos', [\App\Http\Controllers\Concursos\MidiasController::class, 'videos'])->name('videos');
+            Route::get('/vinculos', [\App\Http\Controllers\Concursos\MidiasController::class, 'vinculos'])->name('vinculos');
+            Route::post('/partes', [\App\Http\Controllers\Concursos\MidiasController::class, 'parte'])->name('partes');
+            Route::post('/', [\App\Http\Controllers\Concursos\MidiasController::class, 'store'])->name('store');
+            Route::patch('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'update'])->whereNumber('midia')->name('update');
+            Route::post('/{midia}/progresso', [\App\Http\Controllers\Concursos\MidiasController::class, 'progresso'])->whereNumber('midia')->name('progresso');
+            Route::get('/{midia}/arquivo', [\App\Http\Controllers\Concursos\MidiasController::class, 'arquivo'])->whereNumber('midia')->name('arquivo');
+            Route::delete('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'destroy'])->whereNumber('midia')->name('destroy');
+        });
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
         Route::get('/legislacao/buscar', [\App\Http\Controllers\Concursos\LeisController::class, 'buscar'])->name('leis.buscar');
         Route::get('/legislacao/acervo', [\App\Http\Controllers\Concursos\LeisController::class, 'acervo'])->name('leis.acervo');

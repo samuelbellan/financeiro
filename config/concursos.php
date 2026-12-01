@@ -96,4 +96,11 @@ return [
             'rlog' => ['material' => 'rlog', 'prefixo' => ''],
         ],
     ],
+
+    // Biblioteca de áudios/vídeos: a gravação do navegador (webm/mp4 sem índice) é remontada pelo
+    // ffmpeg, sem recodificar, para o player conseguir pular no tempo e retomar de onde parou.
+    'midias' => [
+        'ffmpeg' => env('CONCURSOS_FFMPEG', 'ffmpeg'),
+        'remontar' => (bool) env('CONCURSOS_MIDIAS_REMONTAR', true),
+    ],
 ];
