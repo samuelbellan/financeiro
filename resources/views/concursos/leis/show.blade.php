@@ -33,6 +33,8 @@
     .art:target { background: var(--warn-soft); border-radius: 8px; box-shadow: 0 0 0 8px var(--warn-soft); }
     .art.citado, .art.marcado { border-left: 3px solid var(--accent); padding-left: 12px; margin-left: -15px; }
     .art.marcado { border-left-color: var(--warn); }
+    /* Parágrafo/inciso/alínea citado no resumo: o artigo já tem a borda; aqui só o trecho exato. */
+    .art .corpo p.no-resumo { background: var(--accent-soft); border-radius: 6px; box-shadow: 0 0 0 4px var(--accent-soft); }
 
     .barra { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 4px; min-height: 26px; }
     .barra .acoes { margin-left: auto; display: flex; gap: 2px; }
@@ -131,11 +133,12 @@
             @elseif ($b['tipo'] === 'artigo')
                 @php
                     $notas = $citados[$b['ancora']] ?? [];
+                    $dispositivos = collect($notas)->pluck('dispositivos')->flatten()->filter()->unique()->values();
                     $inc = $incidencia[$b['ancora']] ?? null;
                     $marca = $marcas[$b['ancora']] ?? null;
                 @endphp
                 <section class="art @if ($notas) citado @endif @if ($marca?->marcado) marcado @endif" id="{{ $b['ancora'] }}"
-                         data-rotulo="{{ $b['rotulo'] }}" data-prova="{{ $inc ? 1 : 0 }}"
+                         data-rotulo="{{ $b['rotulo'] }}" @if ($dispositivos->isNotEmpty()) data-citados="{{ $dispositivos->toJson(JSON_UNESCAPED_UNICODE) }}" @endif data-prova="{{ $inc ? 1 : 0 }}"
                          data-marcado="{{ $marca?->marcado ? 1 : 0 }}" data-nota="{{ $marca?->nota }}" data-em="{{ $marca?->updated_at?->format('d/m/Y') }}"
                          @isset($grifos[$b['ancora']]) data-grifos="{{ json_encode($grifos[$b['ancora']], JSON_UNESCAPED_UNICODE) }}" @endisset
                          @isset($notasPonto[$b['ancora']]) data-notas-ponto="{{ json_encode($notasPonto[$b['ancora']], JSON_UNESCAPED_UNICODE) }}" @endisset>
@@ -173,7 +176,7 @@
                     @if ($notas)
                         <div class="notas">
                             @foreach ($notas as $n)
-                                <a class="nota" href="{{ $n['url'] }}"><b>No resumo:</b> {{ $n['titulo'] }}@if ($n['status']) <span class="st">· {{ $rotulos[$n['status']] ?? $n['status'] }}</span>@endif</a>
+                                <a class="nota" href="{{ $n['url'] }}"><b>No resumo{{ ($d = implode('; ', array_filter($n['dispositivos'] ?? []))) !== '' ? ' (' . $d . ')' : '' }}:</b> {{ $n['titulo'] }}@if ($n['status']) <span class="st">· {{ $rotulos[$n['status']] ?? $n['status'] }}</span>@endif</a>
                             @endforeach
                         </div>
                     @endif

@@ -2,6 +2,7 @@
 // nota aqui"; a nota fica só como ícone no texto e abre num modal com texto e tinta (nota-ponto.js).
 // Posições em caracteres (code points) do texto puro de .corpo, igual ao servidor e aos grifos.
 import { abrirNota, instalarMenuNota, dicaDaNota, fimDaPalavra } from './nota-ponto.js';
+import { paragrafosDoDispositivo } from './livro/dispositivo.js';
 
 const cfg = JSON.parse(document.getElementById('lei-notas-dados')?.textContent ?? '{}');
 const lei = document.getElementById('lei');
@@ -156,3 +157,16 @@ if (lei && cfg.criar) {
         return itens;
     });
 }
+
+// Parágrafo/inciso/alínea citado no resumo: destaca o trecho exato dentro do artigo (data-citados vem do servidor).
+lei?.querySelectorAll('section.art[data-citados]').forEach((s) => {
+    const corpo = s.querySelector('.corpo');
+    let lista = [];
+    try { lista = JSON.parse(s.dataset.citados); } catch { return; }
+    for (const d of lista) {
+        for (const p of paragrafosDoDispositivo(corpo, d)) {
+            p.classList.add('no-resumo');
+            p.title = 'Citado no seu resumo: ' + d;
+        }
+    }
+});

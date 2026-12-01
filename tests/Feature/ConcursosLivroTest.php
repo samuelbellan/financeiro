@@ -454,6 +454,10 @@ class ConcursosLivroTest extends TestCase
         $this->actingAs($this->user)->getJson(route('concursos.material.citacao', ['ref' => 'li 2, I']))
             ->assertOk()->assertJson(['rotulo' => 'LI, art. 2, I', 'juris' => false]);
         $this->actingAs($this->user)->getJson(route('concursos.material.citacao', ['ref' => 'zz 1']))->assertNotFound();
+        // Forma curta, sem digitar o §: o número logo depois do artigo é o parágrafo.
+        foreach (['li 2 1 a' => 'LI, art. 2, §1º, a', 'li 2 pu' => 'LI, art. 2, parágrafo único', 'li 2 10 III b' => 'LI, art. 2, §10, III, b', 'li 2 II a' => 'LI, art. 2, II, a', 'li 2, II, "a"' => 'LI, art. 2, II, "a"'] as $ref => $rotulo) {
+            $this->actingAs($this->user)->getJson(route('concursos.material.citacao', ['ref' => $ref]))->assertOk()->assertJson(['rotulo' => $rotulo]);
+        }
 
         $this->actingAs($this->user)->getJson(route('concursos.material.buscar', [$material, 'q' => 'peps lucro']))
             ->assertOk()->assertJsonCount(1)->assertJsonPath('0.titulo', 'Estoques');

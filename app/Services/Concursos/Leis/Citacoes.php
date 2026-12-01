@@ -71,6 +71,10 @@ class Citacoes
             return null;
         }
         $num = Str::upper($num);
+        $atalho = self::atalho($resto);
+        if ($atalho !== null) {
+            $cauda = ', ' . $atalho;
+        }
 
         return [
             'rotulo' => $info['sigla'] . ', art. ' . $num . $cauda,
@@ -81,9 +85,38 @@ class Citacoes
     }
 
     /**
+     * Forma curta, sem o "§" (difícil de digitar): "1 a" → "§1º, a"; "pu" → "parágrafo único";
+     * "2 III b" → "§2º, III, b"; "II a" → "II, a". O número vem logo depois do artigo e é o parágrafo.
+     * null quando o resto não está nessa forma (aí ele vai como foi escrito).
+     */
+    public static function atalho(string $resto): ?string
+    {
+        $tokens = preg_split('/[\s,]+/u', trim($resto), -1, PREG_SPLIT_NO_EMPTY);
+        if (!$tokens) {
+            return null;
+        }
+        $partes = [];
+        foreach ($tokens as $i => $t) {
+            if ($i === 0 && ctype_digit($t)) {
+                $partes[] = '§' . $t . ((int) $t <= 9 ? 'º' : '');
+            } elseif ($i === 0 && $t === 'pu') {
+                $partes[] = 'parágrafo único';
+            } elseif (preg_match('/^([IVXLC]+|[a-z])$/', $t) && $t !== 'pu') {
+                $partes[] = $t;
+            } else {
+                return null;
+            }
+        }
+
+        return implode(', ', $partes);
+    }
+
+    /**
      * Citações de lei de um texto, para o índice reverso (lei → pontos que citam cada artigo).
      *
-     * @return list<array{lei: string, ancora: string}>
+     * dispositivo: o que vem depois do artigo, já legível ("§1º, a", "II"); '' = o artigo todo.
+     *
+     * @return list<array{lei: string, ancora: string, dispositivo: string}>
      */
     public function extrair(?string $md): array
     {
@@ -93,7 +126,12 @@ class Citacoes
         $saida = [];
         foreach ($mm as $m) {
             if (!$this->juris->existe($m[1]) && $this->acervo->existe($m[1])) {
-                $saida[] = ['lei' => $m[1], 'ancora' => $this->acervo->ancora($m[1], Str::upper($m[2]))];
+                $resto = trim(html_entity_decode($m[3], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $saida[] = [
+                    'lei' => $m[1],
+                    'ancora' => $this->acervo->ancora($m[1], Str::upper($m[2])),
+                    'dispositivo' => self::atalho($resto) ?? trim($resto, " ,	"),
+                ];
             }
         }
 

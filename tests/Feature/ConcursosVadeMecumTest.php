@@ -152,6 +152,25 @@ class ConcursosVadeMecumTest extends TestCase
             ->assertOk()->assertSee(route('concursos.material.capitulo', [$cap->material_id, $cap->id]) . '#ponto-' . $ponto->id, false);
     }
 
+    public function test_paragrafo_citado_no_resumo_vai_marcado_no_artigo_da_lei(): void
+    {
+        $m = Material::create(['user_id' => $this->user->id, 'slug' => 'inv' . uniqid(), 'titulo' => 'Material Inventado']);
+        MaterialCapitulo::create(['material_id' => $m->id, 'titulo' => 'Capítulo Inventado', 'ordem' => 1, 'texto' => 'Ver li 2 1 e li 1 ',
+            'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'Ver '],
+                ['type' => 'lei', 'attrs' => ['ref' => 'li 2 1']],
+                ['type' => 'text', 'text' => ' e '],
+                ['type' => 'lei', 'attrs' => ['ref' => 'li 1']],
+            ]]]]]);
+
+        $html = $this->actingAs($this->user)->get(route('concursos.leis.show', 'li'))->assertOk()->getContent();
+
+        // Art. 2: o § 1º vai para a tela destacar; Art. 1 é citado inteiro, sem dispositivo.
+        $this->assertMatchesRegularExpression('/id="art-2"[^>]*data-citados="\[&quot;§1º&quot;\]"/u', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="art-1"[^>]*data-citados/u', $html);
+        $this->assertStringContainsString('No resumo (§1º):', $html);
+    }
+
     public function test_grifo_tira_trecho_e_contexto_do_texto_do_servidor(): void
     {
         // Texto puro do art. 1: "Art. 1º Texto inventado."
@@ -174,6 +193,23 @@ class ConcursosVadeMecumTest extends TestCase
 
         $this->actingAs($this->user)->get(route('concursos.leis.show', 'li'))
             ->assertOk()->assertSee('data-grifos=', false)->assertSee('Com grifo (1)')->assertSee('<div class="corpo">', false);
+    }
+
+    public function test_artigo_do_dialogo_traz_os_grifos_do_aluno_e_onde_grifar(): void
+    {
+        $url = route('concursos.leis.grifar', ['li', 'art-1']);
+        $this->actingAs($this->user)->postJson($url, ['inicio' => 8, 'fim' => 13, 'cor' => 'verde'])->assertOk();
+        $outro = User::factory()->create();
+        LeiGrifo::create(['user_id' => $outro->id, 'lei' => 'li', 'ancora' => 'art-1', 'cor' => 'rosa', 'trecho' => 'inventado', 'antes' => 'Texto ', 'depois' => '.']);
+        LeiGrifo::create(['user_id' => $this->user->id, 'lei' => 'li', 'ancora' => 'art-2', 'cor' => 'azul', 'trecho' => 'Outro', 'antes' => 'Art. 2º ', 'depois' => ' texto']);
+
+        $r = $this->actingAs($this->user)->getJson(route('concursos.leis.artigo', ['li', '1']))->assertOk();
+        $this->assertSame([['id' => LeiGrifo::where('cor', 'verde')->value('id'), 'cor' => 'verde', 'trecho' => 'Texto', 'inicio' => 8, 'fim' => 13]], $r->json('grifos'));
+        $this->assertSame($url, $r->json('urlGrifar'));
+
+        // O que se grifa pela URL do diálogo aparece na página da lei.
+        $this->actingAs($this->user)->postJson($r->json('urlGrifar'), ['inicio' => 14, 'fim' => 23, 'cor' => 'azul'])->assertOk();
+        $this->assertCount(2, $this->actingAs($this->user)->getJson(route('concursos.leis.artigo', ['li', '1']))->json('grifos'));
     }
 
     public function test_grifo_vira_orfao_quando_o_trecho_some_da_lei(): void
