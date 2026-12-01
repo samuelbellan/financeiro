@@ -114,7 +114,9 @@ class Citacoes
     /**
      * Citações de lei de um texto, para o índice reverso (lei → pontos que citam cada artigo).
      *
-     * @return list<array{lei: string, ancora: string}>
+     * dispositivo: o que vem depois do artigo, já legível ("§1º, a", "II"); '' = o artigo todo.
+     *
+     * @return list<array{lei: string, ancora: string, dispositivo: string}>
      */
     public function extrair(?string $md): array
     {
@@ -124,7 +126,12 @@ class Citacoes
         $saida = [];
         foreach ($mm as $m) {
             if (!$this->juris->existe($m[1]) && $this->acervo->existe($m[1])) {
-                $saida[] = ['lei' => $m[1], 'ancora' => $this->acervo->ancora($m[1], Str::upper($m[2]))];
+                $resto = trim(html_entity_decode($m[3], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $saida[] = [
+                    'lei' => $m[1],
+                    'ancora' => $this->acervo->ancora($m[1], Str::upper($m[2])),
+                    'dispositivo' => self::atalho($resto) ?? trim($resto, " ,	"),
+                ];
             }
         }
 

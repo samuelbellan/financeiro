@@ -344,10 +344,12 @@ class LeisController extends Controller
         ]);
     }
 
-    /** @return Collection<string, list<array{id: int, titulo: string, status: string, material: Material}>> âncora → pontos */
     /**
      * Onde o livro do aluno cita cada artigo desta lei: o ponto de erro em volta da citação (ou o
      * capítulo, se ela está no texto corrido) e, nos materiais ainda não convertidos, o ponto da seção.
+     * Cada ponto leva os dispositivos citados ("§1º, a"; '' = o artigo todo), que a tela destaca no texto.
+     *
+     * @return Collection<string, list<array{titulo: string, status: ?string, url: string, dispositivos: list<string>}>> âncora → pontos
      */
     private function citados(int $userId, string $lei, Citacoes $citacoes): Collection
     {
@@ -373,7 +375,8 @@ class LeisController extends Controller
                         foreach ($citacoes->extrair('[[' . ($no['attrs']['ref'] ?? '') . ']]') as $r) {
                             if ($r['lei'] === $lei) {
                                 $onde = $ponto ?? ['chave' => 'c' . $cap->id, 'titulo' => $cap->titulo, 'status' => null, 'url' => $url];
-                                $mapa[$r['ancora']][$onde['chave']] = $onde;
+                                $dispositivos = $mapa[$r['ancora']][$onde['chave']]['dispositivos'] ?? [];
+                                $mapa[$r['ancora']][$onde['chave']] = $onde + ['dispositivos' => self::juntar($dispositivos, $r['dispositivo'])];
                             }
                         }
                     }
@@ -393,11 +396,18 @@ class LeisController extends Controller
                 $refs = array_merge($citacoes->extrair($p->base_legal), $citacoes->extrair($p->regra), $citacoes->extrair($p->armadilha));
                 foreach ($refs as $r) {
                     if ($r['lei'] === $lei) {
-                        $mapa[$r['ancora']]['p' . $p->id] = ['titulo' => $p->titulo, 'status' => $p->status, 'url' => route('concursos.material.show', $p->material_id)];
+                        $dispositivos = $mapa[$r['ancora']]['p' . $p->id]['dispositivos'] ?? [];
+                        $mapa[$r['ancora']]['p' . $p->id] = ['titulo' => $p->titulo, 'status' => $p->status, 'url' => route('concursos.material.show', $p->material_id), 'dispositivos' => self::juntar($dispositivos, $r['dispositivo'])];
                     }
                 }
             });
 
         return collect($mapa)->map(fn ($p) => array_values($p));
+    }
+
+    /** Dispositivos citados por um ponto, sem repetir; '' (o artigo todo) também conta. */
+    private static function juntar(array $lista, string $dispositivo): array
+    {
+        return in_array($dispositivo, $lista, true) ? $lista : [...$lista, $dispositivo];
     }
 }

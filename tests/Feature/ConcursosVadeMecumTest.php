@@ -152,6 +152,25 @@ class ConcursosVadeMecumTest extends TestCase
             ->assertOk()->assertSee(route('concursos.material.capitulo', [$cap->material_id, $cap->id]) . '#ponto-' . $ponto->id, false);
     }
 
+    public function test_paragrafo_citado_no_resumo_vai_marcado_no_artigo_da_lei(): void
+    {
+        $m = Material::create(['user_id' => $this->user->id, 'slug' => 'inv' . uniqid(), 'titulo' => 'Material Inventado']);
+        MaterialCapitulo::create(['material_id' => $m->id, 'titulo' => 'Capítulo Inventado', 'ordem' => 1, 'texto' => 'Ver li 2 1 e li 1 ',
+            'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [
+                ['type' => 'text', 'text' => 'Ver '],
+                ['type' => 'lei', 'attrs' => ['ref' => 'li 2 1']],
+                ['type' => 'text', 'text' => ' e '],
+                ['type' => 'lei', 'attrs' => ['ref' => 'li 1']],
+            ]]]]]);
+
+        $html = $this->actingAs($this->user)->get(route('concursos.leis.show', 'li'))->assertOk()->getContent();
+
+        // Art. 2: o § 1º vai para a tela destacar; Art. 1 é citado inteiro, sem dispositivo.
+        $this->assertMatchesRegularExpression('/id="art-2"[^>]*data-citados="\[&quot;§1º&quot;\]"/u', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="art-1"[^>]*data-citados/u', $html);
+        $this->assertStringContainsString('No resumo (§1º):', $html);
+    }
+
     public function test_grifo_tira_trecho_e_contexto_do_texto_do_servidor(): void
     {
         // Texto puro do art. 1: "Art. 1º Texto inventado."

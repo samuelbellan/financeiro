@@ -26,10 +26,10 @@ export function lerDispositivo(resto) {
     return alvo;
 }
 
-/** Marca os <p> do dispositivo com .citado e rola até ele. Devolve true se achou. */
-export function destacarDispositivo(corpo, resto) {
+/** Os <p> diretos de `corpo` que formam o dispositivo citado; [] se não achou (ou se a citação é o artigo todo). */
+export function paragrafosDoDispositivo(corpo, resto) {
     const alvo = lerDispositivo(resto);
-    if (!alvo.par && !alvo.inc && !alvo.al) return false;
+    if (!alvo.par && !alvo.inc && !alvo.al) return [];
     const ps = [...corpo.querySelectorAll(':scope > p')];
     const tipos = ps.map(classificar);
     let ini = 0;
@@ -44,14 +44,20 @@ export function destacarDispositivo(corpo, resto) {
         for (let i = ini; i < fim; i++) {
             if (tipos[i].nivel === nivel && tipos[i].num === alvo[chave]) { achou = i; break; }
         }
-        if (achou < 0) return false;
+        if (achou < 0) return [];
         ini = achou;
         let prox = achou + 1;
         while (prox < fim && !(tipos[prox].nivel >= 1 && tipos[prox].nivel <= nivel)) prox++;
         fim = prox;
     }
+    return ps.slice(ini, fim);
+}
 
-    for (let i = ini; i < fim; i++) ps[i].classList.add('citado');
-    ps[ini].scrollIntoView({ block: 'center' });
+/** Marca os <p> do dispositivo com .citado e rola até ele. Devolve true se achou. */
+export function destacarDispositivo(corpo, resto) {
+    const ps = paragrafosDoDispositivo(corpo, resto);
+    if (!ps.length) return false;
+    ps.forEach((p) => p.classList.add('citado'));
+    ps[0].scrollIntoView({ block: 'center' });
     return true;
 }
