@@ -84,6 +84,21 @@
     .vazio-filtro { display: none; text-align: center; padding: 28px 16px; color: var(--muted); font-size: 14px; }
     .vazio-filtro.visivel { display: block; }
 
+
+    .lei-ementa { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 0;
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lei-meta .revogada { color: var(--no); font-weight: 600; }
+    .trechos { display: flex; flex-direction: column; gap: 8px; }
+    .trecho { display: block; padding: 12px 16px; margin: 0; text-decoration: none; color: var(--ink);
+        transition: border-color .15s; }
+    .trecho:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+    .trecho-onde { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; }
+    .trecho-onde .art { font-weight: 700; }
+    .trecho-onde .nome { color: var(--muted); }
+    .trecho p { margin: 0; font-size: 14px; line-height: 1.5; }
+    .trecho mark { background: var(--warn-soft); color: inherit; border-radius: 3px; padding: 0 1px; }
+    .acervo-status { font-size: 13px; color: var(--muted); padding: 4px 2px 10px; }
+
     .rodape-acervo { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line);
         font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 @endsection
@@ -121,20 +136,36 @@
 </form>
 
 <div class="barra-leis">
-    <h2>Leis do material</h2>
+    <h2>Leis</h2>
     <div class="filtro-wrap" id="filtroWrap">
-        <input type="search" id="filtroLeis" placeholder="Filtrar lei ou ir ao artigo (ex.: ICMS, ctn 98)…" autocomplete="off" aria-label="Filtrar leis do material">
+        <input type="search" id="filtroLeis" placeholder="Número, ano, nome ou trecho de artigo (ex.: 6404, código civil, ctn 98)…" autocomplete="off" aria-label="Pesquisar leis">
         <kbd aria-hidden="true">/</kbd>
     </div>
 </div>
 
 <div class="dica-salto" id="dicaSalto" role="status" aria-live="polite"></div>
 
-<details class="grupo oculto" id="grupoFixadas" open>
-    <summary>Fixadas <span class="qtd" id="qtdFixadas">0</span></summary>
-    <div class="leis" id="listaFixadas"></div>
+<details class="grupo @if ($favoritas->isEmpty()) oculto @endif" id="grupoFixadas" open>
+    <summary>Favoritas <span class="qtd" id="qtdFixadas">{{ $favoritas->count() }}</span></summary>
+    <div class="leis" id="listaFixadas">
+        @foreach ($favoritas as $f)
+            @include('concursos.leis._card', ['l' => $f, 'fav' => true, 'tag' => $f['grupo'] ?? null])
+        @endforeach
+    </div>
 </details>
 
+<details class="grupo oculto" id="grupoTrechos" open>
+    <summary>Trecho encontrado em <span class="qtd" id="qtdTrechos">0</span></summary>
+    <div class="trechos" id="listaTrechos"></div>
+</details>
+
+<details class="grupo oculto" id="grupoAcervo" open>
+    <summary>No acervo <span class="qtd" id="qtdAcervo">0</span></summary>
+    <div class="acervo-status" id="statusAcervo"></div>
+    <div class="leis" id="listaAcervo"></div>
+</details>
+
+@php $favSet = $favoritas->pluck('chave')->flip(); @endphp
 <div id="gruposLeis">
 @foreach ($grupos as $nomeGrupo => $itens)
     <details class="grupo" open data-grupo="{{ $nomeGrupo }}">
@@ -146,29 +177,8 @@
                     if ($l['grifos'] > 0) $stats[] = $l['grifos'] . ' ' . ($l['grifos'] === 1 ? 'grifo' : 'grifos');
                     if ($l['notas'] > 0) $stats[] = $l['notas'] . ' ' . ($l['notas'] === 1 ? 'nota' : 'notas');
                     if ($l['marcados'] > 0 && $l['notas'] === 0) $stats[] = $l['marcados'] . ' ' . ($l['marcados'] === 1 ? 'marcado' : 'marcados');
-                    $urlLei = route('concursos.leis.show', $l['chave']);
                 @endphp
-                <div class="card lei"
-                     data-chave="{{ $l['chave'] }}"
-                     data-sigla="{{ $l['sigla'] }}"
-                     data-nome="{{ $l['nome'] }}"
-                     data-grupo="{{ $nomeGrupo }}"
-                     data-prefixo="{{ $l['prefixo'] }}"
-                     data-url="{{ $urlLei }}">
-                    <div class="lei-topo">
-                        <span class="lei-sigla">{{ $l['sigla'] }}</span>
-                        <div class="lei-acoes">
-                            <button type="button" class="fav" data-fav="{{ $l['chave'] }}" title="Fixar no topo" aria-label="Fixar {{ $l['sigla'] }} no topo" aria-pressed="false">☆</button>
-                        </div>
-                    </div>
-                    <a class="lei-link" href="{{ $urlLei }}">{{ $l['nome'] }}</a>
-                    @if ($stats || !$l['baixada'])
-                        <div class="lei-meta">
-                            @if ($stats)<span class="estudo">{{ implode(' · ', $stats) }}</span>@endif
-                            @unless ($l['baixada'])<span class="nuvem">☁ baixa ao abrir</span>@endunless
-                        </div>
-                    @endif
-                </div>
+                @include('concursos.leis._card', ['l' => $l, 'fav' => $favSet->has($l['chave']), 'stats' => $stats, 'nomeGrupo' => $nomeGrupo, 'tag' => null])
             @endforeach
         </div>
     </details>
@@ -184,6 +194,11 @@
 
 <script>
 (function () {
+    const URL_PESQUISA = @json(route('concursos.leis.pesquisar'));
+    const URL_FAV = @json(route('concursos.leis.favoritar', '__L__'));
+    const URL_IMPORTAR = @json(route('concursos.leis.favoritas.importar'));
+    const TOKEN = @json(csrf_token());
+    const INDICE_OK = @json($indiceOk);
     const STORAGE_KEY = 'concursos.leis.favoritas';
     const filtro = document.getElementById('filtroLeis');
     const filtroWrap = document.getElementById('filtroWrap');
@@ -192,92 +207,122 @@
     const grupoFixadas = document.getElementById('grupoFixadas');
     const listaFixadas = document.getElementById('listaFixadas');
     const qtdFixadas = document.getElementById('qtdFixadas');
+    const grupoAcervo = document.getElementById('grupoAcervo');
+    const listaAcervo = document.getElementById('listaAcervo');
+    const qtdAcervo = document.getElementById('qtdAcervo');
+    const statusAcervo = document.getElementById('statusAcervo');
     const grupos = Array.from(document.querySelectorAll('#gruposLeis > .grupo'));
     const cards = Array.from(document.querySelectorAll('#gruposLeis .lei'));
 
     function norm(s) {
-        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+        return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     }
-
-    function compacto(s) {
-        return norm(s).replace(/\s+/g, '');
-    }
+    function compacto(s) { return norm(s).replace(/\s+/g, ''); }
 
     const indice = cards.map((el) => {
-        const chave = el.dataset.chave;
         const sigla = el.dataset.sigla;
-        const nome = el.dataset.nome;
-        const grupo = el.dataset.grupo;
-        const siglaCurta = sigla.split('/')[0];
         return {
             el,
-            chave,
+            chave: el.dataset.chave,
             sigla,
-            nome,
-            grupo,
             prefixo: el.dataset.prefixo || '',
             url: el.dataset.url,
-            texto: norm(`${chave} ${sigla} ${nome} ${grupo}`),
-            chavesSalto: Array.from(new Set([compacto(chave), compacto(sigla), compacto(siglaCurta)])),
+            texto: norm(`${el.dataset.chave} ${sigla} ${el.dataset.nome} ${el.dataset.grupo}`),
+            chavesSalto: Array.from(new Set([compacto(el.dataset.chave), compacto(sigla), compacto(sigla.split('/')[0])])),
         };
     });
 
-    function lerFavs() {
-        try {
-            const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-            return Array.isArray(arr) ? arr : [];
-        } catch (e) {
-            return [];
-        }
-    }
-
-    function salvarFavs(arr) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
-    }
-
-    function atualizarEstrelas(favs) {
-        const set = new Set(favs);
-        document.querySelectorAll('.fav[data-fav]').forEach((btn) => {
-            const ativo = set.has(btn.dataset.fav);
+    // ---------- Favoritas (no banco: valem no celular e no PC) ----------
+    function marcarEstrelas(chave, ativo) {
+        document.querySelectorAll(`.fav[data-fav="${CSS.escape(chave)}"]`).forEach((btn) => {
             btn.classList.toggle('ativo', ativo);
             btn.textContent = ativo ? '★' : '☆';
             btn.setAttribute('aria-pressed', ativo ? 'true' : 'false');
-            btn.title = ativo ? 'Remover dos fixados' : 'Fixar no topo';
+            btn.title = ativo ? 'Tirar das favoritas' : 'Favoritar';
         });
     }
 
-    function renderFixadas() {
-        const favs = lerFavs();
-        listaFixadas.innerHTML = '';
-        const buscaAtiva = filtro.value.trim() !== '';
-        let visiveis = 0;
-
-        favs.forEach((chave) => {
-            const item = indice.find((i) => i.chave === chave);
-            if (!item) return;
-            const clone = item.el.cloneNode(true);
-            clone.classList.remove('oculto');
-            const acoes = clone.querySelector('.lei-acoes');
-            const tag = document.createElement('span');
-            tag.className = 'lei-tag';
-            tag.textContent = item.grupo;
-            acoes.prepend(tag);
-            listaFixadas.appendChild(clone);
-            visiveis++;
-        });
-
-        qtdFixadas.textContent = String(visiveis);
-        grupoFixadas.classList.toggle('oculto', visiveis === 0 || buscaAtiva);
-        atualizarEstrelas(favs);
+    function contarFixadas() {
+        const n = listaFixadas.querySelectorAll('.lei').length;
+        qtdFixadas.textContent = String(n);
+        grupoFixadas.classList.toggle('oculto', n === 0 || filtro.value.trim() !== '');
     }
 
-    function alternarFav(chave) {
-        const favs = lerFavs();
-        const i = favs.indexOf(chave);
-        if (i >= 0) favs.splice(i, 1);
-        else favs.push(chave);
-        salvarFavs(favs);
-        renderFixadas();
+    function cardDe(item) {
+        const div = document.createElement('div');
+        div.className = 'card lei';
+        div.dataset.chave = item.chave;
+        div.dataset.sigla = item.sigla;
+        div.dataset.nome = item.nome;
+        div.dataset.url = item.url;
+        const topo = document.createElement('div');
+        topo.className = 'lei-topo';
+        const sig = document.createElement('span');
+        sig.className = 'lei-sigla';
+        sig.textContent = item.sigla;
+        const acoes = document.createElement('div');
+        acoes.className = 'lei-acoes';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'fav';
+        btn.dataset.fav = item.chave;
+        btn.dataset.sigla = item.sigla;
+        btn.dataset.nome = item.nome;
+        btn.dataset.url = item.url;
+        btn.dataset.ementa = item.ementa || '';
+        btn.setAttribute('aria-label', `Favoritar ${item.sigla}`);
+        acoes.appendChild(btn);
+        topo.append(sig, acoes);
+        const a = document.createElement('a');
+        a.className = 'lei-link';
+        a.href = item.url;
+        a.textContent = item.nome;
+        div.append(topo, a);
+        if (item.ementa && item.ementa !== item.nome) {
+            const p = document.createElement('p');
+            p.className = 'lei-ementa';
+            p.textContent = item.ementa;
+            div.appendChild(p);
+        }
+        if (item.revogada) {
+            const m = document.createElement('div');
+            m.className = 'lei-meta';
+            m.innerHTML = '<span class="revogada">Revogada</span>';
+            div.appendChild(m);
+        }
+        return div;
+    }
+
+    async function alternarFav(btn) {
+        const chave = btn.dataset.fav;
+        const querer = !btn.classList.contains('ativo');
+        marcarEstrelas(chave, querer);
+        try {
+            const r = await fetch(URL_FAV.replace('__L__', encodeURIComponent(chave)), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': TOKEN },
+                body: JSON.stringify({ favorita: querer }),
+            });
+            if (!r.ok) throw new Error(r.status);
+        } catch (e) {
+            marcarEstrelas(chave, !querer);
+            alert('Não consegui salvar a favorita. Tente de novo.');
+            return;
+        }
+        const existente = listaFixadas.querySelector(`.lei[data-chave="${CSS.escape(chave)}"]`);
+        if (querer && !existente) {
+            listaFixadas.prepend(cardDe({
+                chave,
+                sigla: btn.dataset.sigla || chave,
+                nome: btn.dataset.nome || chave,
+                url: btn.dataset.url,
+                ementa: btn.dataset.ementa || '',
+            }));
+        } else if (!querer && existente) {
+            existente.remove();
+        }
+        marcarEstrelas(chave, querer);
+        contarFixadas();
     }
 
     document.addEventListener('click', (ev) => {
@@ -285,25 +330,121 @@
         if (!btn) return;
         ev.preventDefault();
         ev.stopPropagation();
-        alternarFav(btn.dataset.fav);
+        alternarFav(btn);
     });
 
+    // Favoritas antigas, que ficavam só neste navegador: sobem para o banco uma vez.
+    (async function importarAntigas() {
+        let antigas = [];
+        try { antigas = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (e) {}
+        if (!Array.isArray(antigas) || !antigas.length) return;
+        try {
+            const r = await fetch(URL_IMPORTAR, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': TOKEN },
+                body: JSON.stringify({ leis: antigas }),
+            });
+            if (!r.ok) return;
+            localStorage.removeItem(STORAGE_KEY);
+            if ((await r.json()).importadas > 0) location.reload();
+        } catch (e) {}
+    })();
+
+    // ---------- Pesquisa ----------
     let saltoAtual = null;
+    let pedido = 0;
+    let espera = null;
 
     function detectarSalto(raw) {
-        const limpo = raw.trim();
-        const m = limpo.match(/^(.+?)\s+(?:art\.?\s*)?(\d+(?:-[a-zA-Z])?)$/i);
+        const m = raw.trim().match(/^(.+?)\s+(?:art\.?\s*)?(\d+(?:-[a-zA-Z])?)$/i);
         if (!m) return null;
         const cand = compacto(m[1]);
         if (!cand) return null;
         const alvo = indice.find((i) => i.chavesSalto.includes(cand));
         if (!alvo) return null;
-        const art = m[2].toLowerCase();
-        return {
-            item: alvo,
-            artigo: m[2].toUpperCase(),
-            url: `${alvo.url}#${alvo.prefixo}art-${art}`,
-        };
+        return { item: alvo, artigo: m[2].toUpperCase(), url: `${alvo.url}#${alvo.prefixo}art-${m[2].toLowerCase()}` };
+    }
+
+    const grupoTrechos = document.getElementById('grupoTrechos');
+    const listaTrechos = document.getElementById('listaTrechos');
+    const qtdTrechos = document.getElementById('qtdTrechos');
+
+    // Trecho vem com \x01...\x02 em volta das palavras achadas: vira <mark> sem usar innerHTML.
+    function trechoDe(t) {
+        const a = document.createElement('a');
+        a.className = 'card trecho';
+        a.href = t.url;
+        const onde = document.createElement('div');
+        onde.className = 'trecho-onde';
+        const sig = document.createElement('span');
+        sig.className = 'lei-sigla';
+        sig.textContent = t.sigla;
+        const art = document.createElement('span');
+        art.className = 'art';
+        art.textContent = t.rotulo || '';
+        onde.append(sig, art);
+        if (t.nome && t.nome !== t.sigla) {
+            const nome = document.createElement('span');
+            nome.className = 'nome';
+            nome.textContent = t.nome;
+            onde.appendChild(nome);
+        }
+        const p = document.createElement('p');
+        t.trecho.split('\x01').forEach((parte, i) => {
+            const [achado, resto] = i === 0 ? ['', parte] : (parte.includes('\x02') ? parte.split('\x02') : [parte, '']);
+            if (achado) {
+                const m = document.createElement('mark');
+                m.textContent = achado;
+                p.appendChild(m);
+            }
+            if (resto) p.appendChild(document.createTextNode(resto));
+        });
+        a.append(onde, p);
+        return a;
+    }
+
+    function limparAcervo() {
+        listaTrechos.innerHTML = '';
+        grupoTrechos.classList.add('oculto');
+        listaAcervo.innerHTML = '';
+        statusAcervo.textContent = '';
+        grupoAcervo.classList.add('oculto');
+    }
+
+    async function pesquisarAcervo(raw) {
+        const meu = ++pedido;
+        grupoAcervo.classList.remove('oculto');
+        if (!INDICE_OK) {
+            statusAcervo.textContent = 'O índice do acervo ainda não foi criado (php artisan concursos:indexar-leis).';
+            return;
+        }
+        statusAcervo.textContent = 'Pesquisando…';
+        let dados;
+        try {
+            const r = await fetch(`${URL_PESQUISA}?q=${encodeURIComponent(raw)}`, { headers: { Accept: 'application/json' } });
+            dados = await r.json();
+        } catch (e) {
+            if (meu === pedido) statusAcervo.textContent = 'Não consegui pesquisar agora.';
+            return;
+        }
+        if (meu !== pedido) return;
+        // As leis do material que já aparecem na lista de baixo não se repetem aqui.
+        const doMaterial = new Set(indice.filter((i) => !i.el.classList.contains('oculto')).map((i) => i.chave));
+        const itens = dados.itens.filter((i) => !doMaterial.has(i.chave));
+        listaAcervo.innerHTML = '';
+        itens.forEach((item) => {
+            listaAcervo.appendChild(cardDe(item));
+            marcarEstrelas(item.chave, item.favorita);
+        });
+        qtdAcervo.textContent = dados.itens.length >= 30 ? '30+' : String(itens.length);
+        const trechos = dados.trechos || [];
+        listaTrechos.innerHTML = '';
+        trechos.forEach((t) => listaTrechos.appendChild(trechoDe(t)));
+        qtdTrechos.textContent = String(trechos.length);
+        grupoTrechos.classList.toggle('oculto', !trechos.length);
+        statusAcervo.textContent = itens.length ? '' : (doMaterial.size || trechos.length ? '' : 'Nada no acervo para essa busca.');
+        grupoAcervo.classList.toggle('oculto', !itens.length && (doMaterial.size > 0 || trechos.length > 0));
+        vazio.classList.remove('visivel');
     }
 
     function aplicarFiltro() {
@@ -328,14 +469,10 @@
 
         const termos = q ? q.split(' ') : [];
         let totalVisiveis = 0;
-
         indice.forEach((item) => {
             let bate = true;
-            if (saltoAtual) {
-                bate = item.chave === saltoAtual.item.chave;
-            } else if (termos.length) {
-                bate = termos.every((t) => item.texto.includes(t));
-            }
+            if (saltoAtual) bate = item.chave === saltoAtual.item.chave;
+            else if (termos.length) bate = termos.every((t) => item.texto.includes(t));
             item.el.classList.toggle('oculto', !bate);
             if (bate) totalVisiveis++;
         });
@@ -348,8 +485,16 @@
             if (q && vis > 0) g.open = true;
         });
 
-        grupoFixadas.classList.toggle('oculto', lerFavs().length === 0 || raw.trim() !== '');
-        vazio.classList.toggle('visivel', totalVisiveis === 0);
+        contarFixadas();
+        clearTimeout(espera);
+        if (!saltoAtual && q.length >= 2) {
+            vazio.classList.remove('visivel');
+            espera = setTimeout(() => pesquisarAcervo(raw.trim()), 250);
+        } else {
+            pedido++;
+            limparAcervo();
+            vazio.classList.toggle('visivel', totalVisiveis === 0);
+        }
     }
 
     filtro.addEventListener('input', aplicarFiltro);
@@ -367,10 +512,10 @@
                 window.location.href = saltoAtual.url;
                 return;
             }
-            const visiveis = indice.filter((i) => !i.el.classList.contains('oculto'));
+            const visiveis = Array.from(document.querySelectorAll('#listaAcervo .lei, #gruposLeis .lei:not(.oculto)'));
             if (visiveis.length === 1) {
                 ev.preventDefault();
-                window.location.href = visiveis[0].url;
+                window.location.href = visiveis[0].dataset.url;
             }
         }
     });
@@ -378,19 +523,14 @@
     document.addEventListener('keydown', (ev) => {
         const tag = (document.activeElement?.tagName || '').toLowerCase();
         const editando = tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable;
-
-        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
-            ev.preventDefault();
-            filtro.focus();
-            filtro.select();
-        } else if (ev.key === '/' && !editando && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+        if (((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') || (ev.key === '/' && !editando && !ev.ctrlKey && !ev.metaKey && !ev.altKey)) {
             ev.preventDefault();
             filtro.focus();
             filtro.select();
         }
     });
 
-    renderFixadas();
+    document.querySelectorAll('.fav[data-fav]').forEach((b) => marcarEstrelas(b.dataset.fav, b.classList.contains('ativo')));
 })();
 </script>
 @endsection

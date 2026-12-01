@@ -267,6 +267,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
         Route::get('/legislacao/buscar', [\App\Http\Controllers\Concursos\LeisController::class, 'buscar'])->name('leis.buscar');
         Route::get('/legislacao/acervo', [\App\Http\Controllers\Concursos\LeisController::class, 'acervo'])->name('leis.acervo');
+        Route::get('/legislacao/pesquisar', [\App\Http\Controllers\Concursos\LeisController::class, 'pesquisar'])->name('leis.pesquisar');
+        Route::post('/legislacao/favoritas/importar', [\App\Http\Controllers\Concursos\LeisController::class, 'importarFavoritas'])->name('leis.favoritas.importar');
+        Route::post('/legislacao/{lei}/favorita', [\App\Http\Controllers\Concursos\LeisController::class, 'favoritar'])->where('lei', '[a-z][a-z0-9]*')->name('leis.favoritar');
         Route::get('/jurisprudencia/{tipo}/{numero}', [\App\Http\Controllers\Concursos\LeisController::class, 'juris'])->where(['tipo' => '[a-z]+', 'numero' => '\d{1,6}'])->name('juris.show');
         Route::get('/legislacao/{lei}', [\App\Http\Controllers\Concursos\LeisController::class, 'show'])->where('lei', '[a-z][a-z0-9]*')->name('leis.show');
         Route::get('/legislacao/{lei}/artigos/{artigo}', [\App\Http\Controllers\Concursos\LeisController::class, 'artigo'])->where(['lei' => '[a-z][a-z0-9]*', 'artigo' => '\d+(-[A-Za-z])?'])->name('leis.artigo');

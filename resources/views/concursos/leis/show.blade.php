@@ -13,6 +13,12 @@
     /* Cabeçalho com a busca fica preso no topo; colado, some a ementa e o título encolhe. */
     .cab { position: sticky; top: 0; z-index: 20; transition: padding .15s; }
     .cab h1 { font-size: 22px; margin: 0 0 4px; transition: font-size .15s; }
+    .cab .titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .fav-lei { border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; border-radius: 99px;
+        padding: 4px 12px; font: inherit; font-size: 13px; white-space: nowrap; transition: color .15s, border-color .15s; }
+    .fav-lei:hover, .fav-lei.ativo { color: var(--warn); border-color: var(--warn); }
+    .fav-lei.ativo { background: var(--warn-soft); }
+    .cab.colado .fav-lei { padding: 2px 10px; }
     .cab .ementa { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
     .cab.colado { padding-top: 10px; padding-bottom: 10px; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 6px 16px rgba(0,0,0,.08); }
     .cab.colado h1 { font-size: 16px; }
@@ -93,7 +99,11 @@
 
 @section('content')
 <header class="card cab">
-    <h1>{{ $lei['nome'] }}</h1>
+    <div class="titulo">
+        <h1>{{ $lei['nome'] }}</h1>
+        <button type="button" class="fav-lei @if ($favorita) ativo @endif" id="favLei" aria-pressed="{{ $favorita ? 'true' : 'false' }}"
+                data-url="{{ route('concursos.leis.favoritar', $chave) }}">{{ $favorita ? '★ Favorita' : '☆ Favoritar' }}</button>
+    </div>
     @if (!empty($meta['ementa']))<p class="ementa">{{ $meta['ementa'] }}</p>@endif
     <div class="ferr">
         <form id="ir" class="ferr" onsubmit="return false">
@@ -236,6 +246,24 @@
     const urlMarca = @json(route('concursos.leis.marcar', [$chave, '__A__']));
     const token = @json(csrf_token());
     const contagem = { marcado: @json($nMarcados), nota: @json($nNotas) };
+
+    const favLei = document.getElementById('favLei');
+    favLei.addEventListener('click', async () => {
+        const querer = !favLei.classList.contains('ativo');
+        const pintar = (on) => {
+            favLei.classList.toggle('ativo', on);
+            favLei.textContent = on ? '★ Favorita' : '☆ Favoritar';
+            favLei.setAttribute('aria-pressed', on ? 'true' : 'false');
+        };
+        pintar(querer);
+        try {
+            const r = await fetch(favLei.dataset.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': token }, body: JSON.stringify({ favorita: querer }) });
+            if (!r.ok) throw new Error(r.status);
+        } catch (e) {
+            pintar(!querer);
+            alert('Não consegui salvar a favorita. Tente de novo.');
+        }
+    });
 
     document.getElementById('ir').addEventListener('submit', () => {
         const v = document.querySelector('#ir input').value.trim().toLowerCase().replace(/[^0-9a-z-]/g, '');
