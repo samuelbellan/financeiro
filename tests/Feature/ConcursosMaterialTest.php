@@ -618,6 +618,22 @@ MD;
         $this->assertSame(['teste', 'refazer_erradas', [$q1->id, $q2->id]], [$nova->modo, $nova->tipo, $nova->questoes]);
     }
 
+    public function test_rodada_aberta_ganha_as_questoes_do_caderno_que_chegaram_depois(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $q2->forceFill(['cadernos_tec' => null])->save(); // ainda não importada no caderno quando começou
+        $u = $this->actingAs($this->user);
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'todas', 'modo' => 'teste', 'iniciar' => 1]));
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $this->assertSame([$q1->id], $r->questoes);
+
+        $q2->forceFill(['cadernos_tec' => [['id' => '900', 'nome' => 'C01. INV', 'data' => '2026-11-20', 'errou' => false, 'feita' => true]]])->save();
+        $u->get(route('concursos.material.rodada', [$material, $r]))->assertOk();
+        $this->assertSame([$q1->id, $q2->id], $r->fresh()->questoes);
+    }
+
     public function test_teste_com_limite_estourado_e_entregue_ao_abrir(): void
     {
         $material = $this->cadernoComCertaEErrada();
