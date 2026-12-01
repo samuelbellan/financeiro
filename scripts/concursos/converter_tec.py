@@ -78,19 +78,40 @@ def numero_caderno(nome):
     return m.group(1) if m else None
 
 
+def gabarito_do_comentario(q, ce):
+    """Questão não resolvida: o TEC não manda o gabarito, mas o comentário do professor termina em
+    "Gabarito: X" (ou "Certo"/"Errado"). Devolve a letra (C/E no certo/errado) ou ''."""
+    texto = html_texto((q.get('comentario') or {}).get('texto'))[0]
+    if ce:
+        m = re.findall(r'gabarito\W{0,20}(certo|errado|correto|incorreto|falso|verdadeiro)', texto, re.I)
+        return ('C' if m[-1].lower() in ('certo', 'correto', 'verdadeiro') else 'E') if m else ''
+    m = re.findall(r'gabarito\W{0,20}(?:(?:letra|alternativa|item|op[cç][aã]o)\W{0,5})?\(?([A-E])\b', texto, re.I) \
+        or re.findall(r'(?:resposta|correta)\W{0,10}(?:letra|alternativa)\W{0,5}\(?([A-E])\b', texto, re.I)
+    return m[-1].upper() if m else ''
+
+
 def questao_saida(q):
     """Uma questão do TEC no formato de MaterialQuestoesImportador."""
     enun, fig = html_texto(q['enunciado'])
     alts = [html_texto(x)[0] for x in q['alternativas']]
     ce = q['tipo'] == 'CERTO_ERRADO'
-    if ce:
-        gab, marcada = ('C' if q['correta'] == 1 else 'E'), ('C' if q['marcada'] == 1 else 'E')
+    if q.get('correta') is None:  # não resolvida no TEC
+        gab = gabarito_do_comentario(q, ce)
+    elif ce:
+        gab = 'C' if q['correta'] == 1 else 'E'
     else:
-        gab, marcada = chr(64 + q['correta']), chr(64 + q['marcada'])
+        gab = chr(64 + q['correta'])
+    if q.get('marcada') is None:
+        marcada = None
+    elif ce:
+        marcada = 'C' if q['marcada'] == 1 else 'E'
+    else:
+        marcada = chr(64 + q['marcada'])
     if fig:
         enun += f"\n\n(Esta questão tem {'figura' if fig == 1 else str(fig) + ' figuras'}: veja no TEC, #{q['id']}.)"
     origem = ' · '.join(str(x) for x in [q.get('banca'), q.get('ano'), q.get('orgao'), q.get('cargo')] if x)
-    com = [f"No TEC você marcou {marcada}; gabarito {gab}." + (' Questão marcada como desatualizada no TEC.' if q.get('desatualizada') else '')]
+    feita = f"No TEC você marcou {marcada}; gabarito {gab}." if marcada else f"Ainda não feita no TEC; gabarito {gab or '?'}."
+    com = [feita + (' Questão marcada como desatualizada no TEC.' if q.get('desatualizada') else '')]
     if q.get('assunto'):
         com.append(f"Assunto: {q['assunto']}")
     if q.get('comentario'):

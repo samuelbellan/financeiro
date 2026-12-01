@@ -119,7 +119,8 @@
           enunciado: q.enunciado, alternativas: q.alternativas, marcada: q.alternativaSelecionada,
           correta: q.numeroAlternativaCorreta, resolvida, errou,
         };
-        if (errou && q.possuiComentario) {
+        // Não resolvida (caderno do app): o TEC não manda o gabarito; o converter_tec.py tira do comentário.
+        if ((errou || !resolvida) && q.possuiComentario) {
           await esp(PAUSA);
           const c = await get(`/api/questoes/${q.idQuestao}/comentario?tokenPreVisualizacao=`);
           if (c && c.comentario) {
