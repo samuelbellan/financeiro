@@ -106,7 +106,7 @@
 
 <div class="card rolar">
     <table class="res">
-        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th>@if ($teste)<th class="opc">Tempo</th>@endif<th></th></tr></thead>
+        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th>@if ($teste)<th class="opc">Tempo</th>@endif<th>Questão</th></tr></thead>
         <tbody>
             @foreach ($itens as $it)
                 <tr>
@@ -121,7 +121,7 @@
                     <td class="opc">{{ $it['gabarito'] }}</td>
                     <td class="opc">{{ $it['certeza'] ?? '—' }}</td>
                     @if ($teste)<td class="opc n">{{ $dur($it['seg']) }}</td>@endif
-                    <td>@if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener">TEC</a>@endif</td>
+                    <td>@if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener" title="Abrir no TEC">{{ $it['tec_n'] }}</a>@endif</td>
                 </tr>
             @endforeach
         </tbody>

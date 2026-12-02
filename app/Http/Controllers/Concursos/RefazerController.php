@@ -9,6 +9,7 @@ use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\MaterialRodada;
 use App\Models\Concursos\MaterialTentativa;
+use App\Models\Concursos\MaterialTinta;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\ComentarioGemini;
 use App\Services\Concursos\DesempenhoQuestoes;
@@ -341,8 +342,8 @@ class RefazerController extends Controller
         $qs = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])->whereKey($rodada->questoes)->get())->keyBy('id');
         $respostas = $teste ? collect() : $rodada->respostas();
         $fila = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()
-            ->map(function (MaterialQuestao $q) use ($respostas, $teste) {
-                $tela = $this->paraTela($q);
+            ->map(function (MaterialQuestao $q) use ($respostas, $teste, $rodada) {
+                $tela = $this->paraTela($q, $rodada->id);
                 if ($teste) { // nada que entregue o gabarito antes da hora
                     $tela['tec'] = null;
                     $tela['antes'] = null;
@@ -484,6 +485,7 @@ class RefazerController extends Controller
                 'acertou' => $respostas[$q->id]->acertou ?? null,
                 'certeza' => isset($respostas[$q->id]) ? (MaterialQuestao::CERTEZAS[$respostas[$q->id]->certeza] ?? null) : null,
                 'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
+                'tec_n' => $q->id_externo,
                 'seg' => $tempos[$q->id] ?? null,
             ]);
         $rodadas = ($rodada->caderno_tec
@@ -630,12 +632,39 @@ class RefazerController extends Controller
     public function salvarTinta(Request $request, MaterialQuestao $questao, Documento $documento): JsonResponse
     {
         abort_unless($questao->material->user_id === $request->user()->id, 404);
+        // Cada vez que a questão é feita tem a sua: a da rodada (?rodada= na URL) ou a avulsa do dia.
+        $rodadaId = $request->integer('rodada') ?: null;
+        if ($rodadaId) {
+            $rodada = MaterialRodada::find($rodadaId);
+            abort_unless($rodada && $rodada->user_id === $request->user()->id && $rodada->tem($questao->id), 404);
+        }
+        $tinta = $this->tintaLimpa($request, $documento, 4000);
+        $vez = MaterialTinta::daVez($questao->id, $rodadaId);
+        if ($tinta) {
+            $vez->forceFill(['tinta' => $tinta])->save();
+        } elseif ($vez->exists) {
+            $vez->delete();
+        }
+
+        return response()->json(['tinta' => $tinta]);
+    }
+
+    /** Traços da caneta na página de "Meus comentários" (mesmo formato; a página cresce mais). */
+    public function salvarMeuTinta(Request $request, MaterialQuestao $questao, Documento $documento): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $questao->forceFill(['meu_tinta' => $this->tintaLimpa($request, $documento, 20000)])->save();
+
+        return response()->json(['tinta' => $questao->meu_tinta]);
+    }
+
+    private function tintaLimpa(Request $request, Documento $documento, int $maxExtra): ?array
+    {
         $dados = $request->validate(['tracos' => ['present', 'array'], 'extra' => ['nullable', 'integer']]);
         $tracos = $documento->limparTinta($dados['tracos']);
-        $extra = max(0, min(4000, (int) ($dados['extra'] ?? 0)));
-        $questao->forceFill(['tinta' => $tracos || $extra ? ['tracos' => $tracos, 'extra' => $extra] : null])->save();
+        $extra = max(0, min($maxExtra, (int) ($dados['extra'] ?? 0)));
 
-        return response()->json(['tinta' => $questao->tinta]);
+        return $tracos || $extra ? ['tracos' => $tracos, 'extra' => $extra] : null;
     }
 
     /**
@@ -818,8 +847,10 @@ class RefazerController extends Controller
         return $b !== '' && !preg_match('/^\d{4}$/', $b) ? $b : null;
     }
 
-    private function paraTela(MaterialQuestao $q): array
+    private function paraTela(MaterialQuestao $q, ?int $rodadaId = null): array
     {
+        $tintas = $q->tintas()->with('rodada')->orderByDesc('updated_at')->orderByDesc('id')->get();
+        $vez = $tintas->first(fn ($t) => $t->daVezDe($rodadaId));
         // Itens "I. … II. …" que o PDF juntou numa linha voltam a ficar um por linha.
         $quebra = fn (string $t) => preg_replace('/\s+(?=(?:I|II|III|IV|V|VI)\s?[.\-–)]\s)/u', "\n", $t);
         $antes = $q->ultimaTentativa
@@ -834,8 +865,13 @@ class RefazerController extends Controller
             'comentario' => route('concursos.material.questoes.comentario', $q),
             'meu_comentario' => $q->meu_comentario, // limpo ao salvar (HtmlComentario)
             'meu_comentario_url' => route('concursos.material.questoes.meu-comentario', $q),
-            'tinta' => $q->tinta,
-            'tinta_url' => route('concursos.material.questoes.tinta', $q),
+            'tinta' => $vez?->tinta,
+            'tinta_url' => route('concursos.material.questoes.tinta', ['questao' => $q, 'rodada' => $rodadaId]),
+            // As outras vezes, da mais nova para a mais velha, para consultar sem misturar com a de agora.
+            'tintas_antes' => $tintas->reject(fn ($t) => $t === $vez)
+                ->map(fn ($t) => ['rotulo' => $t->rotulo(), 'tinta' => $t->tinta])->values()->all(),
+            'meu_tinta' => $q->meu_tinta,
+            'meu_tinta_url' => route('concursos.material.questoes.meu-tinta', $q),
             'anexos' => route('concursos.material.anexos.store', $q->material_id),
             'caderno' => $q->secao?->titulo,
             'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo,

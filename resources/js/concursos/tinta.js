@@ -12,17 +12,23 @@ export const TINTAS = {
     marca: { nome: 'Marca-texto', tam: 22 },
 };
 
-/** Contorno do traço (perfect-freehand) como "d" de um path SVG. */
-export function caminho(traco, final = true) {
+/** Espessura opcional do traço (w): 1 fina, 2 média (padrão, sem w), 3 grossa. */
+export const ESPESSURAS = { 1: 0.6, 2: 1, 3: 1.8 };
+export const tamanho = traco => (TINTAS[traco.c] ?? TINTAS.preto).tam * (ESPESSURAS[traco.w] ?? 1);
+
+/**
+ * Contorno do traço (perfect-freehand) como "d" de um path SVG. opc.cru: largura constante (sem
+ * pressão) e sem suavizar nem "endireitar": o traço sai exatamente por onde a caneta passou.
+ */
+export function caminho(traco, final = true, opc = {}) {
     const pts = [];
     for (let i = 0; i < traco.p.length; i += 3) pts.push([traco.p[i], traco.p[i + 1], traco.p[i + 2]]);
-    const tinta = TINTAS[traco.c] ?? TINTAS.preto;
     const contorno = getStroke(pts, {
-        size: tinta.tam,
-        thinning: traco.c === 'marca' ? 0 : 0.55,
-        smoothing: 0.5,
-        streamline: 0.45,
-        simulatePressure: !!traco.s,
+        size: tamanho(traco),
+        thinning: opc.cru || traco.c === 'marca' ? 0 : 0.55,
+        smoothing: opc.cru ? 0 : 0.5,
+        streamline: opc.cru ? 0 : 0.45,
+        simulatePressure: !opc.cru && !!traco.s,
         last: final,
     });
     if (!contorno.length) return '';

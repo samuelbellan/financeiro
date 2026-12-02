@@ -41,7 +41,7 @@ class MaterialRodada extends ConcursosModel
 
     public function rotuloTipo(): string
     {
-        return self::TIPOS[$this->tipo] ?? 'erradas do caderno';
+        return self::TIPOS[$this->tipo ?? ''] ?? 'erradas do caderno';
     }
 
     public function material(): BelongsTo

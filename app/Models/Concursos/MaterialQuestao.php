@@ -17,7 +17,7 @@ class MaterialQuestao extends ConcursosModel
 
     public const CERTEZAS = ['sei' => 'Sei', 'acho' => 'Acho', 'chute' => 'Chute'];
 
-    protected $casts = ['alternativas' => 'array', 'revisar_em' => 'date', 'data_tec' => 'date', 'trechos_errados' => 'array', 'alternativas_html' => 'array', 'original_questao' => 'array', 'cadernos_tec' => 'array', 'tinta' => 'array'];
+    protected $casts = ['alternativas' => 'array', 'revisar_em' => 'date', 'data_tec' => 'date', 'trechos_errados' => 'array', 'alternativas_html' => 'array', 'original_questao' => 'array', 'cadernos_tec' => 'array', 'meu_tinta' => 'array'];
 
     /**
      * Situação calculada (substitui o status manual dos pontos):
@@ -94,6 +94,12 @@ class MaterialQuestao extends ConcursosModel
     public function tentativas(): HasMany
     {
         return $this->hasMany(MaterialTentativa::class, 'questao_id');
+    }
+
+    /** Rabiscos da caneta por cima da questão, um por rodada (ou por dia, fora de rodada). */
+    public function tintas(): HasMany
+    {
+        return $this->hasMany(MaterialTinta::class, 'questao_id');
     }
 
     public function ultimaTentativa(): HasOne
