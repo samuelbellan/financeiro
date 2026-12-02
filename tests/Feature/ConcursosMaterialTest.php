@@ -790,6 +790,33 @@ MD;
         $this->actingAs(User::factory()->create())->putJson($url, ['html' => 'x'])->assertNotFound();
     }
 
+    public function test_caneta_na_pagina_de_meus_comentarios(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $url = route('concursos.material.questoes.meu-tinta', $q1);
+
+        $this->actingAs($this->user)->putJson($url, ['tracos' => [
+            ['c' => 'verde', 'p' => [10, 20, 0.5, 30, 40, 0.6]],
+            ['c' => 'azul', 'w' => 3, 'p' => [1, 2, 0.5]],
+            ['c' => 'azul', 'w' => 9, 'p' => [1, 2, 0.5]],
+        ], 'extra' => 99999])->assertOk();
+        $tinta = $q1->fresh()->meu_tinta;
+        $this->assertArrayNotHasKey('w', $tinta['tracos'][0]); // média: sem w
+        $this->assertSame(3, $tinta['tracos'][1]['w']); // grossa
+        $this->assertArrayNotHasKey('w', $tinta['tracos'][2]); // espessura inválida cai fora
+        $this->assertSame(20000, $tinta['extra']); // a página cresce mais que o espaço da questão
+        $this->assertSame('verde', $tinta['tracos'][0]['c']);
+        $this->assertSame(0, \App\Models\Concursos\MaterialTinta::count()); // não mexe nos rabiscos da questão
+
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertOk()->assertSee('data-meu-pagina', false)->assertSee('"meu_tinta_url"', false);
+
+        $this->actingAs($this->user)->putJson($url, ['tracos' => [], 'extra' => 0])->assertOk();
+        $this->assertNull($q1->fresh()->meu_tinta);
+        $this->actingAs(User::factory()->create())->putJson($url, ['tracos' => []])->assertNotFound();
+    }
+
     public function test_rabiscos_da_caneta_na_questao(): void
     {
         $this->importarQuestoes();
@@ -800,20 +827,69 @@ MD;
             'tracos' => [['c' => 'azul', 'p' => [10, 20, 0.5, 30, 99999, 2]], ['c' => 'roxo', 'p' => [1, 2, 0.5]], 'lixo'],
             'extra' => 99999,
         ])->assertOk();
-        $tinta = $q1->fresh()->tinta;
+        $tinta = \App\Models\Concursos\MaterialTinta::sole()->tinta;
         $this->assertSame(4000, $tinta['extra']);
         $this->assertCount(2, $tinta['tracos']);
         $this->assertSame([10, 20, 0.5, 30, 20000, 1], $tinta['tracos'][0]['p']); // presos aos limites
         $this->assertSame('preto', $tinta['tracos'][1]['c']); // tinta desconhecida vira preto
 
-        // Vai junto com a questão na fila.
+        // Vai junto com a questão na fila (é a avulsa de hoje).
         $this->actingAs($this->user)->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1]))
-            ->assertOk()->assertSee('✍ Caneta')->assertSee('"tinta_url"', false);
+            ->assertOk()->assertSee('✍ Caneta')->assertSee('"tinta_url"', false)->assertSee('"extra":4000', false);
 
         $this->actingAs($this->user)->putJson($url, ['tracos' => [], 'extra' => 0])->assertOk();
-        $this->assertNull($q1->fresh()->tinta);
+        $this->assertSame(0, \App\Models\Concursos\MaterialTinta::count());
 
         $this->actingAs(User::factory()->create())->putJson($url, ['tracos' => []])->assertNotFound();
+    }
+
+    public function test_rabiscos_separados_por_vez_que_a_questao_foi_feita(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $material = $q1->material;
+        $u = $this->actingAs($this->user);
+        $nova = fn () => \App\Models\Concursos\MaterialRodada::create([
+            'material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '1', 'titulo' => 'C22',
+            'questoes' => [$q1->id], 'tipo' => 'todas', 'modo' => 'estudo',
+        ]);
+        $traco = fn (string $c) => ['tracos' => [['c' => $c, 'p' => [10, 20, 0.5, 30, 40, 0.5]]], 'extra' => 0];
+
+        $r1 = $nova();
+        $u->putJson(route('concursos.material.questoes.tinta', ['questao' => $q1, 'rodada' => $r1->id]), $traco('azul'))->assertOk();
+        $u->putJson(route('concursos.material.questoes.tinta', ['questao' => $q1, 'rodada' => $r1->id]), $traco('verde'))->assertOk(); // a mesma vez
+        $this->assertSame('verde', \App\Models\Concursos\MaterialTinta::sole()->tinta['tracos'][0]['c']);
+
+        // Rodada nova: folha limpa, e a de antes aparece para consultar.
+        $r2 = $nova();
+        $tela = fn ($r) => collect($this->viewData($u->get(route('concursos.material.rodada', [$material, $r])), 'fila'))->first();
+        $q = $tela($r2);
+        $this->assertNull($q['tinta']);
+        $this->assertStringContainsString('rodada=' . $r2->id, $q['tinta_url']);
+        $this->assertCount(1, $q['tintas_antes']);
+        $this->assertSame('verde', $q['tintas_antes'][0]['tinta']['tracos'][0]['c']);
+        $this->assertStringStartsWith('Rodada de ', $q['tintas_antes'][0]['rotulo']);
+
+        $u->putJson($q['tinta_url'], $traco('vermelho'))->assertOk();
+        $this->assertSame(2, \App\Models\Concursos\MaterialTinta::count());
+        // Rever a primeira rodada mostra os rabiscos dela, com os da segunda entre os de outras vezes.
+        $q = $tela($r1);
+        $this->assertSame('verde', $q['tinta']['tracos'][0]['c']);
+        $this->assertSame('vermelho', $q['tintas_antes'][0]['tinta']['tracos'][0]['c']);
+
+        // Fora de rodada é a avulsa do dia; rodada de outro aluno ou sem a questão não vale.
+        $u->putJson(route('concursos.material.questoes.tinta', $q1), $traco('preto'))->assertOk();
+        $this->assertSame(1, \App\Models\Concursos\MaterialTinta::whereNull('rodada_id')->count());
+        $outra = \App\Models\Concursos\MaterialRodada::create([
+            'material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '1', 'titulo' => 'X',
+            'questoes' => [], 'tipo' => 'todas', 'modo' => 'estudo',
+        ]);
+        $u->putJson(route('concursos.material.questoes.tinta', ['questao' => $q1, 'rodada' => $outra->id]), $traco('azul'))->assertNotFound();
+    }
+
+    private function viewData($resp, string $key)
+    {
+        return $resp->assertOk()->viewData($key);
     }
 
     public function test_questao_editada_com_imagem_e_restaurada(): void

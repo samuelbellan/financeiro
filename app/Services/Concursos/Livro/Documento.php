@@ -237,7 +237,7 @@ class Documento
         return $this->limparTracos($tracos, 1600, 20000, -600);
     }
 
-    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1}, com as coordenadas presas aos limites. */
+    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1, w?: 1|3}, com as coordenadas presas aos limites. */
     private function limparTracos(mixed $lista, float $xMax, float $yMax, float $min = -50): array
     {
         $tracos = [];
@@ -261,6 +261,9 @@ class Documento
             $traco = ['c' => array_key_exists($t['c'] ?? '', self::TINTAS) ? $t['c'] : 'preto', 'p' => $p];
             if (!empty($t['s'])) {
                 $traco['s'] = 1;
+            }
+            if (in_array($t['w'] ?? null, [1, 3], true)) { // espessura: 1 fina, 3 grossa (sem w = média)
+                $traco['w'] = $t['w'];
             }
             $tracos[] = $traco;
         }

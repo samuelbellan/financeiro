@@ -85,22 +85,51 @@
     .com-corpo > :first-child { margin-top: 0; } .com-corpo > :last-child { margin-bottom: 0; }
     .com-corpo p { margin: 0 0 8px; } .com-corpo h4, .com-corpo h3 { margin: 12px 0 6px; font-size: 14px; }
     .com-corpo ul, .com-corpo ol { margin: 0 0 8px; padding-left: 20px; }
-    /* Questão + "Meus comentários" ao lado (em tela estreita, embaixo). */
+    /* Questão ocupando a largura toda; o cartão "Meus comentários" ao lado foi retirado (a página de anotações segue no diálogo). */
     .wrap:has(.quiz-grade) { max-width: 1260px; }
-    .quiz-grade { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+    .quiz-grade > .meu { display: none; }
+    .quiz-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
     .quiz-grade > #quiz { margin: 0; }
-    .meu { position: sticky; top: 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 24px); }
+    .meu { position: sticky; top: 12px; margin: 0; padding: 0; overflow: hidden; }
+    .meu-abrir { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 16px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+    .meu-abrir:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+    .meu-abrir:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     .meu-topo { display: flex; align-items: baseline; gap: 8px; }
     .meu-topo h2 { font-size: 15px; margin: 0; flex: 1; }
-    .meu-status { font-size: 12px; color: var(--muted); }
+    .meu-status { font-size: 12px; color: var(--muted); font-weight: 400; }
     .meu-status.erro { color: var(--no); }
-    .meu-corpo { min-height: 160px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); font-size: 15px; line-height: 1.55; outline: none; }
-    .meu-corpo:focus { border-color: var(--accent); }
+    .meu-previa { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; min-height: 64px; font-size: 14px; line-height: 1.5; color: var(--ink); border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); white-space: pre-line; }
+    .meu-previa.vazia { color: var(--muted); }
+    .meu-rodape { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+    .meu-abrir-acao { color: var(--accent); font-weight: 600; }
+    @media (max-width: 1000px) { .quiz-grade { grid-template-columns: minmax(0, 1fr); } .meu { position: static; } }
+    /* Página inteira de "Meus comentários": texto + caneta em qualquer lugar (questao-tinta.js). */
+    dialog.meu-pagina { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--ink); display: none; flex-direction: column; overscroll-behavior: contain; }
+    dialog.meu-pagina[open] { display: flex; animation: surgir .18s ease-out; }
+    dialog.meu-pagina::backdrop { background: rgba(0,0,0,.35); }
+    .meu-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); padding-top: max(8px, env(safe-area-inset-top)); border-bottom: 1px solid var(--line); background: var(--card); box-shadow: 0 2px 10px rgba(0,0,0,.06); z-index: 2; }
+    .meu-barra-tit { flex: 1 1 200px; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meu-q { font-size: 12px; color: var(--muted); margin-left: 4px; }
+    .meu-ferr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    .meu-ferr button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 8px; cursor: pointer; touch-action: manipulation; }
+    .meu-ferr button:hover { background: var(--bg); }
+    .meu-ferr button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 15%, transparent); outline: 2px solid var(--accent); }
+    .meu-ferr button:disabled { opacity: .4; cursor: default; }
+    .meu-ferr .tinta { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: middle; }
+    .meu-ferr .tinta.preto { background: var(--ink); } .meu-ferr .tinta.azul { background: #2563eb; } .meu-ferr .tinta.vermelho { background: #dc2626; }
+    .meu-ferr .tinta.verde { background: #16a34a; } .meu-ferr .tinta.marca { background: #facc15; border-radius: 3px; width: 22px; height: 13px; }
+    .meu-fechar { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 18px; cursor: pointer; touch-action: manipulation; }
+    .meu-fechar:hover { background: var(--bg); }
+    .meu-rolo { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+    .meu-folha { max-width: 920px; margin: 0 auto; padding: 28px 32px; border-radius: 12px; background-color: var(--card); background-image: linear-gradient(transparent 31px, color-mix(in srgb, var(--line) 70%, transparent) 32px); background-size: 100% 32px; background-position: 0 27px; box-shadow: 0 1px 3px rgba(0,0,0,.08), 0 8px 30px rgba(0,0,0,.06); }
+    .meu-corpo { min-height: 64px; outline: none; font-size: 17px; line-height: 32px; color: var(--ink); caret-color: var(--accent); }
     .meu-corpo:empty::before { content: attr(data-vazio); color: var(--muted); pointer-events: none; }
-    .meu-corpo p { margin: 0 0 8px; } .meu-corpo ul, .meu-corpo ol { margin: 0 0 8px; padding-left: 20px; }
-    .meu-corpo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
-    .meu .com-barra { margin-top: 0; }
-    @media (max-width: 1000px) { .quiz-grade { grid-template-columns: minmax(0, 1fr); } .meu { position: static; max-height: none; } }
+    .meu-corpo p, .meu-corpo div { margin: 0; } .meu-corpo ul, .meu-corpo ol { margin: 0; padding-left: 24px; }
+    .meu-corpo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 8px 0; }
+    .meu-extra { display: block; }
+    .meu-folha.caneta-ligada { cursor: crosshair; }
+    .meu-folha.caneta-ligada .meu-corpo { cursor: crosshair; }
+    @media (max-width: 640px) { .meu-rolo { padding: 0; } .meu-folha { border-radius: 0; padding: 18px 16px; box-shadow: none; } .meu-ferr button { min-width: 38px; padding: 0 7px; } .meu-barra-tit { flex-basis: calc(100% - 60px); } }
     .com-corpo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
     /* Alça para redimensionar imagem nos campos em edição (comentário e questão). */
     .img-redim { position: absolute; z-index: 60; pointer-events: none; outline: 2px solid var(--accent); border-radius: 6px; }
@@ -168,12 +197,15 @@
     .q-area { position: relative; }
     .q-area svg.q-tinta { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 5; }
     .q-area svg.q-tinta.oculta { display: none; }
+    .q-area svg.q-tinta.antes { opacity: .4; } /* rabiscos de outra vez, só para consultar */
+    .tinta-antes { max-width: 240px; cursor: pointer; }
     .q-tinta path.tinta { fill: var(--ink); } .q-tinta path.tinta.azul { fill: #2563eb; } .q-tinta path.tinta.vermelho { fill: #dc2626; }
     .q-tinta path.tinta.verde { fill: #16a34a; } .q-tinta path.tinta.marca { fill: #facc15; opacity: .45; } .q-tinta path.apagando { opacity: .15; }
     .q-area.caneta-ligada { cursor: crosshair; -webkit-user-select: none; user-select: none; }
     .q-area.caneta-ligada .opt { cursor: crosshair; }
     .q-extra { margin-top: 8px; border: 1px dashed var(--line); border-radius: 10px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
     .q-extra.vazio { display: none; }
+    .q-extra.com-antes { display: block; } /* espaço das contas de outra vez (questao-tinta.js) */
     .caneta-q { position: sticky; top: 8px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 4px 14px rgba(0,0,0,.12); }
     .caneta-q button { border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 13px; min-width: 32px; height: 30px; padding: 0 8px; border-radius: 7px; cursor: pointer; }
     .caneta-q button:hover { background: var(--bg); }
@@ -182,6 +214,9 @@
     .caneta-q .tinta { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; }
     .caneta-q .tinta.preto { background: var(--ink); } .caneta-q .tinta.azul { background: #2563eb; } .caneta-q .tinta.vermelho { background: #dc2626; }
     .caneta-q .tinta.verde { background: #16a34a; } .caneta-q .tinta.marca { background: #facc15; border-radius: 3px; width: 20px; height: 12px; }
+    /* Espessura da linha (fina, média, grossa): um traço com a grossura de cada uma. */
+    .caneta-q .esp, .meu-ferr .esp { display: inline-block; width: 18px; border-radius: 99px; background: var(--ink); vertical-align: middle; transform: rotate(-30deg); }
+    .esp.e1 { height: 2px; } .esp.e2 { height: 4px; } .esp.e3 { height: 7px; }
     .caneta-q .sep { width: 1px; align-self: stretch; margin: 4px 2px; background: var(--line); }
     .caneta-q .dica { font-size: 12px; color: var(--muted); margin-left: auto; padding: 0 6px; }
     #quiz [data-caneta][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
@@ -240,6 +275,8 @@
         <div class="meta" data-meta></div>
         <div class="q-topo" data-q-topo>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
+            <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações</button>
+            <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
             <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta</button>
             <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
@@ -251,9 +288,14 @@
             <button type="button" data-tinta="verde" title="Verde"><span class="tinta verde"></span></button>
             <button type="button" data-tinta="marca" title="Marca-texto"><span class="tinta marca"></span></button>
             <span class="sep" aria-hidden="true"></span>
+            <button type="button" data-espessura="1" title="Linha fina"><span class="esp e1"></span></button>
+            <button type="button" data-espessura="2" title="Linha média"><span class="esp e2"></span></button>
+            <button type="button" data-espessura="3" title="Linha grossa"><span class="esp e3"></span></button>
+            <span class="sep" aria-hidden="true"></span>
             <button type="button" data-borracha title="Borracha (o botão lateral da caneta também apaga)">⌫</button>
             <button type="button" data-desfazer title="Desfazer">↶</button>
             <button type="button" data-espaco title="Mais espaço em branco embaixo da questão, para fazer conta">+ espaço</button>
+            <button type="button" data-menos-espaco title="Tirar espaço em branco de baixo da questão (não corta o que você rabiscou)">− espaço</button>
             <button type="button" data-limpar title="Apagar todos os rabiscos desta questão">Limpar</button>
             <span class="dica">Toque sem arrastar continua escolhendo · o dedo rola</span>
         </div>
@@ -326,22 +368,50 @@
             </div>
         </div>
     </div>
-    <aside class="card meu" data-meu aria-label="Meus comentários">
-        <div class="meu-topo"><h2>Meus comentários</h2><span class="meu-status" data-meu-status role="status" aria-live="polite"></span></div>
-        <div class="meu-corpo" contenteditable="true" data-meu-corpo data-vazio="Sua anotação sobre esta questão: por que errou, o que lembrar, a pegadinha… (salva sozinho)"></div>
-        <div class="com-barra">
-            <div class="ferr">
-                <button type="button" class="btn mini" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
-                <button type="button" class="btn mini" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
-                <button type="button" class="btn mini" data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
-                <button type="button" class="btn mini" data-cmd="insertUnorderedList" title="Lista">•</button>
-                <button type="button" class="btn mini" data-cmd="hiliteColor" title="Marca-texto">🖍</button>
-                <button type="button" class="btn mini" data-meu-img title="Inserir imagem (também dá para colar ou arrastar)">🖼</button>
-                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-meu-arquivo hidden multiple>
-            </div>
-        </div>
+    <aside class="card meu" data-meu>
+        <button type="button" class="meu-abrir" data-meu-abrir aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">
+            <span class="meu-topo"><h2>Meus comentários</h2><span class="meu-status" data-meu-status-mini></span></span>
+            <span class="meu-previa" data-meu-previa></span>
+            <span class="meu-rodape"><span data-meu-info></span><span class="meu-abrir-acao">Abrir página ↗</span></span>
+        </button>
     </aside>
     </div>
+    <dialog class="meu-pagina" data-meu-pagina aria-label="Meus comentários da questão">
+        <div class="meu-barra">
+            <div class="meu-barra-tit"><b>Meus comentários</b> <span class="meu-q" data-meu-q></span> <span class="meu-status" data-meu-status role="status" aria-live="polite"></span></div>
+            <div class="meu-ferr" role="toolbar" aria-label="Texto">
+                <button type="button" data-cmd="bold" title="Negrito (Ctrl+B)"><b>B</b></button>
+                <button type="button" data-cmd="italic" title="Itálico (Ctrl+I)"><i>I</i></button>
+                <button type="button" data-cmd="underline" title="Sublinhado (Ctrl+U)"><u>U</u></button>
+                <button type="button" data-cmd="insertUnorderedList" title="Lista">• Lista</button>
+                <button type="button" data-cmd="hiliteColor" title="Marca-texto no texto">🖍</button>
+                <button type="button" data-meu-img title="Inserir imagem (também dá para colar ou arrastar)">🖼</button>
+                <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-meu-arquivo hidden multiple>
+            </div>
+            <div class="meu-ferr meu-tintas" role="toolbar" aria-label="Caneta" data-meu-paleta>
+                <button type="button" data-meu-caneta aria-pressed="false" title="Mouse e dedo também desenham (a caneta já escreve sempre)">✍ Desenhar</button>
+                <button type="button" data-tinta="preto" title="Preto"><span class="tinta preto"></span></button>
+                <button type="button" data-tinta="azul" title="Azul"><span class="tinta azul"></span></button>
+                <button type="button" data-tinta="vermelho" title="Vermelho"><span class="tinta vermelho"></span></button>
+                <button type="button" data-tinta="verde" title="Verde"><span class="tinta verde"></span></button>
+                <button type="button" data-tinta="marca" title="Marca-texto"><span class="tinta marca"></span></button>
+                <button type="button" data-espessura="1" title="Linha fina"><span class="esp e1"></span></button>
+                <button type="button" data-espessura="2" title="Linha média"><span class="esp e2"></span></button>
+                <button type="button" data-espessura="3" title="Linha grossa"><span class="esp e3"></span></button>
+                <button type="button" data-borracha title="Borracha (o botão lateral da caneta também apaga)">⌫</button>
+                <button type="button" data-desfazer title="Desfazer traço (Ctrl+Z fora do texto)">↶</button>
+                <button type="button" data-espaco title="Mais papel em branco embaixo">+ página</button>
+                <button type="button" data-limpar title="Apagar todos os traços desta página">Limpar</button>
+            </div>
+            <button type="button" class="meu-fechar" data-meu-fechar title="Fechar (Esc)" aria-label="Fechar">✕</button>
+        </div>
+        <div class="meu-rolo" data-meu-rolo>
+            <div class="meu-folha q-area" data-meu-folha>
+                <div class="meu-corpo" contenteditable="true" data-meu-corpo data-vazio="Digite aqui ou escreva com a caneta em qualquer lugar da página: por que errou, o que lembrar, a pegadinha… (salva sozinho)"></div>
+                <div class="meu-extra" data-meu-extra></div>
+            </div>
+        </div>
+    </dialog>
     <div class="card fim" data-fim hidden>
         <h2 data-fim-titulo></h2>
         <ul data-fim-lista></ul>
@@ -937,15 +1007,53 @@
         } finally { com.enviando--; }
     }
 
-    // "Meus comentários": anotação própria da questão, ao lado dela; salva sozinho ao parar de digitar,
-    // ao sair do campo e ao trocar de questão.
-    const meu = { corpo: $('[data-meu-corpo]'), status: $('[data-meu-status]'), q: null, timer: null, sujo: false };
+    // "Meus comentários": anotação própria da questão. Ao lado fica só um cartão com a prévia; o
+    // clique abre a página inteira (texto + caneta, questao-tinta.js). Salva sozinho ao parar de
+    // digitar, ao sair do campo, ao fechar a página e ao trocar de questão.
+    const meu = { corpo: $('[data-meu-corpo]'), status: $('[data-meu-status]'), mini: $('[data-meu-status-mini]'), pagina: $('[data-meu-pagina]'), q: null, timer: null, sujo: false };
     function pintarMeu(q) {
         if (meu.sujo) salvarMeu();
         meu.q = q; meu.sujo = false;
         meu.corpo.innerHTML = q.meu_comentario ?? '';
         meu.status.textContent = ''; meu.status.classList.remove('erro');
+        $('[data-meu-q]').textContent = `· questão ${i + 1} de ${fila.length}`;
+        pintarPreviaMeu();
     }
+    function pintarPreviaMeu() {
+        const q = meu.q; if (!q) return;
+        const tmp = document.createElement('div'); tmp.innerHTML = q === meu.q ? meu.corpo.innerHTML : (q.meu_comentario ?? '');
+        tmp.querySelectorAll('p, div, li, br').forEach(n => n.after('\n'));
+        const txt = tmp.textContent.replace(/\n{3,}/g, '\n\n').trim();
+        const imgs = tmp.querySelectorAll('img').length, tracos = q.meu_tinta?.tracos?.length ?? 0;
+        const previa = $('[data-meu-previa]');
+        previa.textContent = txt || (imgs || tracos ? '' : 'Toque para abrir sua página de anotações desta questão: digite ou escreva com a caneta.');
+        previa.classList.toggle('vazia', !txt);
+        previa.hidden = !txt && (imgs || tracos);
+        $('[data-meu-info]').textContent = [tracos ? `✍ ${tracos} traço${tracos === 1 ? '' : 's'}` : '', imgs ? `🖼 ${imgs}` : ''].filter(Boolean).join(' · ');
+        meu.mini.textContent = meu.status.textContent === 'Não salvo' ? 'Não salvo' : '';
+        meu.mini.classList.toggle('erro', !!meu.mini.textContent);
+    }
+    window.addEventListener('meu-tinta:mudou', pintarPreviaMeu);
+    function abrirMeu() {
+        if (!meu.q || meu.pagina.open) return;
+        meu.pagina.showModal();
+        meu.pagina.append(rd.caixa); // a alça de imagem precisa ficar na camada do diálogo
+        meu.pagina.dispatchEvent(new Event('meu:aberta'));
+        // No mouse, já dá para digitar; no tablet, sem teclado pulando na frente da caneta.
+        if (matchMedia('(pointer: fine)').matches) {
+            meu.corpo.focus();
+            const sel = getSelection(); sel.selectAllChildren(meu.corpo); sel.collapseToEnd();
+        } else $('[data-meu-fechar]').focus();
+    }
+    $('[data-meu-abrir]').addEventListener('click', abrirMeu);
+    $('[data-meu-botao]').addEventListener('click', abrirMeu);
+    $('[data-meu-fechar]').addEventListener('click', () => meu.pagina.close());
+    meu.pagina.addEventListener('close', () => {
+        if (meu.sujo) salvarMeu();
+        document.body.append(rd.caixa); rd.img = null; rd.caixa.hidden = true;
+        pintarPreviaMeu();
+        $('[data-meu-botao]').focus({ preventScroll: true });
+    });
     /** Salva o texto do campo agora (o HTML e a questão são pegos já, antes de qualquer espera). */
     function htmlMeu() {
         const c = meu.corpo.cloneNode(true);
@@ -969,6 +1077,7 @@
         } catch (err) {
             if (q === meu.q) { meu.sujo = true; meu.status.textContent = 'Não salvo'; meu.status.classList.add('erro'); }
         }
+        if (q === meu.q && !meu.pagina.open) pintarPreviaMeu();
     }
     meu.corpo.addEventListener('input', () => {
         meu.sujo = true; meu.status.textContent = '…'; meu.status.classList.remove('erro');
@@ -989,7 +1098,8 @@
     function posicionarAlca() {
         if (!rd.img?.isConnected || !campoDa(rd.img)) { rd.img = null; rd.caixa.hidden = true; return; }
         const r = rd.img.getBoundingClientRect();
-        Object.assign(rd.caixa.style, { left: `${r.left + scrollX}px`, top: `${r.top + scrollY}px`, width: `${r.width}px`, height: `${r.height}px` });
+        const fora = rd.caixa.parentElement === document.body ? [scrollX, scrollY] : [0, 0]; // no diálogo: fixo na tela
+        Object.assign(rd.caixa.style, { left: `${r.left + fora[0]}px`, top: `${r.top + fora[1]}px`, width: `${r.width}px`, height: `${r.height}px` });
         rd.caixa.querySelector('.img-redim-tam').textContent = `${Math.round(r.width)} px`;
         rd.caixa.hidden = false;
     }
