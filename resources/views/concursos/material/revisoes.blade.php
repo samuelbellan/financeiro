@@ -42,6 +42,24 @@
     .registro ul .num { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
     @media (max-width: 680px) { .registro ul .tipo { display: none; } }
 
+    /* escolha da bateria */
+    dialog.escolher { width: min(480px, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 20px; box-shadow: 0 24px 64px rgba(0,0,0,.3); }
+    dialog.escolher::backdrop { background: rgba(10,12,18,.45); }
+    dialog.escolher h2 { font-size: 17px; margin: 0 0 14px; line-height: 1.3; }
+    dialog.escolher fieldset { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 6px; }
+    dialog.escolher legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 6px; }
+    dialog.escolher .op { display: flex; align-items: flex-start; gap: 10px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+    dialog.escolher .op:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+    dialog.escolher .op:has(input:disabled) { opacity: .45; cursor: not-allowed; }
+    dialog.escolher .op input { margin-top: 4px; accent-color: var(--accent); }
+    dialog.escolher .op b { display: block; font-size: 15px; }
+    dialog.escolher .op small { color: var(--muted); font-size: 12.5px; }
+    dialog.escolher .limite { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: -4px 0 14px 34px; }
+    dialog.escolher .limite input { width: 90px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 5px 8px; font: inherit; }
+    dialog.escolher .limite[hidden], dialog.escolher .acoes a[hidden] { display: none; }
+    dialog.escolher .acoes { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+    dialog.escolher .acoes a { margin-right: auto; font-size: 13px; }
+
     .livro-card { animation: surgir .4s var(--mola) both; transition: border-color .15s, box-shadow .2s, transform .2s; }
     .livro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(16,24,40,.08); }
 
@@ -79,6 +97,11 @@
     $etq = fn (?int $v) => $v === null ? 'neutra' : ($v >= 80 ? 'dom' : ($v >= 60 ? 'rev' : 'err'));
     $quando = fn ($d) => $d ? ($d->isToday() ? 'hoje' : ($d->isYesterday() ? 'ontem' : $d->format('d/m'))) : '—';
     $abrir = fn (array $c, string $situacao) => route('concursos.material.refazer', [$c['material'], 'caderno_tec' => $c['id'], 'situacao' => $situacao, 'iniciar' => 1]);
+    // Clicar num caderno abre a escolha (quais questões e o modo); o href fica para quem abre em outra aba.
+    $escolha = fn (array $c, ?string $resultado = null) => json_encode([
+        'url' => route('concursos.material.refazer', $c['material']), 'id' => $c['id'], 'nome' => $c['nome'],
+        'erradas' => $c['erradas'], 'certas' => $c['feitas'] - $c['erradas'], 'total' => $c['total'], 'resultado' => $resultado,
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 @endphp
 <div class="cabeca"><h1>Revisões</h1>
     <form method="POST" action="{{ route('concursos.tec.vigia') }}" target="_blank" title="Baixa do TEC os cadernos finalizados que ainda não estão no app e importa as questões (precisa do Chrome deste PC, logado no TEC, com a extensão do vigia)">
@@ -90,7 +113,7 @@
 <section class="card fila" aria-labelledby="adicionados-titulo">
     <div class="secao-titulo"><h2 id="adicionados-titulo">Últimos cadernos adicionados</h2></div>
     @forelse ($adicionados as $c)
-        <a class="fila-item" href="{{ $abrir($c, $c['feitas'] ? 'erradas_tec' : 'todas') }}">
+        <a class="fila-item" href="{{ $abrir($c, $c['feitas'] ? 'erradas_tec' : 'todas') }}" data-escolher="{{ $escolha($c) }}">
             <span class="etq neutra" title="questões no caderno">{{ $c['total'] }} q</span>
             <span class="fila-texto">
                 <b>{{ $c['nome'] }}</b>
@@ -107,13 +130,15 @@
     <div class="secao-titulo"><h2 id="feitos-titulo">Últimos cadernos feitos</h2></div>
     @forelse ($feitos as $c)
         @php $u = $c['ultimo']; @endphp
-        <a class="fila-item" href="{{ $u['rodada'] ? route($u['terminada'] ? 'concursos.material.rodada.resultado' : 'concursos.material.rodada', [$c['material'], $u['rodada']]) : $abrir($c, 'erradas_tec') }}">
+        @php $continuar = $u['rodada'] && !$u['terminada']; @endphp
+        <a class="fila-item" href="{{ $u['rodada'] ? route($u['terminada'] ? 'concursos.material.rodada.resultado' : 'concursos.material.rodada', [$c['material'], $u['rodada']]) : $abrir($c, 'erradas_tec') }}"
+           @unless ($continuar) data-escolher="{{ $escolha($c, $u['rodada'] ? route('concursos.material.rodada.resultado', [$c['material'], $u['rodada']]) : null) }}" @endunless>
             <span class="etq {{ $etq($u['pct']) }}" title="acerto">{{ $u['pct'] === null ? '—' : $u['pct'] . '%' }}</span>
             <span class="fila-texto">
                 <b>{{ $c['nome'] }}</b>
                 <span><i class="ponto-cor" style="background: {{ $c['material']->cor() }}"></i>{{ $c['material']->titulo }} · {{ $quando($u['quando']) }} no {{ $u['onde'] }} · {{ $u['feitas'] }}/{{ $u['de'] }} questões</span>
             </span>
-            <span class="fila-ir">{{ $u['onde'] === 'app' && !$u['terminada'] ? 'Continuar →' : 'Ver →' }}</span>
+            <span class="fila-ir">{{ $continuar ? 'Continuar →' : 'Fazer →' }}</span>
         </a>
     @empty
         <div class="fila-vazia">Nenhum caderno feito ainda.</div>
@@ -219,4 +244,61 @@
     </ul>
 </section>
 
+<dialog class="escolher" data-escolha aria-labelledby="escolha-titulo">
+    <form method="GET" data-escolha-form>
+        <h2 id="escolha-titulo" data-escolha-nome></h2>
+        <input type="hidden" name="caderno_tec">
+        <input type="hidden" name="iniciar" value="1">
+        <fieldset>
+            <legend>Quais questões</legend>
+            <label class="op"><input type="radio" name="situacao" value="erradas_tec"><span><b>Erradas no TEC</b><small data-n="erradas"></small></span></label>
+            <label class="op"><input type="radio" name="situacao" value="certas_tec"><span><b>Certas no TEC</b><small data-n="certas"></small></span></label>
+            <label class="op"><input type="radio" name="situacao" value="todas"><span><b>Todas do caderno</b><small data-n="total"></small></span></label>
+        </fieldset>
+        <fieldset>
+            <legend>Modo</legend>
+            <label class="op"><input type="radio" name="modo" value="estudo" checked><span><b>Resolução normal</b><small>corrige questão a questão</small></span></label>
+            <label class="op"><input type="radio" name="modo" value="teste"><span><b>Teste</b><small>gabarito só na entrega, com cronômetro</small></span></label>
+            <div class="limite" data-limite-box hidden>Limite <input type="number" name="limite" min="1" max="600" placeholder="sem" disabled> min</div>
+            <label class="op"><input type="radio" name="modo" value="ver"><span><b>Só visualizar as resolvidas</b><small>com o resultado, as anotações e a caneta, sem responder de novo</small></span></label>
+        </fieldset>
+        <div class="acoes">
+            <a data-escolha-resultado hidden>Ver o resultado da última rodada</a>
+            <button type="button" class="btn" data-escolha-fechar>Cancelar</button>
+            <button type="submit" class="btn main">Começar</button>
+        </div>
+    </form>
+</dialog>
+@endsection
+
+@section('js')
+<script>
+(() => {
+    const dlg = document.querySelector('[data-escolha]'), form = dlg.querySelector('form');
+    const limite = form.querySelector('[name=limite]'), limiteBox = dlg.querySelector('[data-limite-box]');
+    const ajustar = () => { const t = form.modo.value === 'teste'; limiteBox.hidden = !t; limite.disabled = !t; };
+    form.addEventListener('change', ajustar);
+    dlg.querySelector('[data-escolha-fechar]').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+    const qtd = n => n === 1 ? '1 questão' : `${n} questões`;
+    document.addEventListener('click', e => {
+        const a = e.target.closest('[data-escolher]');
+        if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        const c = JSON.parse(a.dataset.escolher);
+        form.action = c.url;
+        form.caderno_tec.value = c.id;
+        dlg.querySelector('[data-escolha-nome]').textContent = c.nome;
+        ['erradas', 'certas', 'total'].forEach(k => {
+            dlg.querySelector(`[data-n="${k}"]`).textContent = c[k] ? qtd(c[k]) : (k === 'total' ? '' : 'nenhuma neste caderno');
+            form.querySelector(`[name=situacao][value="${k === 'erradas' ? 'erradas_tec' : k === 'certas' ? 'certas_tec' : 'todas'}"]`).disabled = !c[k];
+        });
+        form.querySelector(`[name=situacao][value="${c.erradas ? 'erradas_tec' : 'todas'}"]`).checked = true;
+        const res = dlg.querySelector('[data-escolha-resultado]');
+        res.hidden = !c.resultado; if (c.resultado) res.href = c.resultado;
+        ajustar();
+        dlg.showModal();
+    });
+})();
+</script>
 @endsection

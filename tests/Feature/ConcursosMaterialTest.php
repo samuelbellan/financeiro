@@ -638,6 +638,36 @@ MD;
         $this->assertCount(2, \App\Models\Concursos\MaterialRodada::latest('id')->first()->questoes);
     }
 
+    public function test_so_visualizar_mostra_as_resolvidas_com_o_resultado_sem_criar_rodada(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        // q1 só feita no TEC (marcou A); q2 refeita no app (certa, com selos).
+        $q1->forceFill(['resultado_tec' => 'errada', 'comentario' => 'No TEC você marcou A; gabarito B.'])->save();
+        \App\Models\Concursos\MaterialTentativa::create(['questao_id' => $q2->id, 'user_id' => $this->user->id, 'resposta' => 'E', 'acertou' => true, 'certeza' => 'sei', 'selos' => ['E' => 'certeza']]);
+        $u = $this->actingAs($this->user);
+        $ver = fn (string $situacao) => $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => $situacao, 'modo' => 'ver', 'iniciar' => 1]));
+
+        $resp = $ver('todas')->assertOk()->assertSee('Só visualizando');
+        $fila = collect($this->viewData($resp, 'fila'))->keyBy('id');
+        $this->assertSame([$q1->id, $q2->id], $fila->keys()->sort()->values()->all());
+        $this->assertSame(['A', 'TEC', false], [$fila[$q1->id]['feita']['letra'], $fila[$q1->id]['feita']['r']['onde'], $fila[$q1->id]['feita']['r']['acertou']]);
+        $this->assertSame(['E', 'app', ['E' => 'certeza']], [$fila[$q2->id]['feita']['letra'], $fila[$q2->id]['feita']['r']['onde'], $fila[$q2->id]['feita']['selos']]);
+        $this->assertSame(0, \App\Models\Concursos\MaterialRodada::count());
+
+        // Erradas no TEC: só a q1 (a do caderno, mesmo que no app tenha outro resultado).
+        $this->assertSame([$q1->id], array_column($this->viewData($ver('erradas_tec'), 'fila'), 'id'));
+
+        // Não resolvida em lugar nenhum não aparece.
+        $q1->forceFill(['resultado_tec' => null])->save();
+        $this->assertSame([$q2->id], array_column($this->viewData($ver('todas'), 'fila'), 'id'));
+
+        // Nas Revisões, o caderno abre a escolha da bateria.
+        $u->get(route('concursos.revisoes'))->assertOk()->assertSee('data-escolher', false)
+            ->assertSee('Só visualizar as resolvidas')->assertSee('Erradas no TEC');
+    }
+
     public function test_modo_teste_so_corrige_na_entrega_e_guarda_o_tempo(): void
     {
         $material = $this->cadernoComCertaEErrada();

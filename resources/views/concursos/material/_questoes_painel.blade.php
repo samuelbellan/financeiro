@@ -225,6 +225,7 @@
                 <select name="modo" data-modo>
                     <option value="estudo" @selected(($f['modo'] ?? 'estudo') === 'estudo')>Estudo · corrige na hora</option>
                     <option value="teste" @selected(($f['modo'] ?? null) === 'teste')>Teste · gabarito só no fim, com cronômetro</option>
+                    <option value="ver" @selected(($f['modo'] ?? null) === 'ver')>Só visualizar as já resolvidas</option>
                 </select>
             </label>
             <label>Limite do teste (min)

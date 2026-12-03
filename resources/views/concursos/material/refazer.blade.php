@@ -87,6 +87,7 @@
     .motivo button:hover { border-color: var(--no); }
     .motivo button.on { background: var(--no); border-color: var(--no); color: #fff; }
     .motivo .desc { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.2em; }
+    #quiz.so-ver [data-certeza], #quiz.so-ver [data-responder-box], #quiz.so-ver [data-cron-q] { display: none !important; }
     .res { border-radius: 10px; padding: 10px 14px; margin: 14px 0 10px; font-weight: 700; animation: surgir .3s var(--mola); }
     .res.ok::before { content: '✓'; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; animation: carimbo .45s var(--mola); }
     @keyframes carimbo { from { transform: scale(0) rotate(-30deg); } }
@@ -282,8 +283,11 @@
             </div>
         @endif
     @endisset
+    @if (!empty($visualizar))
+        <div class="rodada-topo"><span><b>Só visualizando:</b> {{ count($fila) }} {{ count($fila) === 1 ? 'questão já resolvida' : 'questões já resolvidas' }}, com o resultado da última vez · anotações, caneta e causa do erro continuam editáveis</span></div>
+    @endif
     <div class="quiz-grade">
-    <div class="card" id="quiz">
+    <div class="card{{ !empty($visualizar) ? ' so-ver' : '' }}" id="quiz">
         <div class="barra">
             <div class="nav-q">
                 <button type="button" class="btn mini" data-ant title="Questão anterior (←)" aria-label="Questão anterior">‹ Anterior</button>
@@ -875,7 +879,10 @@
         res.className = 'res';
         void res.offsetWidth; // reinicia a animação de entrada
         res.className = 'res ' + (r.acertou ? 'ok' : 'no');
-        res.textContent = r.acertou ? `Acertou! Gabarito: ${nome(r.gabarito)}` : `Errou. Você marcou ${nome(letra)}; o gabarito é ${nome(r.gabarito)}.`;
+        const quando = r.onde ? `No ${r.onde}${r.quando ? ' em ' + r.quando : ''}: ` : '';
+        res.textContent = quando
+            ? `${quando}${r.acertou ? 'acertou' : 'errou'}${letra && !r.acertou ? ` (marcou ${nome(letra)})` : ''}. Gabarito: ${nome(r.gabarito)}.`
+            : r.acertou ? `Acertou! Gabarito: ${nome(r.gabarito)}` : `Errou. Você marcou ${nome(letra)}; o gabarito é ${nome(r.gabarito)}.`;
         $('[data-porque]').hidden = true;
         grifarErros(q, letra, r.acertou);
         pintarMotivo(r);
