@@ -82,12 +82,28 @@ def gabarito_do_comentario(q, ce):
     """Questão não resolvida: o TEC não manda o gabarito, mas o comentário do professor termina em
     "Gabarito: X" (ou "Certo"/"Errado"). Devolve a letra (C/E no certo/errado) ou ''."""
     texto = html_texto((q.get('comentario') or {}).get('texto'))[0]
+    # Do mais explícito ao menos: "Gabarito: X", "Resposta: (letra) X", e uma linha só com "Letra X" /
+    # "Item errado" (fecho comum dos comentários). Vale o primeiro padrão que achar.
     if ce:
-        m = re.findall(r'gabarito\W{0,20}(certo|errado|correto|incorreto|falso|verdadeiro)', texto, re.I)
-        return ('C' if m[-1].lower() in ('certo', 'correto', 'verdadeiro') else 'E') if m else ''
-    m = re.findall(r'gabarito\W{0,20}(?:(?:letra|alternativa|item|op[cç][aã]o)\W{0,5})?\(?([A-E])\b', texto, re.I) \
-        or re.findall(r'(?:resposta|correta)\W{0,10}(?:letra|alternativa)\W{0,5}\(?([A-E])\b', texto, re.I)
-    return m[-1].upper() if m else ''
+        valor = r'(certo|errado|correto|incorreto|falso|verdadeiro)'
+        padroes = [rf'gabarito\W{{0,20}}{valor}', rf'resposta\W{{0,10}}{valor}',
+                   rf'^\W*(?:item|assertiva|afirmativa)\s+{valor}\W*$']
+        for p in padroes:
+            m = re.findall(p, texto, re.I | re.M)
+            if m:
+                return 'C' if m[-1].lower() in ('certo', 'correto', 'verdadeiro') else 'E'
+        return ''
+    # A letra não pode ser artigo ("gabarito, a resposta…"): depois dela não vem palavra.
+    letra = r'(?:(?:[ée]\s+)?(?:a\s+)?(?:letra|alternativa|item|op[cç][aã]o)\W{0,5})?\(?([A-E])\b(?![ \t]*[^\W\d_])'
+    # (padrão, usa a primeira ocorrência?) O "Gabarito: X" do topo vale mais que a discussão que vem depois.
+    padroes = [(rf'(?:gabarito|resposta)[^:\n|]{{0,40}}?:\s*{letra}', True),
+               (r'^\W*(?:letra|alternativa|gabarito)\s*\(?([A-E])\)?\W*$', False),
+               (rf'(?:gabarito|resposta|correta)\W{{0,10}}{letra}', False)]
+    for p, primeira in padroes:
+        m = re.findall(p, texto, re.I | re.M)
+        if m:
+            return (m[0] if primeira else m[-1]).upper()
+    return ''
 
 
 def questao_saida(q):

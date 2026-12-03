@@ -1,6 +1,9 @@
 <?php
 
 return [
+
+    // Fuso do aluno: o app grava em UTC, mas "hoje" e os dias da semana na aba Revisões seguem este.
+    'fuso' => env('CONCURSOS_FUSO', 'America/Cuiaba'),
     /*
     | Liga o módulo novo de concursos (meta diária, questões, curadoria).
     | true só no PC servidor, onde está o Postgres local; false na nuvem,

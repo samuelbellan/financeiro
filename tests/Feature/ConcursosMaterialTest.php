@@ -461,7 +461,77 @@ MD;
             ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.');
 
         $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertOk()
-            ->assertSee('Desempenho por matéria')->assertSee('Prazos Inventados');
+            ->assertSee('Desempenho por matéria')->assertDontSee('Pontos de atenção');
+    }
+
+    public function test_causa_do_erro_favorita_selos_e_tempo_viram_estatistica(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first(); // gabarito B
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first(); // CE, gabarito E
+        $u = $this->actingAs($this->user);
+
+        // Errou com selos (letra inválida e selo desconhecido somem) e tempo.
+        $r = $u->postJson(route('concursos.material.questoes.responder', $q1), [
+            'resposta' => 'A', 'certeza' => 'acho', 'tempo' => 42, 'selos' => json_encode(['A' => 'acho', 'B' => 'errada', 'C' => 'acho', 'A ' => 'x']),
+        ])->assertOk()->assertJson(['acertou' => false, 'motivo' => null]);
+        $t = \App\Models\Concursos\MaterialTentativa::sole();
+        $this->assertSame([42, ['A' => 'acho', 'B' => 'errada']], [$t->tempo_seg, $t->selos]);
+        $this->assertSame(route('concursos.material.tentativas.motivo', $t), $r->json('motivo_url'));
+
+        // Causa do erro: marca, troca, inválida recusa; acerto não tem causa.
+        $u->postJson($r->json('motivo_url'), ['motivo' => 'confusao'])->assertOk()->assertJson(['motivo' => 'confusao']);
+        $u->postJson($r->json('motivo_url'), ['motivo' => 'inventado'])->assertStatus(422);
+        $this->assertSame('confusao', $t->fresh()->motivo_erro);
+        $ok = $u->postJson(route('concursos.material.questoes.responder', $q2), ['resposta' => 'E', 'certeza' => 'sei', 'tempo' => 10])->json();
+        $this->assertNull($ok['motivo_url']);
+        $acerto = \App\Models\Concursos\MaterialTentativa::where('questao_id', $q2->id)->sole();
+        $u->postJson(route('concursos.material.tentativas.motivo', $acerto), ['motivo' => 'atencao'])->assertNotFound();
+        // De outro aluno, não.
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->postJson(route('concursos.material.tentativas.motivo', $t), ['motivo' => 'atencao'])->assertNotFound();
+        $this->actingAs($outro)->postJson(route('concursos.material.questoes.favorita', $q1))->assertNotFound();
+
+        // Favorita: liga, aparece no filtro e no livro (capítulo e topo); desliga.
+        $u = $this->actingAs($this->user);
+        $u->postJson(route('concursos.material.questoes.favorita', $q1), ['favorita' => 1])->assertJson(['favorita' => true]);
+        $u->get(route('concursos.material.refazer', [$material, 'situacao' => 'favoritas', 'iniciar' => 1]))
+            ->assertSee('Qual o prazo inventado?')->assertDontSee('Item inventado.')->assertSee('"favorita":true', false);
+        $u->get(route('concursos.material.show', $material))->assertSee('★ Favoritas (1)');
+        $u->get(route('concursos.material.capitulo', [$material, $q1->fresh()->capitulo_id]))
+            ->assertSee(route('concursos.material.refazer', [$material, 'ids' => (string) $q1->id, 'situacao' => 'todas', 'iniciar' => 1]));
+
+        // Estatísticas no painel da matéria.
+        $u->get(route('concursos.material.refazer', $material))->assertOk()
+            ->assertSee('Como estou resolvendo')->assertSeeInOrder(['Por que errei', 'Confusão conceitual', '1 · 100%'])
+            ->assertSeeInOrder(['Tempo por questão', 'Média', '26s', 'Nas que acertei', '10s', 'Nas que errei', '42s'])
+            ->assertSeeInOrder(['Certeza por alternativa', '? Acho que é', '1 ·', '0%', '✗ Certeza que está errada', '1 ·', '0%'])
+            ->assertSee('★ 1 favorita');
+
+        $u->postJson(route('concursos.material.questoes.favorita', $q1))->assertJson(['favorita' => false]);
+        $u->get(route('concursos.material.show', $material))->assertDontSee('★ Favoritas (');
+    }
+
+    public function test_revisoes_lista_cadernos_adicionados_feitos_e_a_semana(): void
+    {
+        $this->importarQuestoes();
+        $this->travelTo(\Carbon\Carbon::parse('2026-11-26 10:00')); // quinta
+        $q = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->firstOrFail();
+        $q->forceFill(['cadernos_tec' => [
+            ['id' => '900', 'nome' => 'C01. Feito no TEC', 'data' => '2026-11-24', 'errou' => false, 'feita' => true],
+            ['id' => '901', 'nome' => 'C02. Para fazer APP', 'data' => null, 'errou' => false, 'feita' => false],
+        ]])->save();
+
+        $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertOk()
+            ->assertSeeInOrder(['Últimos cadernos adicionados', 'C02. Para fazer APP', 'para fazer no app', 'Últimos cadernos feitos', '100%', 'C01. Feito no TEC', 'no TEC', 'Esta semana · 23/11 a 29/11', 'Ter 24/11', 'Caderno no TEC']);
+        // Resposta às 02h UTC de quinta é noite de quarta no fuso do aluno.
+        $t = \App\Models\Concursos\MaterialTentativa::create(['questao_id' => $q->id, 'user_id' => $this->user->id, 'resposta' => $q->gabarito, 'acertou' => true, 'certeza' => 'sei']);
+        $t->forceFill(['created_at' => '2026-11-26 02:00:00'])->save();
+        $this->actingAs($this->user)->get(route('concursos.revisoes'))->assertSeeInOrder(['Qua 25/11', 'Refeitas no app']);
+        // Semana anterior: nada.
+        $this->actingAs($this->user)->get(route('concursos.revisoes', ['semana' => 1]))->assertOk()
+            ->assertSee('0/7 dias')->assertDontSee('Caderno no TEC');
     }
 
     public function test_filtra_pelo_caderno_do_tec_mesmo_com_nomes_iguais(): void
@@ -588,10 +658,10 @@ MD;
         // Autosave: guarda resposta, certeza e tempo; letra inválida e questão de fora são ignoradas.
         $dados = fn (array $resp, int $tempo) => ['dados' => json_encode(['respostas' => $resp, 'tempo' => $tempo])];
         $u->postJson(route('concursos.material.rodada.teste', [$material, $r]), $dados([
-            $q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 40], $q2->id => ['r' => 'X', 'seg' => 5], 999999 => ['r' => 'A'],
+            $q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 40, 'selos' => ['A' => 'acho', 'B' => 'errada', 'Z' => 'acho', 'A2' => 'x']], $q2->id => ['r' => 'X', 'seg' => 5], 999999 => ['r' => 'A'],
         ], 50))->assertOk()->assertJson(['ok' => true, 'tempo' => 50]);
         $r->refresh();
-        $this->assertSame(['r' => 'A', 'certeza' => 'chute', 'seg' => 40], $r->respostas[$q1->id]);
+        $this->assertSame(['r' => 'A', 'certeza' => 'chute', 'selos' => ['A' => 'acho', 'B' => 'errada'], 'seg' => 40], $r->respostas[$q1->id]);
         $this->assertNull($r->respostas[$q2->id]['r']);
         $this->assertSame(0, \App\Models\Concursos\MaterialTentativa::count());
         // O tempo não volta para trás (aba antiga mandando menos).
@@ -599,13 +669,13 @@ MD;
         $u->get(route('concursos.material.rodada', [$material, $r]))->assertSee('"tempo":50', false)->assertSee('"certeza":"chute"', false);
 
         // Entrega: q1 errada (A), q2 em branco.
-        $u->post(route('concursos.material.rodada.entregar', [$material, $r]), $dados([$q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 45]], 70))
+        $u->post(route('concursos.material.rodada.entregar', [$material, $r]), $dados([$q1->id => ['r' => 'A', 'certeza' => 'chute', 'seg' => 45, 'selos' => ['A' => 'acho', 'B' => 'errada']]], 70))
             ->assertRedirect(route('concursos.material.rodada.resultado', [$material, $r]));
         $r->refresh();
         $this->assertNotNull($r->terminada_em);
         $this->assertSame(70, $r->tempo_seg);
         $t = \App\Models\Concursos\MaterialTentativa::sole();
-        $this->assertSame([$q1->id, 'A', false, 'chute', $r->id], [$t->questao_id, $t->resposta, $t->acertou, $t->certeza, $t->rodada_id]);
+        $this->assertSame([$q1->id, 'A', false, 'chute', $r->id, 45, ['A' => 'acho', 'B' => 'errada']], [$t->questao_id, $t->resposta, $t->acertou, $t->certeza, $t->rodada_id, $t->tempo_seg, $t->selos]);
         $this->assertSame(1, $q1->fresh()->caixa);
         $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()
             ->assertSee('0/2')->assertSee('em branco')->assertSee('1min 10s de prova')->assertSee('0min 45s')

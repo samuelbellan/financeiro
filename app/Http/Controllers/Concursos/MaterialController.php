@@ -8,6 +8,7 @@ use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
 use App\Services\Concursos\DesempenhoQuestoes;
+use App\Services\Concursos\PainelRevisoes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,34 +33,26 @@ class MaterialController extends Controller
         return view('concursos.material.index', compact('materiais', 'capitulos'));
     }
 
-    /** Aba Revisões: fila do dia e situação das questões de cada matéria. */
-    public function revisoes(Request $request): View
+    /** Aba Revisões: cadernos que entraram e foram feitos por último, desempenho, matérias e a semana. */
+    public function revisoes(Request $request, PainelRevisoes $painel): View
     {
-        $materiais = Material::where('user_id', $request->user()->id)->orderBy('titulo')->get();
+        $userId = $request->user()->id;
+        $materiais = Material::where('user_id', $userId)->orderBy('titulo')->get();
+        $porId = $materiais->keyBy('id');
 
         // Situação calculada pelas questões (última resposta no app ou no TEC + caixa da fila).
         $questoes = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with('tentativas')->whereIn('material_id', $materiais->pluck('id'))
-            ->get(['id', 'material_id', 'ponto_id', 'assunto', 'comentario', 'resultado_tec', 'caixa', 'revisar_em']));
+            ->get(['id', 'material_id', 'resultado_tec', 'caixa', 'revisar_em', 'cadernos_tec', 'created_at']));
         $porMaterial = $questoes->groupBy('material_id');
         $contagens = $porMaterial->map(fn ($qs) => $qs->countBy(fn ($q) => $q->estado())->all() + ['hoje' => $qs->filter(fn ($q) => $q->naFilaHoje())->count(), 'total' => $qs->count()]);
         $desempenho = $porMaterial->map(fn ($qs) => DesempenhoQuestoes::linha($qs));
 
-        // "Para revisar hoje": matérias com questões vencidas na fila.
-        $fila = $materiais->filter(fn ($m) => ($contagens[$m->id]['hoje'] ?? 0) > 0)
-            ->sortByDesc(fn ($m) => $contagens[$m->id]['hoje'])->values();
+        $cadernos = $painel->cadernos($questoes, $porId);
+        $adicionados = $painel->adicionados($cadernos);
+        $feitos = $painel->feitos($cadernos, $questoes);
+        $semana = $painel->semana($userId, $cadernos, $questoes, $porId, min(520, max(0, $request->integer('semana'))));
 
-        // Assuntos do TEC que mais pedem atenção, de todas as matérias.
-        $titulos = $materiais->pluck('titulo', 'id');
-        $atencao = DesempenhoQuestoes::atencao(DesempenhoQuestoes::agrupar(
-            $questoes,
-            fn ($q) => ($a = $q->assuntoTec()) ? [$q->material_id . '|' . $a, $a] : null,
-        )->map(function ($l) use ($titulos) {
-            [$mid, $assunto] = explode('|', $l['id'], 2);
-
-            return $l + ['material_id' => (int) $mid, 'material' => $titulos[$mid] ?? '', 'assunto' => $assunto];
-        }), 10);
-
-        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'fila', 'desempenho', 'atencao'));
+        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'desempenho', 'adicionados', 'feitos', 'semana'));
     }
 
     public function store(Request $request): RedirectResponse

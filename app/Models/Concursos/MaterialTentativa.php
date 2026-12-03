@@ -10,7 +10,39 @@ class MaterialTentativa extends ConcursosModel
 
     protected $table = 'material_tentativas';
 
-    protected $casts = ['acertou' => 'boolean', 'created_at' => 'datetime'];
+    /** Causa do erro, marcada depois de errar (opcional). */
+    public const MOTIVOS = [
+        'desconhecimento' => ['Desconhecimento', 'Não conhecia o conteúdo cobrado.'],
+        'esquecimento' => ['Esquecimento', 'Já tinha estudado, mas não recordou na hora.'],
+        'confusao' => ['Confusão conceitual', 'Sabia o tema, mas troquei ou misturei conceitos.'],
+        'interpretacao' => ['Erro de interpretação', 'Entendi mal o enunciado ou o comando da questão.'],
+        'atencao' => ['Falta de atenção', 'Sabia, mas errei por descuido ("dei mole").'],
+        'tempo' => ['Falta de tempo', 'Não resolvi com calma ou chutei por falta de tempo.'],
+        'nao_especificado' => ['Não especificado', 'Não se encaixa nas demais ou não sei dizer.'],
+    ];
+
+    /** Certeza por alternativa (opcional): o que eu achava de cada uma antes de responder. */
+    public const SELOS = [
+        'certeza' => '✓ Tenho certeza que é',
+        'acho' => '? Acho que é',
+        'errada' => '✗ Certeza que está errada',
+    ];
+
+    protected $casts = ['acertou' => 'boolean', 'created_at' => 'datetime', 'selos' => 'array', 'tempo_seg' => 'integer'];
+
+    /** Só letras da questão e selos conhecidos; vazio vira null. */
+    public static function limparSelos(mixed $selos, array $letras): ?array
+    {
+        $out = [];
+        foreach (is_array($selos) ? $selos : [] as $l => $s) {
+            if (in_array($l, $letras, true) && isset(self::SELOS[$s])) {
+                $out[$l] = $s;
+            }
+        }
+        ksort($out);
+
+        return $out ?: null;
+    }
 
     public function questao(): BelongsTo
     {

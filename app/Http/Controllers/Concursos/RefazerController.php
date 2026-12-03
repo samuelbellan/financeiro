@@ -13,6 +13,7 @@ use App\Models\Concursos\MaterialTinta;
 use App\Services\Concursos\Leis\Citacoes;
 use App\Services\Concursos\ComentarioGemini;
 use App\Services\Concursos\DesempenhoQuestoes;
+use App\Services\Concursos\EstatisticasResolucao;
 use App\Services\Concursos\HtmlComentario;
 use App\Services\Concursos\Livro\Documento;
 use App\Services\Concursos\PreparoQuestao;
@@ -45,6 +46,7 @@ class RefazerController extends Controller
         'errei_app' => 'Errei no app (alguma vez)',
         'reincidentes' => 'Errei 2+ vezes no app',
         'chute' => 'Acertei no chute',
+        'favoritas' => '★ Favoritas',
         'todas' => 'Todas',
     ];
 
@@ -106,6 +108,7 @@ class RefazerController extends Controller
                 'erradas_tec' => $q->resultado_tec === 'errada',
                 'certas_tec' => $q->resultado_tec === 'certa',
                 'nunca' => $q->ultimaTentativa === null,
+                'favoritas' => $q->favorita_em !== null,
                 default => true,
             })
             ->values();
@@ -129,6 +132,7 @@ class RefazerController extends Controller
             'f' => $f,
             'painel' => $this->painel($todas),
             'geral' => DesempenhoQuestoes::linha($todas),
+            'estatisticas' => EstatisticasResolucao::de($todas),
             'resumo' => DesempenhoQuestoes::agrupar($todas, fn ($q) => [$q->secao_id, $q->secao?->titulo ?? '—']),
             'porAssunto' => $porAssunto = DesempenhoQuestoes::agrupar($todas, fn ($q) => [$q->assuntoTec(), $q->assuntoTec()])->sortBy('titulo')->values(),
             'porMes' => DesempenhoQuestoes::agrupar(
@@ -162,6 +166,8 @@ class RefazerController extends Controller
             'resposta' => ['required', Rule::in($questao->opcoes())],
             'certeza' => ['nullable', Rule::in(array_keys(MaterialQuestao::CERTEZAS))],
             'rodada' => ['nullable', 'integer'],
+            'selos' => ['nullable', 'string', 'max:500'], // JSON {letra: certeza|acho|errada}
+            'tempo' => ['nullable', 'integer', 'min:0', 'max:86400'],
         ]);
         $rodada = isset($dados['rodada']) ? MaterialRodada::find($dados['rodada']) : null;
         abort_if($rodada && ($rodada->user_id !== $request->user()->id || !$rodada->tem($questao->id)), 404);
@@ -172,13 +178,15 @@ class RefazerController extends Controller
 
         $acertou = $dados['resposta'] === $questao->gabarito;
         $caixaAntes = $questao->caixa;
-        MaterialTentativa::create([
+        $tentativa = MaterialTentativa::create([
             'questao_id' => $questao->id,
             'user_id' => $request->user()->id,
             'resposta' => $dados['resposta'],
             'acertou' => $acertou,
             'certeza' => $dados['certeza'] ?? null,
             'rodada_id' => $rodada?->id,
+            'selos' => MaterialTentativa::limparSelos(json_decode($dados['selos'] ?? '', true), $questao->opcoes()),
+            'tempo_seg' => $dados['tempo'] ?? null,
         ]);
         $questao->registrarResposta($acertou, $dados['certeza'] ?? null);
         $rodada?->fecharSeCompleta();
@@ -186,16 +194,19 @@ class RefazerController extends Controller
             $this->erroNosPontos($questao);
         }
 
-        return response()->json($this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh())));
+        return response()->json($this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh()), $tentativa));
     }
 
     /** O que a tela mostra depois de responder (também ao voltar a uma questão já respondida na rodada). */
-    private function retorno(MaterialQuestao $questao, bool $acertou, ?string $caixa): array
+    private function retorno(MaterialQuestao $questao, bool $acertou, ?string $caixa, ?MaterialTentativa $tentativa = null): array
     {
         $citacoes = app(Citacoes::class);
 
         return [
             'acertou' => $acertou,
+            // Errou: a tela oferece marcar a causa do erro nesta tentativa.
+            'motivo' => $tentativa?->motivo_erro,
+            'motivo_url' => $tentativa && !$acertou ? route('concursos.material.tentativas.motivo', $tentativa) : null,
             'gabarito' => $questao->gabarito,
             'comentario' => $questao->comentario,
             'comentario_html' => $questao->comentario_html,
@@ -350,7 +361,7 @@ class RefazerController extends Controller
                     $tela['caixa'] = null;
                 }
                 if ($t = $respostas[$q->id] ?? null) {
-                    $tela['feita'] = ['letra' => $t->resposta, 'r' => $this->retorno($q, $t->acertou, null)];
+                    $tela['feita'] = ['letra' => $t->resposta, 'selos' => $t->selos, 'r' => $this->retorno($q, $t->acertou, null, $t)];
                 }
 
                 return $tela;
@@ -422,6 +433,7 @@ class RefazerController extends Controller
             $atual[$q->id] = [
                 'r' => is_string($letra) && in_array($letra, $q->opcoes(), true) ? $letra : null,
                 'certeza' => in_array($r['certeza'] ?? null, array_keys(MaterialQuestao::CERTEZAS), true) ? $r['certeza'] : null,
+                'selos' => MaterialTentativa::limparSelos($r['selos'] ?? null, $q->opcoes()),
                 'seg' => max((int) ($atual[$q->id]['seg'] ?? 0), min(86400, (int) ($r['seg'] ?? 0))),
             ];
         }
@@ -449,6 +461,8 @@ class RefazerController extends Controller
                     'acertou' => $acertou,
                     'certeza' => $r['certeza'] ?? null,
                     'rodada_id' => $rodada->id,
+                    'selos' => MaterialTentativa::limparSelos($r['selos'] ?? null, $q->opcoes()),
+                    'tempo_seg' => isset($r['seg']) ? (int) $r['seg'] : null,
                 ]);
                 $q->registrarResposta($acertou, $r['certeza'] ?? null);
                 if (!$acertou) {
@@ -473,9 +487,11 @@ class RefazerController extends Controller
         if ($rodada->emTeste()) { // o placar só depois de entregar
             return redirect()->route('concursos.material.rodada', [$material, $rodada]);
         }
-        $qs = MaterialQuestao::with(['ponto', 'capitulo'])->whereKey($rodada->questoes)->get()->keyBy('id');
+        $qs = MaterialQuestao::with(['ponto', 'capitulo', 'tentativas'])->whereKey($rodada->questoes)->get()->keyBy('id');
         $respostas = $rodada->respostas();
-        $tempos = $rodada->modo === 'teste' ? collect($rodada->respostas ?? [])->map(fn ($r) => (int) ($r['seg'] ?? 0)) : collect();
+        $primeiras = $respostas->pluck('id')->flip();
+        $tempos = $rodada->modo === 'teste' ? collect($rodada->respostas ?? [])->map(fn ($r) => (int) ($r['seg'] ?? 0))
+            : $respostas->map(fn ($t) => $t->tempo_seg);
         $itens = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()->values()
             ->map(fn (MaterialQuestao $q, int $n) => [
                 'n' => $n + 1,
@@ -487,6 +503,8 @@ class RefazerController extends Controller
                 'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
                 'tec_n' => $q->id_externo,
                 'seg' => $tempos[$q->id] ?? null,
+                'motivo' => isset($respostas[$q->id]) ? (MaterialTentativa::MOTIVOS[$respostas[$q->id]->motivo_erro][0] ?? null) : null,
+                'favorita' => $q->favorita_em !== null,
             ]);
         $rodadas = ($rodada->caderno_tec
             ? MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)
@@ -508,6 +526,7 @@ class RefazerController extends Controller
             'erradas' => $itens->whereStrict('acertou', false)->count(),
             'faltam' => $itens->whereNull('acertou')->count(),
             'rodadas' => $rodadas,
+            'estatisticas' => EstatisticasResolucao::de($qs->values(), fn ($t) => isset($primeiras[$t->id])),
             'caderno' => $rodada->caderno_tec ? $this->cadernosTec($this->todasDo($material))->firstWhere('id', $rodada->caderno_tec) : null,
         ]);
     }
@@ -551,6 +570,26 @@ class RefazerController extends Controller
     private static function nomeOpcao(MaterialQuestao $q, ?string $x): ?string
     {
         return $q->tipo === 'CE' && $x !== null ? ($x === 'C' ? 'Certo' : 'Errado') : $x;
+    }
+
+    /** Causa do erro de uma tentativa errada (vazio desmarca). */
+    public function motivo(Request $request, MaterialTentativa $tentativa): JsonResponse
+    {
+        abort_unless($tentativa->user_id === $request->user()->id && !$tentativa->acertou, 404);
+        $dados = $request->validate(['motivo' => ['nullable', Rule::in(array_keys(MaterialTentativa::MOTIVOS))]]);
+        $tentativa->update(['motivo_erro' => $dados['motivo'] ?? null]);
+
+        return response()->json(['motivo' => $tentativa->motivo_erro]);
+    }
+
+    /** Liga/desliga a estrela da questão (favoritas aparecem no filtro do Refazer e no livro). */
+    public function favoritar(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $liga = $request->has('favorita') ? $request->boolean('favorita') : $questao->favorita_em === null;
+        $questao->forceFill(['favorita_em' => $liga ? now() : null])->save();
+
+        return response()->json(['favorita' => $liga]);
     }
 
     private function daRodada(Request $request, Material $material, MaterialRodada $rodada): void
@@ -887,6 +926,8 @@ class RefazerController extends Controller
                 ? array_map(fn ($a) => ['letra' => $a['letra'], 'texto' => $quebra($a['texto']), 'html' => $q->alternativas_html[$a['letra']] ?? null], $q->alternativas ?? [])
                 : [['letra' => 'C', 'texto' => 'Certo'], ['letra' => 'E', 'texto' => 'Errado']],
             'antes' => $antes,
+            'favorita' => $q->favorita_em !== null,
+            'favoritar' => route('concursos.material.questoes.favorita', $q),
             'vezes' => $n = $q->tentativas->count(),
             'acertos' => $n ? $q->tentativas->where('acertou', true)->count() : 0,
         ];
