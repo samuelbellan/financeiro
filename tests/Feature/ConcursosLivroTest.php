@@ -231,6 +231,18 @@ class ConcursosLivroTest extends TestCase
         $cap->update(['texto' => '', 'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph']]]]);
         $this->actingAs($this->user)->get($url)->assertOk()
             ->assertSee('id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="true"', false);
+
+        // Dois PDFs no mesmo capítulo: uma aba só, com os dois em ordem.
+        $outro = \App\Models\Concursos\MaterialAnexo::create(['material_id' => $material->id, 'nome' => 'Guia Price.pdf', 'caminho' => 'concursos/pdfs/y.pdf', 'mime' => 'application/pdf', 'tamanho' => 1]);
+        $cap->update(['pdf_extras' => [$outro->id]]);
+        $this->actingAs($this->user)->get($url)->assertOk()
+            ->assertSee('PDFs (2)')
+            ->assertSeeInOrder([
+                'data-pdf="' . route('concursos.material.anexos.show', $anexo->id) . '"',
+                '<h2>aula</h2>',
+                'data-pdf="' . route('concursos.material.anexos.show', $outro->id) . '"',
+                '<h2>Guia Price</h2>',
+            ], false);
     }
 
     public function test_imagem_guarda_a_largura_escolhida(): void

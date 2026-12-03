@@ -310,7 +310,7 @@ class Documento
             if (count($d) === 1) {
                 $d[] = 'L' . $p[0] . ' ' . $p[1];
             }
-            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . ($tam * 0.8) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
+            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . round($tam * 0.8 * ([1 => 0.6, 3 => 1.8][$t['w'] ?? 2] ?? 1), 2) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
         }
 
         return $paths;

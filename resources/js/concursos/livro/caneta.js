@@ -12,6 +12,7 @@ export { segurarCaneta };
 
 const NOMES = { amarelo: 'Amarelo', verde: 'Verde', azul: 'Azul', rosa: 'Rosa' };
 const TINTAS_ESCREVER = ['preto', 'azul', 'vermelho', 'verde'];
+const ESPESSURAS = { 1: 'Linha fina', 2: 'Linha média', 3: 'Linha grossa' };
 const LETRA = /[\p{L}\p{N}]/u;
 const MOVIMENTO_MINIMO = 6; // px: menos que isso é toque (abre link, citação etc.)
 
@@ -20,6 +21,7 @@ export function montarCaneta(editor, alvo, botao) {
     let cor = CORES.includes(ler('livro-caneta-cor')) ? ler('livro-caneta-cor') : 'amarelo';
     let ferramenta = ler('livro-caneta-ferramenta') === 'escrever' ? 'escrever' : 'grifo';
     let tinta = TINTAS_ESCREVER.includes(ler('livro-caneta-tinta')) ? ler('livro-caneta-tinta') : 'preto';
+    let espessura = [1, 2, 3].includes(+ler('livro-caneta-espessura')) ? +ler('livro-caneta-espessura') : 2;
     let borracha = false;
     let traco = null; // { inicio, fim, x0, y0, moveu, apagar, id }
     const camada = montarCamadaTinta(editor, alvo);
@@ -37,6 +39,12 @@ export function montarCaneta(editor, alvo, botao) {
         b.addEventListener('click', () => { tinta = t; borracha = false; usar('escrever'); guardar('livro-caneta-tinta', t); pintar(); });
         return [t, b];
     });
+    // Espessura da escrita (sem sensibilidade à pressão: a linha sai sempre com a mesma largura).
+    const botoesEsp = Object.entries(ESPESSURAS).map(([w, nome]) => {
+        const b = el('button', { type: 'button', title: `${nome} para escrever`, 'aria-label': nome }, el('span', { class: `grossura g${w}` }));
+        b.addEventListener('click', () => { espessura = +w; borracha = false; usar('escrever'); guardar('livro-caneta-espessura', w); pintar(); });
+        return [+w, b];
+    });
     function usar(f) { ferramenta = f; guardar('livro-caneta-ferramenta', f); }
     const bBorracha = el('button', { type: 'button', title: 'Borracha: tira o grifo ou a escrita, conforme a ferramenta escolhida (o botão lateral da caneta também apaga)', 'aria-label': 'Borracha' }, '⌫');
     bBorracha.addEventListener('click', () => { borracha = !borracha; pintar(); });
@@ -44,7 +52,7 @@ export function montarCaneta(editor, alvo, botao) {
     bDesfazer.addEventListener('click', () => editor.commands.undo());
     const bSair = el('button', { type: 'button', title: 'Desligar a caneta', 'aria-label': 'Desligar a caneta' }, '✕');
     bSair.addEventListener('click', () => alternar(false));
-    paleta.append(...botoesCor.map(([, b]) => b), el('span', { class: 'sep', 'aria-hidden': 'true' }), ...botoesTinta.map(([, b]) => b),
+    paleta.append(...botoesCor.map(([, b]) => b), el('span', { class: 'sep', 'aria-hidden': 'true' }), ...botoesTinta.map(([, b]) => b), ...botoesEsp.map(([, b]) => b),
         el('span', { class: 'sep', 'aria-hidden': 'true' }), bBorracha, bDesfazer, bSair);
     document.body.append(paleta);
 
@@ -58,6 +66,7 @@ export function montarCaneta(editor, alvo, botao) {
         botao?.setAttribute('aria-pressed', String(ligado));
         botoesCor.forEach(([c, b]) => b.setAttribute('aria-pressed', String(!borracha && ferramenta === 'grifo' && c === cor)));
         botoesTinta.forEach(([t, b]) => b.setAttribute('aria-pressed', String(!borracha && ferramenta === 'escrever' && t === tinta)));
+        botoesEsp.forEach(([w, b]) => b.setAttribute('aria-pressed', String(!borracha && ferramenta === 'escrever' && w === espessura)));
         bBorracha.setAttribute('aria-pressed', String(borracha));
     }
 
@@ -84,7 +93,7 @@ export function montarCaneta(editor, alvo, botao) {
         if (!escrevendo() || !ehCaneta(e) || !naZona(e.target)) return;
         const apagar = borracha || !!(e.buttons & 34);
         if (apagar) camada.comecarApagar(e);
-        else if (!camada.comecar(e, tinta)) return;
+        else if (!camada.comecar(e, tinta, espessura)) return;
         e.preventDefault();
         e.stopPropagation();
         try { zona.setPointerCapture(e.pointerId); } catch (err) { /* ponteiro já solto */ }

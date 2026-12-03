@@ -3,9 +3,9 @@
 // largura fixa de 1000, então o desenho escala com a tela e não se desalinha do texto.
 // Formato validado de novo no servidor (Documento::limparRascunho): manter igual.
 import { Node } from '@tiptap/core';
-import { el } from './util.js';
+import { el, guardar, ler } from './util.js';
 import { segurarCaneta } from '../segurar.js';
-import { LARGURA, TINTAS, caminho, svgEl, arred } from '../tinta.js';
+import { LARGURA, TINTAS, caminho, svgEl } from '../tinta.js';
 
 export { LARGURA, TINTAS };
 const ALTURA_PADRAO = 360;
@@ -50,6 +50,8 @@ export const Rascunho = Node.create({
             let node = inicial;
             let tinta = 'preto';
             let borracha = false;
+            // Mesma espessura escolhida na caneta do texto (sem pressão: largura constante).
+            let espessura = [1, 2, 3].includes(+ler('livro-caneta-espessura')) ? +ler('livro-caneta-espessura') : 2;
 
             const dom = el('div', { class: 'rascunho', contenteditable: 'false' });
             const barra = el('div', { class: 'rascunho-barra' });
@@ -66,6 +68,8 @@ export const Rascunho = Node.create({
                 return b;
             };
             const botoesTinta = Object.entries(TINTAS).map(([k, t]) => [k, botao(el('span', { class: `tinta ${k}` }), t.nome, () => { tinta = k; borracha = false; pintarBarra(); })]);
+            const botoesEsp = [[1, 'Linha fina'], [2, 'Linha média'], [3, 'Linha grossa']].map(([w, nome]) =>
+                [w, botao(el('span', { class: `grossura g${w}` }), nome, () => { espessura = w; borracha = false; guardar('livro-caneta-espessura', String(w)); pintarBarra(); })]);
             const bBorracha = botao('⌫', 'Borracha (o botão lateral da caneta também apaga)', () => { borracha = !borracha; pintarBarra(); });
             const bDesfazer = botao('↶', 'Desfazer o último traço', () => {
                 if (!node.attrs.tracos.length) return;
@@ -85,9 +89,10 @@ export const Rascunho = Node.create({
                 if (typeof pos === 'number') editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
             });
             bRemover.classList.add('so-editando');
-            barra.append(el('span', { class: 'rascunho-rotulo' }, '✍ Rascunho'), ...botoesTinta.map(([, b]) => b), bBorracha, bDesfazer, el('span', { class: 'esp' }), bMenos, bMais, bLimpar, bRemover);
+            barra.append(el('span', { class: 'rascunho-rotulo' }, '✍ Rascunho'), ...botoesTinta.map(([, b]) => b), ...botoesEsp.map(([, b]) => b), bBorracha, bDesfazer, el('span', { class: 'esp' }), bMenos, bMais, bLimpar, bRemover);
             function pintarBarra() {
                 botoesTinta.forEach(([k, b]) => b.setAttribute('aria-pressed', String(!borracha && k === tinta)));
+                botoesEsp.forEach(([w, b]) => b.setAttribute('aria-pressed', String(!borracha && w === espessura)));
                 bBorracha.setAttribute('aria-pressed', String(borracha));
             }
             pintarBarra();
@@ -127,9 +132,8 @@ export const Rascunho = Node.create({
                     return;
                 }
                 const [x, y] = ponto(e);
-                const s = e.pointerType !== 'pen';
-                atual = { id: e.pointerId, traco: { c: tinta, s: s ? 1 : 0, p: [x, y, s ? 0.5 : arred(e.pressure)] } };
-                if (!s) delete atual.traco.s;
+                atual = { id: e.pointerId, traco: { c: tinta, p: [x, y, 0.5] } };
+                if (espessura !== 2) atual.traco.w = espessura;
                 vivo.setAttribute('class', `tinta ${tinta}`);
                 vivo.setAttribute('d', caminho(atual.traco, false));
             });
@@ -142,7 +146,7 @@ export const Rascunho = Node.create({
                     const [x, y] = ponto(ev);
                     const p = atual.traco.p;
                     if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-                    p.push(x, y, atual.traco.s ? 0.5 : arred(ev.pressure));
+                    p.push(x, y, 0.5);
                 }
                 vivo.setAttribute('d', caminho(atual.traco, false));
             });

@@ -70,6 +70,7 @@ class LivroController extends Controller
             'capitulo' => $capitulo,
             'caminho' => $this->caminho($capitulo),
             'pdf' => $capitulo->pdf_anexo_id ? route('concursos.material.anexos.show', $capitulo->pdf_anexo_id) : null,
+            'pdfs' => $this->pdfsDoCapitulo($capitulo),
             'anterior' => $i > 0 ? $plano[$i - 1] : null,
             'proximo' => $i !== false && $i < $plano->count() - 1 ? $plano[$i + 1] : null,
             'tempoLeitura' => $this->documento->tempoLeitura($doc, $soTeoria),
@@ -446,6 +447,21 @@ class LivroController extends Controller
     }
 
     /** @return Collection<int, int> ids (como chaves) dos capítulos com teoria e de todos os pais deles */
+    /** @return list<array{titulo: string, url: string}> PDFs do capítulo em ordem: pdf_anexo_id e depois pdf_extras. */
+    private function pdfsDoCapitulo(MaterialCapitulo $capitulo): array
+    {
+        $ids = array_values(array_unique(array_filter([$capitulo->pdf_anexo_id, ...($capitulo->pdf_extras ?? [])])));
+        if (!$ids) {
+            return [];
+        }
+        $anexos = MaterialAnexo::where('material_id', $capitulo->material_id)->whereIn('id', $ids)->get()->keyBy('id');
+
+        return collect($ids)->filter(fn ($id) => $anexos->has($id))->map(fn ($id) => [
+            'titulo' => preg_replace('/\.pdf$/i', '', (string) ($anexos[$id]->nome ?: 'PDF')),
+            'url' => route('concursos.material.anexos.show', $id),
+        ])->values()->all();
+    }
+
     private function comTeoria(Collection $capitulos): Collection
     {
         $pais = $capitulos->pluck('parent_id', 'id');

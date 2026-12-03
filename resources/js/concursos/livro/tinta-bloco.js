@@ -5,7 +5,7 @@
 // lugar e a tinta pode ficar um pouco deslocada das palavras.
 // Formato igual ao do rascunho (tinta.js); validado de novo no servidor (Documento::limparTinta).
 import { Extension } from '@tiptap/core';
-import { LARGURA, TINTAS, caminho, svgEl, arred } from '../tinta.js';
+import { LARGURA, TINTAS, caminho, svgEl } from '../tinta.js';
 import { el } from './util.js';
 
 /** Blocos que aceitam tinta (iguais a Documento::COM_TINTA). */
@@ -129,7 +129,8 @@ export function montarCamadaTinta(editor, alvo) {
     }
 
     // ---- escrever --------------------------------------------------------------------------------
-    function comecar(e, tinta) {
+    // Sem pressão: largura constante (pressão fixa 0,5), na espessura escolhida (w; sem w = média).
+    function comecar(e, tinta, espessura = 2) {
         const a = ancoraEm(e.clientX, e.clientY);
         if (!a) return false;
         const [x, y] = ponto(a, e);
@@ -137,7 +138,8 @@ export function montarCamadaTinta(editor, alvo) {
         svg.classList.add('vivo');
         const path = svgEl('path', { class: `tinta ${tinta}` });
         svg.append(path);
-        vivo = { pos: a.pos, node: a.node, svg, path, id: e.pointerId, traco: { c: tinta, p: [x, y, arred(e.pressure)] } };
+        vivo = { pos: a.pos, node: a.node, svg, path, id: e.pointerId, traco: { c: tinta, p: [x, y, 0.5] } };
+        if (espessura !== 2) vivo.traco.w = espessura;
         camada.append(svg);
         path.setAttribute('d', caminho(vivo.traco, false));
         return true;
@@ -152,7 +154,7 @@ export function montarCamadaTinta(editor, alvo) {
             const [x, y] = ponto(a, ev);
             const p = vivo.traco.p;
             if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-            p.push(x, y, arred(ev.pressure));
+            p.push(x, y, 0.5);
         }
         vivo.path.setAttribute('d', caminho(vivo.traco, false));
     }
