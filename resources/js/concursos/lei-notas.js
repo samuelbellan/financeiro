@@ -6,7 +6,7 @@ import { paragrafosDoDispositivo } from './livro/dispositivo.js';
 
 const cfg = JSON.parse(document.getElementById('lei-notas-dados')?.textContent ?? '{}');
 const lei = document.getElementById('lei');
-const notas = new Map(); // id → { texto, tracos, altura }
+const notas = new Map(); // id → { texto, tracos, altura, audios }
 
 const cp = s => Array.from(s).length;
 const u16 = (s, pontos) => { let i = 0, n = 0; for (const ch of s) { if (n === pontos) break; i += ch.length; n++; } return i; };
@@ -58,7 +58,9 @@ function porIcone(corpo, nota) {
 function pintar(b, nota) {
     b.title = dicaDaNota(nota) + (nota.posicao === null ? ' (o trecho mudou; a nota foi para o fim do artigo)' : '');
     b.setAttribute('aria-label', b.title);
-    b.classList.toggle('tinta-so', !(nota.texto ?? '').trim() && (nota.tracos ?? []).length > 0);
+    const semTexto = !(nota.texto ?? '').trim();
+    b.classList.toggle('falada', semTexto && (nota.audios ?? []).length > 0);
+    b.classList.toggle('tinta-so', semTexto && !(nota.audios ?? []).length && (nota.tracos ?? []).length > 0);
 }
 
 function rotulo(secao) {
@@ -93,7 +95,7 @@ function abrirExistente(b) {
 
 function criar(secao, posicao) {
     abrirNota({
-        dados: { texto: '', tracos: [] },
+        dados: { texto: '', tracos: [], audios: [] },
         titulo: 'Nova nota',
         onde: rotulo(secao),
         aoSalvar: async dados => {

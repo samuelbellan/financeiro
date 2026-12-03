@@ -192,21 +192,22 @@ class VadeMecumController extends Controller
             'texto' => ['nullable', 'string', 'max:5000'],
             'tracos' => ['nullable', 'array', 'max:3000'],
             'altura' => ['nullable', 'integer', 'min:0', 'max:6000'],
+            'audios' => ['nullable', 'array', 'max:20'],
         ];
     }
 
     /** Mesma limpeza da nota do livro (Documento::limparNotaPonto); vazia é recusada. */
     private function conteudoNota(array $dados, Documento $documento): array
     {
-        $limpo = $documento->limparNotaPonto(['id' => 'x', 'texto' => $dados['texto'] ?? '', 'tracos' => $dados['tracos'] ?? [], 'altura' => $dados['altura'] ?? 420]);
+        $limpo = $documento->limparNotaPonto(['id' => 'x', 'texto' => $dados['texto'] ?? '', 'tracos' => $dados['tracos'] ?? [], 'altura' => $dados['altura'] ?? 420, 'audios' => $dados['audios'] ?? []]);
         abort_if($limpo === null, 422, 'A nota está vazia.');
 
-        return ['texto' => $limpo['texto'], 'tracos' => $limpo['tracos'], 'altura' => $limpo['altura']];
+        return ['texto' => $limpo['texto'], 'tracos' => $limpo['tracos'], 'altura' => $limpo['altura'], 'audios' => $limpo['audios'] ?? null];
     }
 
     public static function notaJson(LeiNota $n, ?int $posicao): array
     {
-        return ['id' => $n->id, 'texto' => (string) $n->texto, 'tracos' => $n->tracos ?? [], 'altura' => $n->altura, 'posicao' => $posicao];
+        return ['id' => $n->id, 'texto' => (string) $n->texto, 'tracos' => $n->tracos ?? [], 'altura' => $n->altura, 'audios' => $n->audios ?? [], 'posicao' => $posicao];
     }
 
     /** @return array{lei: string, ancora: string, rotulo: string, md: string} */

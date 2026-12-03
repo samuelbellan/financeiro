@@ -9,6 +9,7 @@
 }
 .nota-ponto::before { content: '✎'; }
 .nota-ponto.tinta-so::before { content: '✍'; }
+.nota-ponto.falada::before { content: '🎤'; font-size: 9px; }
 .nota-ponto:hover { transform: translateY(-1px) scale(1.12); box-shadow: 0 3px 8px rgba(0,0,0,.25); }
 .nota-ponto:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 :root[data-theme=dark] .nota-ponto { color: #ffe9a6; background: #6b5410; }
@@ -77,3 +78,18 @@ dialog.np-dlg[open] { opacity: 1; transform: none; }
 @starting-style { dialog.np-dlg[open] { opacity: 0; transform: translateY(14px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { dialog.np-dlg, .np-menu { transition: none; animation: none; } }
 @media print { .nota-ponto { display: none; } }
+
+/* Nota falada: botão de gravar e lista de áudios com a transcrição, em cima da folha */
+.np-ferr .np-falar.gravando { background: #dc2626; color: #fff; outline: none; animation: np-pulsar 1.2s ease-in-out infinite; font-variant-numeric: tabular-nums; }
+@keyframes np-pulsar { 50% { box-shadow: 0 0 0 5px rgba(220,38,38,.25); } }
+.np-audios { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.np-audio { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 10px; font: 400 14px/1.45 Inter, system-ui, sans-serif; }
+.np-audio-topo { display: flex; align-items: center; gap: 8px; }
+.np-audio-topo audio { flex: 1; min-width: 0; height: 36px; }
+.np-audio-topo small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.np-transcricao { margin: 6px 2px 4px; white-space: pre-wrap; color: var(--ink); }
+.np-transcricao.vazia { color: var(--muted); font-style: italic; }
+.np-audio-acoes { display: flex; gap: 4px; justify-content: flex-end; }
+.np-audio-acoes button { border: 0; background: none; color: var(--muted); font: 600 12px/1 Inter, system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
+.np-audio-acoes button:hover { background: var(--accent-soft); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .np-ferr .np-falar.gravando { animation: none; } }

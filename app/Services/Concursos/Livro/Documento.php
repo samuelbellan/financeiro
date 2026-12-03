@@ -280,11 +280,29 @@ class Documento
         $id = preg_match('/^[a-z0-9-]{1,40}$/', (string) ($a['id'] ?? '')) ? $a['id'] : 'n' . bin2hex(random_bytes(5));
         $texto = mb_substr(rtrim(str_replace("\r", '', (string) ($a['texto'] ?? ''))), 0, 5000);
         $tinta = $this->limparRascunho(['tracos' => $a['tracos'] ?? [], 'altura' => $a['altura'] ?? 420]);
-        if (trim($texto) === '' && !$tinta['tracos']) {
+        $audios = self::limparAudios($a['audios'] ?? []);
+        if (trim($texto) === '' && !$tinta['tracos'] && !$audios) {
             return null;
         }
 
-        return ['id' => $id, 'texto' => $texto, 'tracos' => $tinta['tracos'], 'altura' => $tinta['altura']];
+        return ['id' => $id, 'texto' => $texto, 'tracos' => $tinta['tracos'], 'altura' => $tinta['altura']] + ($audios ? ['audios' => $audios] : []);
+    }
+
+    /** Áudios da nota falada: [{ id, dur, txt }] (o arquivo fica em nota_audios; ver NotaAudioController). */
+    public static function limparAudios(mixed $lista): array
+    {
+        $saida = [];
+        foreach (is_array($lista) ? array_slice($lista, 0, 20) : [] as $au) {
+            $id = (int) ($au['id'] ?? 0);
+            if ($id <= 0 || isset($saida[$id])) {
+                continue;
+            }
+            $dur = isset($au['dur']) && is_numeric($au['dur']) ? max(0, min(7200, (int) $au['dur'])) : null;
+            $txt = isset($au['txt']) ? mb_substr(str_replace("\r", '', (string) $au['txt']), 0, 20000) : null;
+            $saida[$id] = ['id' => $id, 'dur' => $dur, 'txt' => $txt];
+        }
+
+        return array_values($saida);
     }
 
     /** SVG do rascunho para leitura sem JS e impressão (traço de espessura fixa, sem pressão). */
@@ -350,7 +368,7 @@ class Documento
                 match ($no['type'] ?? null) {
                     'text' => $partes[] = $no['text'] ?? '',
                     'lei' => $partes[] = ' ' . ($no['attrs']['ref'] ?? '') . ' ',
-                    'notaPonto' => $partes[] = trim($no['attrs']['texto'] ?? '') !== '' ? ' (nota: ' . trim($no['attrs']['texto']) . ') ' : '',
+                    'notaPonto' => $partes[] = ($t = trim(implode(' ', array_filter([trim($no['attrs']['texto'] ?? ''), ...array_map(fn ($au) => trim((string) ($au['txt'] ?? '')), $no['attrs']['audios'] ?? [])])))) !== '' ? ' (nota: ' . $t . ') ' : '',
                     'pontoErro' => $partes[] = "\n" . ($no['attrs']['titulo'] ?? '') . "\n",
                     'hardBreak' => $partes[] = "\n",
                     default => null,
@@ -571,7 +589,7 @@ class Documento
             case 'rascunho':
                 return $this->htmlRascunho($a);
             case 'notaPonto':
-                return '<sup class="nota-ponto-imp" title="' . e($a['texto'] ?? '') . '">✎</sup>';
+                return '<sup class="nota-ponto-imp" title="' . e(trim(implode("\n", array_filter([trim($a['texto'] ?? ''), ...array_map(fn ($au) => trim((string) ($au['txt'] ?? '')), $a['audios'] ?? [])])))) . '">' . (($a['audios'] ?? []) ? '🎤' : '✎') . '</sup>';
             case 'lei':
                 $link = $cit->link($a['ref'] ?? '');
 

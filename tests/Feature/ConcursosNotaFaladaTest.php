@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Concursos\LeiNota;
+use App\Models\Concursos\NotaAudio;
+use App\Models\User;
+use App\Services\Concursos\Livro\Documento;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\UsaBancoConcursos;
+use Tests\TestCase;
+
+/** Nota falada: áudio gravado no modal da nota, guardado no disco e transcrito pelo Gemini (falso aqui). */
+class ConcursosNotaFaladaTest extends TestCase
+{
+    use RefreshDatabase, UsaBancoConcursos;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['concursos.enabled' => true, 'services.gemini.key' => 'chave-teste', 'concursos.midias.remontar' => false, 'concursos.midias.ffmpeg' => 'ffmpeg-que-nao-existe']);
+        $this->setUpBancoConcursos();
+        Storage::fake('local');
+        $this->user = User::factory()->create();
+    }
+
+    private function audio(): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent('nota.webm', str_repeat("\x1A\x45\xDF\xA3", 600))->mimeType('audio/webm');
+    }
+
+    public function test_grava_transcreve_e_so_o_dono_ouve(): void
+    {
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => "  Prazo de 30 dias, art. 150 da CF.  "]]]]]])]);
+
+        $r = $this->actingAs($this->user)->post(route('concursos.notas-audio.store'), ['arquivo' => $this->audio(), 'duracao' => 12], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJson(['dur' => 12, 'txt' => 'Prazo de 30 dias, art. 150 da CF.', 'transcrito' => true]);
+        $a = NotaAudio::findOrFail($r->json('id'));
+        Storage::disk('local')->assertExists($a->caminho);
+        Http::assertSent(fn ($req) => str_contains($req->url(), ':generateContent') && ($req['contents'][0]['parts'][0]['inline_data']['data'] ?? '') !== '');
+
+        $this->actingAs($this->user)->get(route('concursos.notas-audio.arquivo', $a))->assertOk();
+        $this->actingAs(User::factory()->create())->get(route('concursos.notas-audio.arquivo', $a))->assertNotFound();
+    }
+
+    public function test_sem_gemini_salva_o_audio_e_transcreve_depois(): void
+    {
+        $noAr = false;
+        Http::fake(['generativelanguage.googleapis.com/*' => function () use (&$noAr) {
+            return $noAr ? Http::response(['candidates' => [['content' => ['parts' => [['text' => '[sem fala]']]]]]]) : Http::response([], 500);
+        }]);
+        $r = $this->actingAs($this->user)->post(route('concursos.notas-audio.store'), ['arquivo' => $this->audio()], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJson(['txt' => null, 'transcrito' => false]);
+        $a = NotaAudio::findOrFail($r->json('id'));
+
+        $this->actingAs($this->user)->postJson(route('concursos.notas-audio.transcrever', $a))->assertStatus(503);
+        $noAr = true;
+        $this->actingAs($this->user)->postJson(route('concursos.notas-audio.transcrever', $a))->assertOk()->assertJson(['txt' => '']);
+    }
+
+    public function test_recusa_arquivo_que_nao_e_audio(): void
+    {
+        $this->actingAs($this->user)->post(route('concursos.notas-audio.store'), ['arquivo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+    }
+
+    public function test_nota_so_com_audio_vale_e_lista_e_limpa(): void
+    {
+        $doc = app(Documento::class);
+        $n = $doc->limparNotaPonto(['id' => 'n1', 'texto' => '', 'tracos' => [], 'audios' => [
+            ['id' => 7, 'dur' => 99999, 'txt' => "Oi\r\n"], ['id' => 7, 'txt' => 'dup'], ['id' => 'x'], ['id' => 8],
+        ]]);
+        $this->assertSame([['id' => 7, 'dur' => 7200, 'txt' => "Oi\n"], ['id' => 8, 'dur' => null, 'txt' => null]], $n['audios']);
+        $this->assertNull($doc->limparNotaPonto(['id' => 'n2', 'texto' => ' ', 'tracos' => [], 'audios' => [['id' => 0]]]));
+    }
+
+    public function test_nota_da_lei_guarda_os_audios(): void
+    {
+        $n = LeiNota::create(['user_id' => $this->user->id, 'lei' => 'li', 'ancora' => 'art-1', 'texto' => 'a']);
+        $this->actingAs($this->user)->putJson(route('concursos.leis.notas.update', $n), ['texto' => '', 'audios' => [['id' => 3, 'dur' => 5, 'txt' => 'falei']]])
+            ->assertOk()->assertJson(['texto' => '', 'audios' => [['id' => 3, 'dur' => 5, 'txt' => 'falei']]]);
+        $this->assertSame('falei', $n->fresh()->audios[0]['txt']);
+    }
+}

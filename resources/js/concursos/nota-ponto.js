@@ -1,7 +1,9 @@
 // Nota num ponto do texto (resumo do livro e lei seca): botão direito do mouse ou dois toques da
 // caneta abrem um menu ali mesmo; "Adicionar nota" deixa só um ícone no texto, e o ícone abre a nota
 // num modal. A nota tem texto e tinta: a caneta escreve/desenha em qualquer lugar da folha (por cima
-// do texto também); o dedo rola e o teclado digita. Formato: { texto, tracos, altura } (tinta.js).
+// do texto também); o dedo rola e o teclado digita. "🎤 Falar" grava uma nota falada: o áudio vai
+// para o servidor (NotaAudioController), que devolve a transcrição do Gemini; a nota guarda a lista.
+// Formato: { texto, tracos, altura, audios: [{ id, dur, txt }] } (tinta.js).
 import './nota-ponto.css';
 import { LARGURA, TINTAS, caminho, svgEl, arred } from './tinta.js';
 import { segurarCaneta } from './segurar.js';
@@ -13,13 +15,16 @@ const RAIO_BORRACHA = 12;
 const LETRA = /[\p{L}\p{N}]/u;
 
 /** Sem a nota estar vazia (sem texto e sem traço) ela não é guardada. */
-export const notaVazia = d => !(d?.texto ?? '').trim() && !(d?.tracos ?? []).length;
+export const notaVazia = d => !(d?.texto ?? '').trim() && !(d?.tracos ?? []).length && !(d?.audios ?? []).length;
 
 /** Resumo da nota para o title do ícone. */
 export function dicaDaNota(d) {
     const t = (d?.texto ?? '').trim().split('\n')[0].slice(0, 120);
     const n = (d?.tracos ?? []).length;
-    return t ? `Nota: ${t}` : n ? 'Nota à mão' : 'Nota';
+    const falada = (d?.audios ?? []).map(a => (a.txt ?? '').trim()).find(Boolean)?.split('\n')[0].slice(0, 120);
+    if (t) return `Nota: ${t}`;
+    if ((d?.audios ?? []).length) return falada ? `Nota falada: ${falada}` : 'Nota falada';
+    return n ? 'Nota à mão' : 'Nota';
 }
 
 /** Avança a posição até o fim da palavra (a nota não parte uma palavra ao meio). */
@@ -106,6 +111,7 @@ function montarDialogo() {
         </header>
         <div class="np-ferr" role="toolbar" aria-label="Tinta"></div>
         <div class="np-folha">
+            <div class="np-audios" hidden></div>
             <div class="np-papel">
                 <textarea class="np-texto" maxlength="5000" placeholder="Escreva com o teclado ou com a caneta em qualquer lugar da folha…" aria-label="Texto da nota"></textarea>
                 <svg class="np-tinta" aria-hidden="true"><g></g><path class="vivo"></path></svg>
@@ -135,8 +141,10 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     const ferr = d.querySelector('.np-ferr');
     const status = d.querySelector('.np-status');
 
-    const nota = { texto: dados?.texto ?? '', tracos: structuredClone(dados?.tracos ?? []), altura: Math.max(ALTURA_MIN, dados?.altura ?? ALTURA_MIN) };
-    const original = JSON.stringify({ texto: nota.texto, tracos: nota.tracos });
+    const nota = { texto: dados?.texto ?? '', tracos: structuredClone(dados?.tracos ?? []), altura: Math.max(ALTURA_MIN, dados?.altura ?? ALTURA_MIN), audios: structuredClone(dados?.audios ?? []) };
+    const comparar = () => JSON.stringify({ texto: nota.texto, tracos: nota.tracos, audios: nota.audios });
+    const original = comparar();
+    const listaAudios = d.querySelector('.np-audios');
     let tinta = 'preto';
     let borracha = false;
     let mouseDesenha = false;
@@ -161,6 +169,11 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     ferr.append(el('span', { class: 'np-esp' }));
     const bMouse = botao('✍ Mouse desenha', 'Desenhar também com o mouse ou o dedo (a caneta sempre desenha)', () => { mouseDesenha = !mouseDesenha; pintar(); });
     const bMais = botao('+ folha', 'Aumentar a folha', () => { nota.altura = Math.min(ALTURA_MAX, nota.altura + 300); ajustar(); });
+    const gravador = montarGravador({ ferr, status, nota, aoMudar: () => mostrarAudios() });
+    if (!gravador.disponivel) gravador.botao.title = 'Gravação indisponível aqui (precisa do endereço https e do microfone liberado)';
+    ferr.insertBefore(gravador.botao, ferr.querySelector('.np-esp'));
+    function mostrarAudios() { pintarAudios(listaAudios, nota, area, status, () => mostrarAudios()); }
+    mostrarAudios();
     function pintar() {
         bTintas.forEach(([k, b]) => b.setAttribute('aria-pressed', String(!borracha && k === tinta)));
         bBorracha.setAttribute('aria-pressed', String(borracha));
@@ -270,23 +283,26 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     async function fechar() {
         if (fechando) return;
         fechando = true;
+        if (!(await gravador.terminar())) { fechando = false; return; }
         nota.texto = area.value.replace(/\s+$/u, '');
-        const mudou = JSON.stringify({ texto: nota.texto, tracos: nota.tracos }) !== original;
+        const mudou = comparar() !== original;
         if (notaVazia(nota)) {
             status.textContent = 'Apagando…';
             if (!(await aoApagar())) { fechando = false; status.textContent = 'Não consegui apagar.'; return; }
         } else if (mudou) {
             status.textContent = 'Salvando…';
-            if (!(await aoSalvar({ texto: nota.texto, tracos: nota.tracos, altura: nota.altura }))) { fechando = false; status.textContent = 'Não salvou. Tente de novo.'; return; }
+            if (!(await aoSalvar({ texto: nota.texto, tracos: nota.tracos, altura: nota.altura, audios: nota.audios }))) { fechando = false; status.textContent = 'Não salvou. Tente de novo.'; return; }
         }
         d.close();
     }
     d.querySelector('.np-x').onclick = fechar;
     d.querySelector('.np-ok').onclick = fechar;
     d.querySelector('.np-apagar').onclick = async () => {
-        if (!notaVazia({ texto: area.value, tracos: nota.tracos }) && !confirm('Apagar esta nota?')) return;
+        if (!notaVazia({ texto: area.value, tracos: nota.tracos, audios: nota.audios }) && !confirm('Apagar esta nota?')) return;
+        gravador.descartar();
         area.value = '';
         nota.tracos = [];
+        nota.audios = [];
         await fechar();
     };
     d.oncancel = e => { e.preventDefault(); fechar(); };
@@ -297,4 +313,144 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     desenhar();
     requestAnimationFrame(ajustar);
     if (!nota.tracos.length && matchMedia('(pointer: fine)').matches) area.focus();
+}
+
+// ---- nota falada ---------------------------------------------------------------------------------
+const cfgAudio = () => {
+    const m = document.querySelector('meta[name="nota-audio"]');
+    return m ? { url: m.content, csrf: m.dataset.csrf } : null;
+};
+const tempo = seg => `${Math.floor(seg / 60)}:${String(Math.floor(seg % 60)).padStart(2, '0')}`;
+
+async function enviarAudio(url, corpo) {
+    const c = cfgAudio();
+    try {
+        const r = await fetch(url, { method: 'POST', body: corpo, credentials: 'same-origin', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': c.csrf, 'X-Requested-With': 'XMLHttpRequest' } });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) return { erro: r.status === 419 ? 'Sua sessão expirou. Recarregue a página.' : (j.message || 'Não consegui enviar o áudio.') };
+        return j;
+    } catch (e) {
+        return { erro: 'Sem conexão com o servidor.' };
+    }
+}
+
+/**
+ * Botão "🎤 Falar" do modal. Gravando, vira "⏹ Parar 0:12"; ao parar, manda o áudio e acrescenta
+ * { id, dur, txt } em nota.audios. terminar() para e espera o envio (fechar o modal salva junto).
+ */
+function montarGravador({ status, nota, aoMudar }) {
+    const disponivel = !!(cfgAudio() && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    const botao = el('button', { type: 'button', class: 'np-falar', title: 'Gravar uma nota falada (transcrita automaticamente)', 'aria-label': 'Gravar nota falada' }, '🎤 Falar');
+    botao.disabled = !disponivel;
+    let rec = null, stream = null, pedacos = [], inicio = 0, relogio = null, envio = null, descartado = false;
+    let parada = null; // resolvida quando o onstop termina (e o envio, se houver, já começou)
+
+    const pintar = () => {
+        const gravando = rec?.state === 'recording';
+        botao.classList.toggle('gravando', gravando);
+        botao.setAttribute('aria-pressed', String(gravando));
+        botao.textContent = gravando ? `⏹ Parar ${tempo((Date.now() - inicio) / 1000)}` : envio ? '⏳ Enviando…' : '🎤 Falar';
+        botao.disabled = !disponivel || (!!envio && !gravando);
+    };
+
+    async function comecar() {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } catch (e) {
+            status.textContent = 'Sem acesso ao microfone. Libere o microfone para este site.';
+            return;
+        }
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
+        pedacos = [];
+        descartado = false;
+        rec.ondataavailable = e => { if (e.data.size) pedacos.push(e.data); };
+        let fimParada;
+        parada = new Promise(r => { fimParada = r; });
+        rec.onstop = () => {
+            clearInterval(relogio);
+            stream.getTracks().forEach(t => t.stop());
+            const dur = Math.round((Date.now() - inicio) / 1000);
+            const blob = new Blob(pedacos, { type: rec.mimeType || 'audio/webm' });
+            rec = null;
+            parada = null;
+            if (!descartado && blob.size >= 1000) envio = enviar(blob, dur).finally(() => { envio = null; pintar(); });
+            pintar();
+            fimParada();
+        };
+        rec.start(1000);
+        inicio = Date.now();
+        relogio = setInterval(pintar, 500);
+        status.textContent = 'Gravando… fale à vontade e toque em Parar.';
+        pintar();
+    }
+
+    async function enviar(blob, dur) {
+        status.textContent = 'Enviando e transcrevendo…';
+        const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+        const f = new FormData();
+        f.append('arquivo', blob, `nota.${ext}`);
+        f.append('duracao', String(dur));
+        const r = await enviarAudio(cfgAudio().url, f);
+        if (r.erro) { status.textContent = r.erro; return false; }
+        nota.audios.push({ id: r.id, dur: r.dur ?? dur, txt: r.txt });
+        status.textContent = r.transcrito ? 'Nota falada transcrita.' : 'Áudio salvo; a transcrição falhou (tente de novo no áudio).';
+        aoMudar();
+        return true;
+    }
+
+    botao.addEventListener('click', () => { if (rec?.state === 'recording') rec.stop(); else if (!envio) comecar(); });
+    pintar();
+
+    return {
+        botao,
+        disponivel,
+        /** Para a gravação e espera o envio; false se o envio falhou e o usuário quer ficar. */
+        async terminar() {
+            if (rec?.state === 'recording') rec.stop();
+            if (parada) await parada;
+            if (!envio) return true;
+            const ok = await envio;
+            return ok || confirm('O áudio não foi enviado. Fechar mesmo assim (a gravação se perde)?');
+        },
+        descartar() { descartado = true; if (rec?.state === 'recording') rec.stop(); },
+    };
+}
+
+/** Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar. */
+function pintarAudios(caixa, nota, area, status, repintar) {
+    caixa.hidden = !nota.audios.length;
+    const c = cfgAudio();
+    caixa.replaceChildren(...nota.audios.map((a, i) => {
+        const player = el('audio', { controls: true, preload: 'metadata', src: c ? `${c.url}/${a.id}` : '' });
+        const txt = (a.txt ?? '').trim();
+        const corpo = el('p', { class: 'np-transcricao' + (txt ? '' : ' vazia') }, txt || (a.txt === '' ? 'Sem fala no áudio.' : 'Sem transcrição.'));
+        const acoes = el('div', { class: 'np-audio-acoes' });
+        const acao = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoes.append(b); return b; };
+        if (txt) {
+            acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => {
+                area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
+                area.dispatchEvent(new Event('input'));
+            });
+        }
+        if (a.txt == null && c) {
+            const b = acao('↻ Transcrever', 'Pedir a transcrição de novo', async () => {
+                b.disabled = true;
+                status.textContent = 'Transcrevendo…';
+                const r = await enviarAudio(`${c.url}/${a.id}/transcrever`, null);
+                if (r.erro) { status.textContent = r.erro; b.disabled = false; return; }
+                a.txt = r.txt;
+                status.textContent = 'Transcrito.';
+                repintar();
+            });
+        }
+        acao('✕', 'Tirar este áudio da nota', () => {
+            if (!confirm('Tirar este áudio da nota?')) return;
+            nota.audios.splice(i, 1);
+            repintar();
+        });
+        return el('div', { class: 'np-audio' },
+            el('div', { class: 'np-audio-topo' }, el('span', { class: 'np-audio-ico', 'aria-hidden': 'true' }, '🎤'), player, a.dur ? el('small', {}, tempo(a.dur)) : ''),
+            corpo, acoes);
+    }));
 }
