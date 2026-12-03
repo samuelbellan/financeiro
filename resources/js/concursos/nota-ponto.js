@@ -171,7 +171,8 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     const bMais = botao('+ folha', 'Aumentar a folha', () => { nota.altura = Math.min(ALTURA_MAX, nota.altura + 300); ajustar(); });
     const gravador = montarGravador({ ferr, status, nota, aoMudar: () => mostrarAudios() });
     if (!gravador.disponivel) gravador.botao.title = 'Gravação indisponível aqui (precisa do endereço https e do microfone liberado)';
-    ferr.insertBefore(gravador.botao, ferr.querySelector('.np-esp'));
+    const esp = ferr.querySelector('.np-esp');
+    gravador.elementos.forEach(e => ferr.insertBefore(e, esp));
     function mostrarAudios() { pintarAudios(listaAudios, nota, area, status, () => mostrarAudios()); }
     mostrarAudios();
     function pintar() {
@@ -335,15 +336,23 @@ async function enviarAudio(url, corpo) {
 }
 
 /**
- * Botão "🎤 Falar" do modal. Gravando, vira "⏹ Parar 0:12"; ao parar, manda o áudio e acrescenta
- * { id, dur, txt } em nota.audios. terminar() para e espera o envio (fechar o modal salva junto).
+ * Botão "🎤 Falar" do modal. Gravando, vira "⏹ Parar 0:12" com um medidor do nível do microfone; ao
+ * parar, manda o áudio e acrescenta { id, dur, txt } em nota.audios. terminar() para e espera o envio
+ * (fechar o modal salva junto). Gravação muda (comum com fone Bluetooth no Android, que entrega só
+ * silêncio) não é enviada: avisa e oferece escolher outro microfone (guardado no aparelho).
  */
+const MIC_SALVO = 'np-microfone';
+const PICO_COM_SOM = 0.02; // ~ -34 dB: abaixo disso a gravação inteira é tratada como muda
+
 function montarGravador({ status, nota, aoMudar }) {
     const disponivel = !!(cfgAudio() && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     const botao = el('button', { type: 'button', class: 'np-falar', title: 'Gravar uma nota falada (transcrita automaticamente)', 'aria-label': 'Gravar nota falada' }, '🎤 Falar');
+    const nivel = el('span', { class: 'np-nivel', hidden: true, 'aria-hidden': 'true' }, el('i'));
+    const seletor = el('select', { class: 'np-mic', hidden: true, title: 'Microfone da nota falada', 'aria-label': 'Microfone' });
     botao.disabled = !disponivel;
     let rec = null, stream = null, pedacos = [], inicio = 0, relogio = null, envio = null, descartado = false;
     let parada = null; // resolvida quando o onstop termina (e o envio, se houver, já começou)
+    let ctx = null, pico = 0, avisouMudo = false;
 
     const pintar = () => {
         const gravando = rec?.state === 'recording';
@@ -351,15 +360,72 @@ function montarGravador({ status, nota, aoMudar }) {
         botao.setAttribute('aria-pressed', String(gravando));
         botao.textContent = gravando ? `⏹ Parar ${tempo((Date.now() - inicio) / 1000)}` : envio ? '⏳ Enviando…' : '🎤 Falar';
         botao.disabled = !disponivel || (!!envio && !gravando);
+        nivel.hidden = !gravando;
+        seletor.disabled = gravando || !!envio;
     };
+
+    /** Lista os microfones (os nomes só aparecem depois da permissão) e mostra a escolha se houver mais de um. */
+    async function listarMicrofones() {
+        const mics = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter(d => d.kind === 'audioinput' && d.deviceId);
+        const salvo = localStorage.getItem(MIC_SALVO) || '';
+        seletor.replaceChildren(el('option', { value: '' }, 'Microfone padrão'),
+            ...mics.filter(d => d.deviceId !== 'default').map((d, i) => el('option', { value: d.deviceId, selected: d.deviceId === salvo }, d.label || `Microfone ${i + 1}`)));
+        seletor.hidden = mics.length < 2;
+    }
+    seletor.addEventListener('change', () => {
+        if (seletor.value) localStorage.setItem(MIC_SALVO, seletor.value); else localStorage.removeItem(MIC_SALVO);
+        status.textContent = 'Microfone trocado. Toque em Falar para gravar.';
+    });
+
+    async function abrirMicrofone() {
+        const base = { echoCancellation: true, noiseSuppression: true };
+        const salvo = localStorage.getItem(MIC_SALVO);
+        if (salvo) {
+            try { return await navigator.mediaDevices.getUserMedia({ audio: { ...base, deviceId: { exact: salvo } } }); } catch (e) { localStorage.removeItem(MIC_SALVO); }
+        }
+        return navigator.mediaDevices.getUserMedia({ audio: base });
+    }
+
+    /** Mede o pico do microfone enquanto grava: anima o medidor e avisa se nada chega. */
+    function medir() {
+        pico = 0;
+        avisouMudo = false;
+        try {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const an = ctx.createAnalyser();
+            an.fftSize = 1024;
+            ctx.createMediaStreamSource(stream).connect(an);
+            const buf = new Float32Array(an.fftSize);
+            const barra = nivel.firstChild;
+            const passo = () => {
+                if (!ctx) return;
+                an.getFloatTimeDomainData(buf);
+                let m = 0;
+                for (const v of buf) m = Math.max(m, Math.abs(v));
+                pico = Math.max(pico, m);
+                barra.style.transform = `scaleX(${Math.min(1, m * 3).toFixed(3)})`;
+                if (!avisouMudo && pico < PICO_COM_SOM && Date.now() - inicio > 3000) {
+                    avisouMudo = true;
+                    status.textContent = 'Não está chegando som do microfone. Com fone Bluetooth isso é comum: pare e escolha outro microfone ao lado do botão (ou desconecte o fone).';
+                    seletor.hidden = seletor.options.length < 2;
+                }
+                requestAnimationFrame(passo);
+            };
+            passo();
+        } catch (e) {
+            ctx = null;
+            pico = 1; // sem como medir: não bloqueia o envio
+        }
+    }
 
     async function comecar() {
         try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+            stream = await abrirMicrofone();
         } catch (e) {
             status.textContent = 'Sem acesso ao microfone. Libere o microfone para este site.';
             return;
         }
+        listarMicrofones();
         const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)) || '';
         rec = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined);
         pedacos = [];
@@ -370,16 +436,24 @@ function montarGravador({ status, nota, aoMudar }) {
         rec.onstop = () => {
             clearInterval(relogio);
             stream.getTracks().forEach(t => t.stop());
+            ctx?.close().catch(() => {});
+            ctx = null;
             const dur = Math.round((Date.now() - inicio) / 1000);
             const blob = new Blob(pedacos, { type: rec.mimeType || 'audio/webm' });
             rec = null;
             parada = null;
-            if (!descartado && blob.size >= 1000) envio = enviar(blob, dur).finally(() => { envio = null; pintar(); });
+            if (!descartado && pico < PICO_COM_SOM) {
+                status.textContent = 'A gravação ficou muda (o microfone não mandou som) e não foi enviada. Escolha outro microfone ao lado do botão ou desconecte o fone Bluetooth e grave de novo.';
+                seletor.hidden = seletor.options.length < 2;
+            } else if (!descartado && blob.size >= 1000) {
+                envio = enviar(blob, dur).finally(() => { envio = null; pintar(); });
+            }
             pintar();
             fimParada();
         };
-        rec.start(1000);
         inicio = Date.now();
+        rec.start(1000);
+        medir();
         relogio = setInterval(pintar, 500);
         status.textContent = 'Gravando… fale à vontade e toque em Parar.';
         pintar();
@@ -394,15 +468,17 @@ function montarGravador({ status, nota, aoMudar }) {
         const r = await enviarAudio(cfgAudio().url, f);
         if (r.erro) { status.textContent = r.erro; return false; }
         nota.audios.push({ id: r.id, dur: r.dur ?? dur, txt: r.txt });
-        status.textContent = r.transcrito ? 'Nota falada transcrita.' : 'Áudio salvo; a transcrição falhou (tente de novo no áudio).';
+        status.textContent = r.transcrito ? 'Nota falada transcrita.' : 'Áudio salvo; a transcrição falhou (toque em Transcrever no áudio).';
         aoMudar();
         return true;
     }
 
     botao.addEventListener('click', () => { if (rec?.state === 'recording') rec.stop(); else if (!envio) comecar(); });
     pintar();
+    if (disponivel) listarMicrofones();
 
     return {
+        elementos: [botao, nivel, seletor],
         botao,
         disponivel,
         /** Para a gravação e espera o envio; false se o envio falhou e o usuário quer ficar. */

@@ -21,8 +21,11 @@ class NotaAudioController extends Controller
 {
     private const MAX_KB = 40960; // ~40 min de opus a 64 kbps
 
+    public const PICO_MUDO_DB = -50.0; // pico abaixo disso: a gravação veio muda
+
     public function store(Request $request, TranscricaoGemini $gemini): JsonResponse
     {
+        set_time_limit(180); // o Gemini pode levar ~1 min (com 429 nos primeiros modelos); 30 s matava o pedido no meio
         $d = $request->validate([
             'arquivo' => ['required', 'file', 'max:' . self::MAX_KB],
             'duracao' => ['nullable', 'integer', 'min:0', 'max:7200'],
@@ -42,6 +45,12 @@ class NotaAudioController extends Controller
         $abs = Storage::disk('local')->path($caminho);
         $this->remontar($abs, $ext);
 
+        // Microfone mudo: não guarda nem manda ao Gemini (ele inventa texto para o silêncio).
+        if (($pico = $gemini->picoDb($abs)) !== null && $pico < self::PICO_MUDO_DB) {
+            Storage::disk('local')->delete($caminho);
+            abort(422, 'A gravação chegou muda (o microfone não mandou som). Com fone Bluetooth isso é comum: escolha outro microfone ou desconecte o fone e grave de novo.');
+        }
+
         $audio = NotaAudio::create([
             'user_id' => $uid,
             'caminho' => $caminho,
@@ -58,6 +67,7 @@ class NotaAudioController extends Controller
     public function transcrever(Request $request, NotaAudio $audio, TranscricaoGemini $gemini): JsonResponse
     {
         $this->doAluno($request, $audio);
+        set_time_limit(180);
         $txt = $gemini->transcrever(Storage::disk('local')->path($audio->caminho), $audio->mime);
         abort_if($txt === null, 503, 'O Gemini não respondeu. Tente de novo daqui a pouco.');
         $audio->update(['transcricao' => $txt]);
