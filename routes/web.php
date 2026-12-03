@@ -267,6 +267,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
             Route::get('/{midia}/arquivo', [\App\Http\Controllers\Concursos\MidiasController::class, 'arquivo'])->whereNumber('midia')->name('arquivo');
             Route::delete('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'destroy'])->whereNumber('midia')->name('destroy');
         });
+        // Concursos abertos pelo Brasil, com mapa (raspados do PCI Concursos, em cache).
+        Route::get('/buscar', [\App\Http\Controllers\Concursos\BuscaController::class, 'index'])->name('busca.index');
+        Route::get('/buscar/dados', [\App\Http\Controllers\Concursos\BuscaController::class, 'dados'])->name('busca.dados');
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
         Route::get('/legislacao/buscar', [\App\Http\Controllers\Concursos\LeisController::class, 'buscar'])->name('leis.buscar');
         Route::get('/legislacao/acervo', [\App\Http\Controllers\Concursos\LeisController::class, 'acervo'])->name('leis.acervo');
