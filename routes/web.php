@@ -228,6 +228,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::patch('/material/capitulos/{capitulo}', [\App\Http\Controllers\Concursos\LivroController::class, 'renomear'])->whereNumber('capitulo')->name('material.capitulos.update');
         Route::delete('/material/capitulos/{capitulo}', [\App\Http\Controllers\Concursos\LivroController::class, 'apagar'])->whereNumber('capitulo')->name('material.capitulos.destroy');
         Route::put('/material/capitulos/{capitulo}/conteudo', [\App\Http\Controllers\Concursos\LivroController::class, 'salvar'])->whereNumber('capitulo')->name('material.capitulos.conteudo');
+        Route::get('/material/capitulos/{capitulo}/atual', [\App\Http\Controllers\Concursos\LivroController::class, 'atual'])->whereNumber('capitulo')->name('material.capitulos.atual');
         Route::post('/material/capitulos/{capitulo}/pontos', [\App\Http\Controllers\Concursos\LivroController::class, 'novoPontoNoTexto'])->whereNumber('capitulo')->name('material.capitulos.pontos');
         Route::post('/material/capitulos/{capitulo}/anotacoes', [\App\Http\Controllers\Concursos\LivroController::class, 'anotar'])->whereNumber('capitulo')->name('material.capitulos.anotacoes');
         Route::post('/material/{material}/anexos', [\App\Http\Controllers\Concursos\LivroController::class, 'enviarAnexo'])->whereNumber('material')->name('material.anexos.store');

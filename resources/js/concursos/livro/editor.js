@@ -43,11 +43,14 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
     });
 
     // ---- salvamento automático ---------------------------------------------------------------
+    let salvando = 0;
     const salvar = debounce(async (keepalive = false) => {
         pendente = false;
         pintarStatus('Salvando…');
-        const r = await api(estado.urls.salvar, { method: 'PUT', body: { conteudo: editor.getJSON() }, keepalive });
+        salvando++;
+        const r = await api(estado.urls.salvar, { method: 'PUT', body: { conteudo: editor.getJSON() }, keepalive }).finally(() => salvando--);
         if (!r) { pendente = true; pintarStatus('Não salvo', true); return; }
+        if (r.versao) { estado.versao = r.versao; avisouConflito = false; }
         Object.assign(estado.pontos, r.pontos);
         aplicarMapa(r.mapa);
         document.dispatchEvent(new CustomEvent('livro:pontos'));
@@ -83,6 +86,67 @@ export function criarEditor({ alvo, doc, editavel, aoMudarModo }) {
         e.preventDefault();
     });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pendente) salvar.agora(true); });
+
+    // ---- atualização vinda de outro aparelho ---------------------------------------------------
+    // Escrevendo com a caneta no tablet, o PC com o mesmo capítulo aberto se atualiza sozinho: pergunta
+    // a versão a cada poucos segundos (só com a aba visível) e, se mudou, troca o documento sem F5.
+    // Se aqui houver algo não salvo ou você estiver digitando, não substitui: avisa para recarregar.
+    const INTERVALO_SYNC = 3000;
+    let tocando = false;
+    document.addEventListener('pointerdown', () => { tocando = true; }, true);
+    for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { tocando = false; }, true);
+    let consultando = false;
+    let avisouConflito = false;
+
+    async function sincronizar() {
+        if (!estado.urls.atual || consultando || document.visibilityState !== 'visible') return;
+        consultando = true;
+        try {
+            const url = `${estado.urls.atual}?versao=${encodeURIComponent(estado.versao ?? '')}`;
+            const r = await api(url, { silencioso: true });
+            if (!r?.versao || r.versao === estado.versao || !r.doc) return;
+            const ocupado = pendente || salvando || tocando || (editor.isEditable && editor.isFocused);
+            if (ocupado) {
+                if (!avisouConflito && !salvando) {
+                    avisouConflito = true;
+                    pintarConflito();
+                }
+                return;
+            }
+            aplicarRemoto(r);
+        } finally {
+            consultando = false;
+        }
+    }
+
+    function aplicarRemoto(r) {
+        Object.assign(estado.pontos, r.pontos ?? {});
+        Object.assign(estado.questoes, r.questoes ?? {});
+        estado.anotacoes.splice(0, estado.anotacoes.length, ...(r.anotacoes ?? []));
+        estado.grifosQ = r.grifosQ ?? estado.grifosQ;
+        let novo;
+        try { novo = editor.schema.nodeFromJSON(r.doc); } catch (e) { return; }
+        const y = window.scrollY;
+        const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, novo.content);
+        tr.setMeta('addToHistory', false).setMeta('semSalvar', true);
+        editor.view.dispatch(tr);
+        window.scrollTo(0, y);
+        estado.versao = r.versao;
+        avisouConflito = false;
+        document.dispatchEvent(new CustomEvent('livro:pontos'));
+        pintarStatus(`Atualizado de outro aparelho às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+
+    function pintarConflito() {
+        if (!status) { avisar('Este capítulo mudou em outro aparelho. Recarregue a página para ver.', 'info'); return; }
+        const b = el('button', { type: 'button', class: 'btn mini' }, 'recarregar');
+        b.addEventListener('click', async () => { if (pendente) await salvar.agora(); location.reload(); });
+        status.classList.add('erro');
+        status.replaceChildren('Mudou em outro aparelho · ', b);
+    }
+
+    setInterval(sincronizar, INTERVALO_SYNC);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
 
     // ---- imagens -----------------------------------------------------------------------------
     function enviarImagens(arquivos, pos) {

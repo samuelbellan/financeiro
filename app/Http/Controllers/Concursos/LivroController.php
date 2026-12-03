@@ -51,15 +51,8 @@ class LivroController extends Controller
         $this->doAluno($request, $material);
         abort_unless($capitulo->material_id === $material->id, 404);
 
-        $doc = $this->documento->limpar($capitulo->conteudo);
-        $pontos = MaterialPonto::whereIn('id', $this->documento->ids($doc, 'pontoErro', 'pontoId'))->get()->keyBy('id');
-        $questoes = MaterialQuestao::with('ultimaTentativa')->where('material_id', $material->id)
-            ->where(fn ($q) => $q->where('capitulo_id', $capitulo->id)->orWhereIn('id', $this->documento->ids($doc, 'questao', 'questaoId')))
-            ->orderBy('ordem')->orderBy('id')->get()->keyBy('id');
-        // Grifos ligados a questões: cor e nota saem da última tentativa (Fase 2).
-        [$doc, $anotacoes, $grifosQ] = $grifos->aplicar($capitulo, $doc, $capitulo->anotacoes()->get());
+        [$doc, $pontos, $questoes, $anotacoes, $grifosQ] = $this->documentoDoCapitulo($material, $capitulo, $grifos);
         $refazer = route('concursos.material.refazer', $material);
-        $grifosQ = array_map(fn ($g) => $g + ['url' => $refazer . '?' . http_build_query(['ids' => implode(',', $g['ids']), 'situacao' => 'todas', 'iniciar' => 1, 'qtd' => 200])], $grifosQ);
 
         $base = $this->base($material);
         $plano = $base['plano'];
@@ -87,12 +80,14 @@ class LivroController extends Controller
                 'pontos' => $pontos->map(fn ($p) => $this->dadosPonto($p))->all(),
                 'questoes' => $questoes->map(fn ($q) => $this->dadosQuestao($q))->all(),
                 'doCapitulo' => $questoes->where('capitulo_id', $capitulo->id)->keys()->values()->all(),
+                'versao' => $this->versao($capitulo),
                 'anotacoes' => $anotacoes->map(fn ($a) => $this->dadosAnotacao($a))->values()->all(),
                 'grifosQ' => (object) $grifosQ,
                 'caixas' => Documento::CAIXAS,
                 'status' => MaterialPonto::STATUS,
                 'urls' => [
                     'salvar' => route('concursos.material.capitulos.conteudo', $capitulo),
+                    'atual' => route('concursos.material.capitulos.atual', $capitulo),
                     'ponto' => route('concursos.material.capitulos.pontos', $capitulo),
                     'anotacao' => route('concursos.material.capitulos.anotacoes', $capitulo),
                     'anexo' => route('concursos.material.anexos.store', $material),
@@ -229,7 +224,56 @@ class LivroController extends Controller
             'mapa' => (object) $resultado['mapa'],
             'pontos' => (object) MaterialPonto::where('capitulo_id', $capitulo->id)->get()->keyBy('id')->map(fn ($p) => $this->dadosPonto($p))->all(),
             'salvo_em' => now()->format('H:i'),
+            'versao' => $this->versao($capitulo),
         ]);
+    }
+
+    /**
+     * Para a página aberta em outro aparelho (ex.: PC enquanto se escreve no tablet) se atualizar sozinha:
+     * devolve só a versão quando nada mudou; se mudou, devolve também o documento como a página o monta.
+     */
+    public function atual(Request $request, MaterialCapitulo $capitulo, GrifosQuestoes $grifos): JsonResponse
+    {
+        $material = $capitulo->material;
+        $this->doAluno($request, $material);
+
+        $versao = $this->versao($capitulo);
+        if ($request->query('versao') === $versao) {
+            return response()->json(['versao' => $versao]);
+        }
+        $capitulo->refresh();
+        [$doc, $pontos, $questoes, $anotacoes, $grifosQ] = $this->documentoDoCapitulo($material, $capitulo, $grifos);
+
+        return response()->json([
+            'versao' => $versao,
+            'doc' => $doc,
+            'pontos' => (object) $pontos->map(fn ($p) => $this->dadosPonto($p))->all(),
+            'questoes' => (object) $questoes->map(fn ($q) => $this->dadosQuestao($q))->all(),
+            'anotacoes' => $anotacoes->map(fn ($a) => $this->dadosAnotacao($a))->values()->all(),
+            'grifosQ' => (object) $grifosQ,
+        ]);
+    }
+
+    /** Impressão digital do conteúdo gravado (lido do banco, igual em quem salvou e em quem consulta). */
+    private function versao(MaterialCapitulo $capitulo): string
+    {
+        return md5((string) MaterialCapitulo::whereKey($capitulo->id)->toBase()->value('conteudo'));
+    }
+
+    /** Documento do capítulo pronto para o editor, com pontos, questões, notas e grifos ligados a questões. */
+    private function documentoDoCapitulo(Material $material, MaterialCapitulo $capitulo, GrifosQuestoes $grifos): array
+    {
+        $doc = $this->documento->limpar($capitulo->conteudo);
+        $pontos = MaterialPonto::whereIn('id', $this->documento->ids($doc, 'pontoErro', 'pontoId'))->get()->keyBy('id');
+        $questoes = MaterialQuestao::with('ultimaTentativa')->where('material_id', $material->id)
+            ->where(fn ($q) => $q->where('capitulo_id', $capitulo->id)->orWhereIn('id', $this->documento->ids($doc, 'questao', 'questaoId')))
+            ->orderBy('ordem')->orderBy('id')->get()->keyBy('id');
+        // Grifos ligados a questões: cor e nota saem da última tentativa (Fase 2).
+        [$doc, $anotacoes, $grifosQ] = $grifos->aplicar($capitulo, $doc, $capitulo->anotacoes()->get());
+        $refazer = route('concursos.material.refazer', $material);
+        $grifosQ = array_map(fn ($g) => $g + ['url' => $refazer . '?' . http_build_query(['ids' => implode(',', $g['ids']), 'situacao' => 'todas', 'iniciar' => 1, 'qtd' => 200])], $grifosQ);
+
+        return [$doc, $pontos, $questoes, $anotacoes, $grifosQ];
     }
 
     /** Ponto de erro novo, inserido no texto pelo editor. */
