@@ -268,6 +268,10 @@ Route::middleware(['auth', 'modulos'])->group(function () {
             Route::get('/{midia}/arquivo', [\App\Http\Controllers\Concursos\MidiasController::class, 'arquivo'])->whereNumber('midia')->name('arquivo');
             Route::delete('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'destroy'])->whereNumber('midia')->name('destroy');
         });
+        // Nota falada (livro e lei seca): áudio gravado no modal da nota + transcrição do Gemini.
+        Route::post('/notas-audio', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'store'])->middleware('throttle:30,1')->name('notas-audio.store');
+        Route::post('/notas-audio/{audio}/transcrever', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'transcrever'])->whereNumber('audio')->middleware('throttle:20,1')->name('notas-audio.transcrever');
+        Route::get('/notas-audio/{audio}', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'arquivo'])->whereNumber('audio')->name('notas-audio.arquivo');
         // Concursos abertos pelo Brasil, com mapa (raspados do PCI Concursos, em cache).
         Route::get('/buscar', [\App\Http\Controllers\Concursos\BuscaController::class, 'index'])->name('busca.index');
         Route::get('/buscar/dados', [\App\Http\Controllers\Concursos\BuscaController::class, 'dados'])->name('busca.dados');

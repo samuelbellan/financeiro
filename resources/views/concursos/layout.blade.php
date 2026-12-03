@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>@yield('title', 'Questões') · Concursos</title>
+    @auth
+        {{-- Nota falada (nota-ponto.js): para onde mandar o áudio gravado na nota. --}}
+        <meta name="nota-audio" content="{{ route('concursos.notas-audio.store') }}" data-csrf="{{ csrf_token() }}">
+    @endauth
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">

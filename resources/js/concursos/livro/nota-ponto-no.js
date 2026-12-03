@@ -1,5 +1,5 @@
 // Nota num ponto do capítulo: nó em linha que aparece só como um ícone; o ícone abre a nota (texto +
-// tinta) no modal de nota-ponto.js. A nota fica no próprio documento (salva junto com o texto).
+// tinta + áudios da nota falada) no modal de nota-ponto.js. A nota fica no próprio documento (salva junto com o texto).
 // Formato validado de novo no servidor (Documento::limparNo, tipo notaPonto): manter igual.
 import { Node } from '@tiptap/core';
 import { abrirNota, dicaDaNota } from '../nota-ponto.js';
@@ -23,6 +23,7 @@ export const NotaPonto = Node.create({
             texto: { default: '', parseHTML: e => e.getAttribute('data-texto') ?? '' },
             tracos: jsonAttr('data-tracos', []),
             altura: { default: 420, parseHTML: e => Number(e.getAttribute('data-altura')) || 420 },
+            audios: jsonAttr('data-audios', []),
         };
     },
     parseHTML() {
@@ -31,7 +32,7 @@ export const NotaPonto = Node.create({
     renderHTML({ node }) {
         return ['button', {
             type: 'button', class: 'nota-ponto', 'data-nota-ponto': node.attrs.id ?? '', 'data-texto': node.attrs.texto,
-            'data-tracos': JSON.stringify(node.attrs.tracos), 'data-altura': node.attrs.altura,
+            'data-tracos': JSON.stringify(node.attrs.tracos), 'data-altura': node.attrs.altura, 'data-audios': JSON.stringify(node.attrs.audios ?? []),
         }];
     },
     renderText() {
@@ -62,7 +63,8 @@ export const NotaPonto = Node.create({
                 dom.dataset.notaPonto = node.attrs.id ?? '';
                 dom.title = dicaDaNota(node.attrs);
                 dom.setAttribute('aria-label', dom.title);
-                dom.classList.toggle('tinta-so', !node.attrs.texto.trim() && node.attrs.tracos.length > 0);
+                dom.classList.toggle('falada', !node.attrs.texto.trim() && (node.attrs.audios ?? []).length > 0);
+                dom.classList.toggle('tinta-so', !node.attrs.texto.trim() && !(node.attrs.audios ?? []).length && node.attrs.tracos.length > 0);
             };
             pintar();
             dom.addEventListener('click', e => {
