@@ -146,6 +146,7 @@
     @yield('content')
 </div>
 @yield('js')
+<script src="{{ asset('js/concursos-voz.js') }}?v={{ @filemtime(public_path('js/concursos-voz.js')) }}" defer></script>
 @if ($usoEvento = request()->attributes->get('uso_evento'))
 <script>
 // Telemetria: quanto tempo esta tela ficou à vista (acumulado), enviado ao esconder ou sair.
