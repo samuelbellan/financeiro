@@ -81,6 +81,11 @@ dialog.np-dlg[open] { opacity: 1; transform: none; }
 
 /* Nota falada: botão de gravar e lista de áudios com a transcrição, em cima da folha */
 .np-ferr .np-falar.gravando { background: #dc2626; color: #fff; outline: none; animation: np-pulsar 1.2s ease-in-out infinite; font-variant-numeric: tabular-nums; }
+.np-nivel { display: inline-block; width: 46px; height: 8px; margin: 0 4px; border-radius: 99px; background: var(--line); overflow: hidden; vertical-align: middle; }
+.np-nivel[hidden] { display: none; }
+.np-nivel i { display: block; height: 100%; background: #16a34a; transform-origin: left; transform: scaleX(0); transition: transform .08s linear; }
+.np-ferr select.np-mic { max-width: 170px; height: 34px; margin-left: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: 500 12px/1 Inter, system-ui, sans-serif; }
+.np-ferr select.np-mic[hidden] { display: none; }
 @keyframes np-pulsar { 50% { box-shadow: 0 0 0 5px rgba(220,38,38,.25); } }
 .np-audios { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .np-audio { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 8px 10px; font: 400 14px/1.45 Inter, system-ui, sans-serif; }

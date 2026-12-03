@@ -21,13 +21,28 @@ class TranscricaoGemini
     protected const MAX_BYTES = 15 * 1024 * 1024;
 
     public const PEDIDO = <<<'TXT'
-Transcreva este áudio em português do Brasil, palavra por palavra. É uma anotação de estudo para concurso público falada pelo próprio aluno.
-- Escreva só a transcrição: sem introdução, sem comentários, sem rótulos de quem fala.
-- Pontue normalmente e quebre em parágrafos quando o assunto mudar.
-- Escreva números de artigos, leis, súmulas e valores como o aluno disse (ex.: "art. 150, VI, da CF", "Súmula 473 do STF", "R$ 400,00").
-- Tire hesitações ("é…", "hum") e repetições involuntárias; não resuma nem reescreva o conteúdo.
-- Se não houver fala, responda exatamente: [sem fala]
+Transcreva o áudio anexo em português do Brasil, palavra por palavra. É uma anotação de estudo falada pelo próprio aluno.
+- Escreva SOMENTE o que for dito no áudio. Nunca complete, adivinhe nem invente palavras; se um trecho for inaudível, escreva [inaudível].
+- Se o áudio for silêncio, ruído ou não tiver fala clara, responda exatamente: [sem fala]
+- Sem introdução, comentários ou rótulos de quem fala. Pontue normalmente e quebre em parágrafos quando o assunto mudar.
+- Números de artigos, leis e valores em algarismos, na forma usual de concurso (art., inciso em romano, R$).
+- Tire hesitações e repetições involuntárias; não resuma nem reescreva o conteúdo.
 TXT;
+
+    /**
+     * Pico do áudio em dB (0 = máximo) pelo volumedetect do ffmpeg; null sem ffmpeg. Abaixo de ~-50 dB
+     * é silêncio: microfone mudo (fone Bluetooth no Android costuma entregar só zeros).
+     */
+    public function picoDb(string $arquivo): ?float
+    {
+        try {
+            $p = Process::timeout(60)->run([config('concursos.midias.ffmpeg'), '-hide_banner', '-nostats', '-i', $arquivo, '-vn', '-af', 'volumedetect', '-f', 'null', '-']);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return preg_match('/max_volume:\s*(-?[\d.]+|-inf) dB/', $p->errorOutput() . $p->output(), $m) ? ($m[1] === '-inf' ? -200.0 : (float) $m[1]) : null;
+    }
 
     public function transcrever(string $arquivo, string $mime): ?string
     {
@@ -69,7 +84,7 @@ TXT;
                     }
                 }
                 $txt = trim($txt);
-                if ($txt === '[sem fala]') {
+                if (preg_match('/^\[sem fala\]\.?$/u', $txt)) {
                     return '';
                 }
                 if ($txt !== '') {

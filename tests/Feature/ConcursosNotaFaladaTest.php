@@ -63,6 +63,24 @@ class ConcursosNotaFaladaTest extends TestCase
         $this->actingAs($this->user)->postJson(route('concursos.notas-audio.transcrever', $a))->assertOk()->assertJson(['txt' => '']);
     }
 
+    public function test_gravacao_muda_e_recusada_sem_chamar_o_gemini(): void
+    {
+        $tmp = sys_get_temp_dir() . '/mudo-' . uniqid() . '.webm';
+        exec('ffmpeg -v error -y -f lavfi -i anullsrc=r=48000:cl=mono -t 2 -c:a libopus ' . escapeshellarg($tmp), $out, $codigo);
+        if ($codigo !== 0) {
+            $this->markTestSkipped('Sem ffmpeg.');
+        }
+        config(['concursos.midias.ffmpeg' => 'ffmpeg']);
+        Http::fake();
+
+        $this->actingAs($this->user)->post(route('concursos.notas-audio.store'), ['arquivo' => new UploadedFile($tmp, 'nota.webm', 'audio/webm', null, true)], ['Accept' => 'application/json'])
+            ->assertStatus(422)->assertJsonFragment(['message' => 'A gravação chegou muda (o microfone não mandou som). Com fone Bluetooth isso é comum: escolha outro microfone ou desconecte o fone e grave de novo.']);
+        $this->assertSame(0, NotaAudio::count());
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        Http::assertNothingSent();
+        @unlink($tmp);
+    }
+
     public function test_recusa_arquivo_que_nao_e_audio(): void
     {
         $this->actingAs($this->user)->post(route('concursos.notas-audio.store'), ['arquivo' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])
