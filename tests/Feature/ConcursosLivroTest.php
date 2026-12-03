@@ -399,6 +399,30 @@ class ConcursosLivroTest extends TestCase
             ->assertOk()->assertSee('class="nota-ponto-imp"', false)->assertDontSee('<b>STF</b>', false);
     }
 
+    public function test_outro_aparelho_ve_a_tinta_nova_sem_recarregar(): void
+    {
+        $material = $this->material();
+        $this->abrir($material);
+        $cap = MaterialCapitulo::where('titulo', 'Estoques')->firstOrFail();
+        $url = route('concursos.material.capitulos.atual', $cap);
+
+        $v1 = $this->actingAs($this->user)->getJson($url)->assertOk()->assertJsonStructure(['versao', 'doc', 'anotacoes'])->json('versao');
+        $this->actingAs($this->user)->getJson($url . '?versao=' . $v1)->assertOk()->assertExactJson(['versao' => $v1]);
+
+        // O tablet grava um traço: a versão muda e quem consulta recebe o documento com a tinta.
+        $doc = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'attrs' => ['tinta' => [['c' => 'azul', 'p' => [10, 20, 0.5]]]],
+            'content' => [['type' => 'text', 'text' => 'Simples Nacional']]]]];
+        $v2 = $this->actingAs($this->user)->putJson(route('concursos.material.capitulos.conteudo', $cap), ['conteudo' => $doc])->assertOk()->json('versao');
+        $this->assertNotSame($v1, $v2);
+        $r = $this->actingAs($this->user)->getJson($url . '?versao=' . $v1)->assertOk();
+        $this->assertSame($v2, $r->json('versao'));
+        $this->assertSame('azul', $r->json('doc.content.0.attrs.tinta.0.c'));
+
+        // Capítulo de outro aluno não é exposto.
+        $alheio = MaterialCapitulo::create(['material_id' => $this->material(User::factory()->create()->id)->id, 'titulo' => 'Alheio']);
+        $this->actingAs($this->user)->getJson(route('concursos.material.capitulos.atual', $alheio))->assertNotFound();
+    }
+
     public function test_capitulos_criar_renomear_ordenar_e_apagar(): void
     {
         $material = Material::create(['user_id' => $this->user->id, 'slug' => 'livre', 'titulo' => 'Livro Livre']);
