@@ -304,6 +304,7 @@
             <button type="button" class="btn mini" data-favorita aria-pressed="false" title="Favoritar: aparece em ★ Favoritas, no filtro das questões e no capítulo do resumo">☆ Favoritar</button>
             <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações</button>
             <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
+            <button type="button" class="btn mini" data-ouvir="[data-enun], [data-opts]" data-ouvir-titulo="Questão" aria-pressed="false" title="Ouvir o enunciado e as alternativas (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
             <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta</button>
             <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
@@ -380,6 +381,7 @@
                 <div class="com-wrap">
                     <div class="com-corpo" data-com></div>
                     <div class="com-barra" data-com-ver>
+                        <button type="button" class="btn mini" data-ouvir="[data-com]" data-ouvir-titulo="Comentário" aria-pressed="false" title="Ouvir o comentário">🔊 Ouvir</button>
                         <button type="button" class="btn mini" data-com-editar>✎ Editar</button>
                         <button type="button" class="btn mini" data-com-gerar hidden>✨ Gerar com o Gemini</button>
                     </div>

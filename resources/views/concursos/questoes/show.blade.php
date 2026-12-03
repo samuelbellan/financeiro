@@ -16,6 +16,8 @@
     .ctx .bar { width: 120px; }
     .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); margin-bottom: 12px; }
     .meta b { color: var(--ink); font-weight: 600; }
+    .btn.mini { padding: 3px 9px; font-size: 13px; border-radius: 8px; }
+    h2 .btn.mini { vertical-align: middle; margin-left: 6px; font-weight: 600; }
     .stem { white-space: pre-line; overflow-wrap: anywhere; margin: 0 0 16px; }
     .opts { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
     .opt { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--card); }
@@ -108,6 +110,7 @@
             @if ($folha)<span>{{ $folha->nome }}</span>@endif
             @if ($cls)<span title="dificuldade estimada">{{ ['B' => 'fácil', 'M' => 'média', 'A' => 'difícil'][$cls->dificuldade] ?? '' }}</span>@endif
             @if ($q->urlTec())<a href="{{ $q->urlTec() }}" target="_blank" rel="noopener">ver no TEC ↗</a>@endif
+            <button type="button" class="btn mini" data-ouvir=".stem, .opts" data-ouvir-titulo="Questão" aria-pressed="false" title="Ouvir o enunciado e as alternativas">🔊 Ouvir</button>
         </div>
         @if ($q->fonte === 'inedita')
             <div class="alerta">Questão inédita, escrita por IA no estilo da banca a partir do texto de {{ $q->prova ?: 'uma norma' }}. O gabarito não é oficial: na dúvida, confira na norma.</div>
@@ -186,7 +189,7 @@
                 </div>
             @endif
             @if ($res)
-                <h2>Resolução</h2>
+                <h2>Resolução <button type="button" class="btn mini" data-ouvir=".sol" data-ouvir-titulo="Resolução" aria-pressed="false" title="Ouvir a resolução">🔊 Ouvir</button></h2>
                 @if ($res->fonte === 'tec')
                     <p class="small muted" style="margin:0 0 8px">Comentário {{ $res->autor ? 'do prof. ' . $res->autor : 'de professor' }} no TEC Concursos.</p>
                 @endif

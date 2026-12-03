@@ -614,6 +614,7 @@
                 </nav>
                 <span class="salvo" data-salvo role="status" aria-live="polite"></span>
                 <button type="button" class="btn mini fantasma" data-caneta aria-pressed="false" title="Modo caneta: passe a caneta sobre o texto para grifar (o dedo continua rolando)">✒ Caneta</button>
+                <button type="button" class="btn mini fantasma" data-ouvir="[data-titulo-capitulo], [data-estatico]" data-ouvir-titulo="{{ $capitulo->titulo }}" aria-pressed="false" title="Ouvir o resumo em voz alta (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
                 <button type="button" class="btn mini fantasma" data-foco aria-pressed="false" title="Modo foco: esconde sumário e notas (atalho: F)">◎ Foco</button>
                 <button type="button" class="btn mini main" data-modo aria-pressed="false" title="Atalho: e">Editar</button>
             </div>
