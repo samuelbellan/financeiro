@@ -53,7 +53,10 @@
     .busca input { flex: 1; min-width: 180px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
     .rolar.alto { max-height: 560px; overflow: auto; }
     .rolar.alto thead th { position: sticky; top: 0; background: var(--card); z-index: 1; }
-    .filtros fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; }
+    /* fieldset não encolhe sozinho (min-width: min-content): sem isto as datas vazam para a coluna ao lado */
+    .filtros fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 4px; min-width: 0; }
+    @media (min-width: 640px) { .filtros fieldset { grid-column: span 2; } }
+    .filtros .duas input { width: 100%; }
     .filtros fieldset legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 4px; }
     .filtros .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .filtros .atalhos { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -222,6 +225,7 @@
                 <select name="modo" data-modo>
                     <option value="estudo" @selected(($f['modo'] ?? 'estudo') === 'estudo')>Estudo · corrige na hora</option>
                     <option value="teste" @selected(($f['modo'] ?? null) === 'teste')>Teste · gabarito só no fim, com cronômetro</option>
+                    <option value="ver" @selected(($f['modo'] ?? null) === 'ver')>Só visualizar as já resolvidas</option>
                 </select>
             </label>
             <label>Limite do teste (min)

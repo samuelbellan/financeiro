@@ -5,17 +5,17 @@
     $maxM = max(1, (int) $est['motivos']->max('n'));
 @endphp
 <style>
-    .est { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 24px; white-space: normal; }
-    .est h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 0 0 8px; }
-    .est .linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; font-size: 14px; padding: 3px 0; }
-    .est .linha .barra-m { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
-    .est .linha .barra-m i { display: block; height: 100%; background: var(--no); }
-    .est .n { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-    .est .n b.bom { color: var(--ok); } .est .n b.medio { color: var(--warn); } .est .n b.ruim { color: var(--no); }
-    .est .vazio { font-size: 13px; color: var(--muted); margin: 0; }
-    .est .dica-e { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+    .estat { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px 24px; }
+    .estat h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 0 0 8px; }
+    .estat .linha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; font-size: 14px; padding: 3px 0; }
+    .estat .linha .barra-m { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .estat .linha .barra-m i { display: block; height: 100%; background: var(--no); }
+    .estat .n { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+    .estat .n b.bom { color: var(--ok); } .estat .n b.medio { color: var(--warn); } .estat .n b.ruim { color: var(--no); }
+    .estat .vazio { font-size: 13px; color: var(--muted); margin: 0; }
+    .estat .dica-e { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 </style>
-<div class="est">
+<div class="estat">
     <div>
         <h3>Por que errei</h3>
         @forelse ($est['motivos'] as $m)

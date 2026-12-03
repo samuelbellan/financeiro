@@ -69,7 +69,7 @@ class RefazerController extends Controller
             'qtd' => ['nullable', 'integer', 'min:1', 'max:200'],
             'ids' => ['nullable', 'string', 'max:4000'], // questões de um grifo do resumo
             'tec' => ['nullable', 'string', 'max:8000'], // números do TEC (selo "N questões" de uma seção do resumo)
-            'modo' => ['nullable', Rule::in(['estudo', 'teste'])], // teste: gabarito só na entrega, com cronômetro
+            'modo' => ['nullable', Rule::in(['estudo', 'teste', 'ver'])], // teste: gabarito só na entrega, com cronômetro; ver: só as já resolvidas, com o resultado
             'limite' => ['nullable', 'integer', 'min:1', 'max:600'], // minutos (teste)
         ]) + ['situacao' => 'fila', 'ordem' => 'caderno', 'qtd' => 20];
         $f['modo'] ??= 'estudo';
@@ -77,7 +77,7 @@ class RefazerController extends Controller
         $todas = $this->todasDo($material);
         // Um caderno do TEC sozinho (erradas, certas ou todas dele) vira uma atividade: começa, continua
         // de onde parou ou mostra como foi. Outras situações e filtros seguem a busca livre.
-        if ($request->boolean('iniciar') && ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['fila', 'erradas_tec', 'certas_tec', 'todas'], true)
+        if ($request->boolean('iniciar') && $f['modo'] !== 'ver' && ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['fila', 'erradas_tec', 'certas_tec', 'todas'], true)
             && !array_filter(array_intersect_key($f, array_flip(['secao', 'ponto', 'capitulo', 'banca', 'assunto', 'de', 'ate', 'tec_de', 'tec_ate', 'ids', 'tec'])))) {
             return $this->abrirCaderno($request, $material, $f, $todas);
         }
@@ -119,7 +119,16 @@ class RefazerController extends Controller
         if ($f['ordem'] === 'aleatoria') {
             $filtradas = $filtradas->shuffle();
         }
-        $fila = $request->boolean('iniciar') ? $filtradas->take($f['qtd'])->values() : collect();
+        $visualizar = $request->boolean('iniciar') && $f['modo'] === 'ver';
+        if ($visualizar) {
+            // Só visualizar: as já resolvidas (no app ou no TEC), todas, com o resultado à mostra. Num caderno
+            // do TEC, erradas/certas são as daquele caderno (a mesma questão pode ter ido diferente em outro).
+            $base = ($f['caderno_tec'] ?? null) && in_array($f['situacao'], ['erradas_tec', 'certas_tec', 'todas'], true)
+                && !array_filter(array_intersect_key($f, array_flip(['secao', 'ponto', 'capitulo', 'banca', 'assunto', 'de', 'ate', 'tec_de', 'tec_ate', 'ids', 'tec'])))
+                ? $this->doCaderno($todas, $f['caderno_tec'], $f['situacao']) : $filtradas;
+            $filtradas = $base->filter(fn ($q) => $q->tentativas->isNotEmpty() || $q->resultado_tec !== null)->values();
+        }
+        $fila = $request->boolean('iniciar') ? ($visualizar ? $filtradas : $filtradas->take($f['qtd'])->values()) : collect();
         // Revisão montada em modo teste vira uma rodada (sem caderno), para guardar respostas e tempo.
         if ($fila->isNotEmpty() && $f['modo'] === 'teste') {
             $nova = $this->novaRodada($request, $material, null, 'Teste · ' . self::SITUACOES[$f['situacao']], $fila->pluck('id')->all(), 'montada', 'teste', $f['limite'] ?? null);
@@ -155,8 +164,25 @@ class RefazerController extends Controller
             'cadernosTec' => $this->cadernosTec($todas),
             'bancas' => $todas->map(fn ($q) => self::banca($q))->filter()->countBy()->sortKeys(),
             'disponiveis' => $filtradas->count(),
-            'fila' => $fila->map(fn ($q) => $this->paraTela($q))->all(),
+            'fila' => $fila->map(fn ($q) => $visualizar ? $this->paraVer($q) : $this->paraTela($q))->all(),
+            'visualizar' => $visualizar,
         ]);
+    }
+
+    /**
+     * Só visualizar: a questão já com o resultado da última vez (no app; sem tentativa, o do TEC e a
+     * letra marcada lá, tirada do comentário). Anotações, caneta e causa do erro continuam editáveis.
+     */
+    private function paraVer(MaterialQuestao $q): array
+    {
+        $t = $q->ultimaTentativa;
+        $letra = $t?->resposta ?? (preg_match('/No TEC você marcou ([A-E])\b/u', (string) $q->comentario, $m) ? $m[1] : null);
+        $acertou = $t ? $t->acertou : $q->resultado_tec === 'certa';
+
+        return $this->paraTela($q) + ['feita' => [
+            'letra' => $letra, 'selos' => $t?->selos,
+            'r' => $this->retorno($q, $acertou, null, $t) + ['onde' => $t ? 'app' : 'TEC', 'quando' => ($t?->created_at ?? $q->data_tec)?->format('d/m/Y')],
+        ]];
     }
 
     public function responder(Request $request, MaterialQuestao $questao): JsonResponse
