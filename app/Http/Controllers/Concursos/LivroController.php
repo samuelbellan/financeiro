@@ -394,7 +394,7 @@ class LivroController extends Controller
         $capitulos = $todosCaps->filter(fn ($c) => isset($mostrar[$c->id]))->values();
 
         $questoes = MaterialQuestao::with('ultimaTentativa')->where('material_id', $material->id)
-            ->get(['id', 'capitulo_id', 'resultado_tec', 'caixa', 'revisar_em']);
+            ->get(['id', 'capitulo_id', 'resultado_tec', 'caixa', 'revisar_em', 'favorita_em']);
         // Questões de cada capítulo: as do assunto do TEC (capitulo_id) mais as ligadas aos grifos do texto.
         $ids = $questoes->whereNotNull('capitulo_id')->groupBy('capitulo_id')->map(fn ($qs) => $qs->pluck('id'));
         MaterialGrifoQuestao::whereIn('capitulo_id', $todosCaps->pluck('id'))->get(['capitulo_id', 'questao_id'])
@@ -404,13 +404,15 @@ class LivroController extends Controller
             });
         $porId = $questoes->keyBy('id');
         $porCap = $ids->map(fn ($qids) => $qids->map(fn ($id) => $porId->get($id))->filter()->countBy(fn ($q) => $q->estado()));
+        // Favoritas (estrela no Refazer) de cada capítulo: ids, para abrir só elas.
+        $favoritas = $ids->map(fn ($qids) => $qids->filter(fn ($id) => $porId->get($id)?->favorita_em !== null)->values()->all())->filter();
         $estados = $questoes->countBy(fn ($q) => $q->estado());
 
         $tempos = $capitulos->mapWithKeys(fn ($c) => [
             $c->id => $this->documento->tempoLeitura($c->conteudo, !$todos && $this->documento->temTeoria($c->conteudo)),
         ]);
 
-        $plano = $this->plano($capitulos)->map(function ($c) use ($porCap, $tempos) {
+        $plano = $this->plano($capitulos)->map(function ($c) use ($porCap, $tempos, $favoritas) {
             $e = $porCap->get($c['id'], collect());
 
             return $c + [
@@ -420,6 +422,7 @@ class LivroController extends Controller
                 'pontos' => (int) $e->sum(),
                 'questoes' => (int) $e->sum(),
                 'tempo_leitura' => (int) $tempos->get($c['id'], 0),
+                'favoritas' => count($favoritas->get($c['id'], [])),
             ];
         });
 
@@ -428,12 +431,14 @@ class LivroController extends Controller
             'plano' => $plano,
             'todos' => $todos,
             'ocultos' => $todosCaps->count() - $capitulos->count(),
+            'favoritasPorCap' => $favoritas,
             'resumo' => [
                 'capitulos' => $capitulos->count(),
                 'errando' => (int) $estados->get('errando', 0),
                 'revisando' => (int) $estados->get('revisando', 0),
                 'dominado' => (int) $estados->get('dominado', 0),
                 'questoes' => $questoes->count(),
+                'favoritas' => $questoes->whereNotNull('favorita_em')->count(),
                 'hoje' => $questoes->filter(fn ($q) => $q->naFilaHoje())->count(),
                 'tempo_leitura' => (int) $plano->sum('tempo_leitura'),
             ],

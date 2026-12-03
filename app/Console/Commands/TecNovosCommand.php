@@ -62,6 +62,9 @@ class TecNovosCommand extends Command
                     $r = $tec->importar($c, $user->id);
                     $this->info("{$r['material']} {$r['secao']} · {$r['caderno']}: {$r['novas']} questões novas ({$r['certas']} certas), {$r['existentes']} já existiam"
                         . ($r['secao_criada'] ? ', seção nova' : '') . '.');
+                    if ($r['puladas']) {
+                        $this->warn("  {$r['puladas']} questão(ões) ficaram de fora (sem gabarito no comentário ou sem enunciado): o caderno não vai estar completo no app.");
+                    }
                 } catch (Throwable $e) {
                     $falhas++;
                     $this->error(basename($c['arquivo']) . ': ' . $e->getMessage());

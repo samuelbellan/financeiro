@@ -86,7 +86,7 @@ class TecCadernosNovos
      * Importa um caderno novo: converte com o converter_tec.py --todas (só esse caderno), importa
      * certas e erradas na seção do número dele e registra.
      *
-     * @return array{material: string, secao: string, caderno: string, novas: int, certas: int, existentes: int, secao_criada: bool}
+     * @return array{material: string, secao: string, caderno: string, novas: int, certas: int, existentes: int, puladas: int, secao_criada: bool}
      */
     public function importar(array $c, int $userId): array
     {
@@ -136,7 +136,7 @@ class TecCadernosNovos
         $this->salvarRegistro($reg);
 
         return ['material' => $material->slug, 'secao' => $conf['prefixo'] . 'c' . $m[1], 'caderno' => $dados['caderno'],
-            'novas' => $r['novas'], 'certas' => $r['certas'], 'existentes' => $r['existentes'], 'secao_criada' => $r['secoes_criadas'] > 0];
+            'novas' => $r['novas'], 'certas' => $r['certas'], 'existentes' => $r['existentes'], 'puladas' => $r['puladas'], 'secao_criada' => $r['secoes_criadas'] > 0];
     }
 
     private function converter(string $arquivo, string $slug): array

@@ -589,6 +589,7 @@
         </nav>
         <div class="lat-rodape">
             @if ($resumo['questoes'])<a href="{{ route('concursos.material.refazer', $material) }}">↻ Questões ({{ $resumo['hoje'] }} para hoje)</a>@endif
+            @if ($resumo['favoritas'])<a href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'favoritas', 'iniciar' => 1]) }}">★ Favoritas ({{ $resumo['favoritas'] }})</a>@endif
             @if ($todos)<a href="{{ route('concursos.material.show', $material) }}">Só os capítulos de teoria</a>
             @elseif ($ocultos)<a href="{{ route('concursos.material.show', [$material, 'todos' => 1]) }}" title="Capítulos só com pontos e questões (diário de erros)">Ver também {{ $ocultos }} capítulos do diário de erros</a>@endif
             <a href="{{ route('concursos.material.imprimir', $material) }}" target="_blank">🖨 Imprimir / PDF do livro</a>
@@ -660,6 +661,9 @@
                 <div class="card questoes-cap">
                     <p><b>{{ count($dadosEditor['doCapitulo']) }}</b> {{ count($dadosEditor['doCapitulo']) === 1 ? 'questão' : 'questões' }} deste assunto nos cadernos. Refaça na área de Questões.</p>
                     <a class="btn" href="{{ route('concursos.material.refazer', [$material, 'capitulo' => $capitulo->id, 'situacao' => 'errando', 'iniciar' => 1]) }}">Refazer as que ainda erro</a>
+                    @if ($fav = $favoritasPorCap->get($capitulo->id))
+                        <a class="btn" href="{{ route('concursos.material.refazer', [$material, 'ids' => implode(',', $fav), 'situacao' => 'todas', 'iniciar' => 1]) }}" title="Questões deste assunto que você marcou com estrela">★ Favoritas ({{ count($fav) }})</a>
+                    @endif
                 </div>
             @endif
 
@@ -718,6 +722,9 @@
                     @else
                         <div class="ind"><small>Para refazer</small><b>0</b></div>
                     @endif
+                    @if ($resumo['favoritas'])
+                        <a class="ind" href="{{ route('concursos.material.refazer', [$material, 'situacao' => 'favoritas', 'iniciar' => 1]) }}" title="Questões marcadas com estrela"><small>★ Favoritas →</small><b>{{ $resumo['favoritas'] }}</b></a>
+                    @endif
                 </div>
                 <div class="progresso">
                     <div class="seg" role="img" aria-label="{{ $resumo['errando'] }} ainda erro, {{ $resumo['revisando'] }} revisando, {{ $resumo['dominado'] }} dominados">
@@ -757,6 +764,7 @@
                                     <span class="ind-meta">
                                         @if ($c['tempo_leitura'])<span class="ind-tempo" title="Tempo médio de leitura">{{ \App\Services\Concursos\Livro\Documento::formatarDuracao($c['tempo_leitura']) }}</span>@endif
                                         @if ($c['questoes'])<span title="questões erradas deste assunto">{{ $c['questoes'] }} q.</span>@endif
+                                        @if ($c['favoritas'])<span title="questões favoritas deste assunto" style="color:#b7791f">★ {{ $c['favoritas'] }}</span>@endif
                                         @if ($c['errando'])
                                             <span class="etq err" title="pontos que ainda erro">{{ $c['errando'] }}</span>
                                             <span class="critico" aria-hidden="true"><i style="width: {{ $c['errando'] / $maxErros * 100 }}%"></i></span>

@@ -104,9 +104,12 @@
     </form>
 </div>
 
+@if ($estatisticas['tentativas'])
+    <div class="card">@include('concursos.material._estatisticas', ['est' => $estatisticas])</div>
+@endif
 <div class="card rolar">
     <table class="res">
-        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th>@if ($teste)<th class="opc">Tempo</th>@endif<th>Questão</th></tr></thead>
+        <thead><tr><th>#</th><th>Assunto</th><th>Resultado</th><th class="opc">Marquei</th><th class="opc">Gabarito</th><th class="opc">Certeza</th><th class="opc">Tempo</th><th class="opc">Por que errei</th><th>Questão</th></tr></thead>
         <tbody>
             @foreach ($itens as $it)
                 <tr>
@@ -120,8 +123,9 @@
                     <td class="opc">{{ $it['resposta'] ?? '—' }}</td>
                     <td class="opc">{{ $it['gabarito'] }}</td>
                     <td class="opc">{{ $it['certeza'] ?? '—' }}</td>
-                    @if ($teste)<td class="opc n">{{ $dur($it['seg']) }}</td>@endif
-                    <td>@if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener" title="Abrir no TEC">{{ $it['tec_n'] }}</a>@endif</td>
+                    <td class="opc n">{{ $it['seg'] ? $dur($it['seg']) : '—' }}</td>
+                    <td class="opc">{{ $it['motivo'] ?? ($it['acertou'] === false ? '—' : '') }}</td>
+                    <td>@if ($it['favorita'])<span title="favorita" style="color:#b7791f">★</span> @endif @if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener" title="Abrir no TEC">{{ $it['tec_n'] }}</a>@endif</td>
                 </tr>
             @endforeach
         </tbody>

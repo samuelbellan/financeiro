@@ -6,24 +6,44 @@
     @include('concursos.material._estilo')
     .intro { margin: 0 0 20px; }
 
-    /* fila de revisão */
-    .fila { padding: 8px; }
-    .fila .secao-titulo { padding: 10px 10px 0; }
-    .fila-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; text-decoration: none; color: var(--ink); }
+    /* listas de cadernos */
+    .fila { padding: 8px; margin-bottom: 20px; }
+    .fila .secao-titulo { padding: 10px 10px 0; align-items: center; }
+    .fila-item { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; text-decoration: none; color: var(--ink); transition: background-color .15s; }
     .fila-item:hover, .fila-item:focus-visible { background: var(--accent-soft); outline: none; }
-    .fila-item .etq { min-width: 34px; justify-content: center; }
+    .fila-item .etq { min-width: 56px; justify-content: center; }
     .fila-texto { flex: 1; min-width: 0; }
     .fila-texto b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fila-texto span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    .fila-texto span { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
     .ponto-cor { width: 8px; height: 8px; border-radius: 50%; flex: none; }
     .fila-ir { font-size: 13px; font-weight: 600; color: var(--accent); white-space: nowrap; transition: transform .2s var(--mola); }
-    .fila-item { transition: background-color .15s; }
     .fila-item:hover .fila-ir { transform: translateX(4px); }
+    .fila-vazia { padding: 6px 10px 10px; color: var(--muted); font-size: 14px; }
     .seg > i { transform-origin: left; animation: crescer .7s cubic-bezier(.2,.7,.2,1) both .1s; }
     @keyframes crescer { from { transform: scaleX(0); } }
+
+    /* semana */
+    .semana { padding: 16px 18px; margin-top: 20px; }
+    .semana .secao-titulo { align-items: center; }
+    .semana .btn { padding: 4px 10px; font-size: 13px; }
+    .dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .dia { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+    .dia b { font-size: 18px; line-height: 1.2; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .dia.feito { background: var(--ok-soft); border-color: transparent; }
+    .dia.feito b { color: var(--ok); }
+    .dia.hoje { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .dia.futuro { opacity: .5; }
+    .registro { list-style: none; margin: 14px 0 0; padding: 0; font-size: 14px; }
+    .registro li { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+    .registro .quando { flex: none; width: 70px; font-weight: 600; }
+    .registro ul { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; }
+    .registro ul li { display: flex; align-items: center; gap: 8px; border: 0; padding: 1px 0; }
+    .registro ul .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .registro ul .num { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--muted); }
+    @media (max-width: 680px) { .registro ul .tipo { display: none; } }
+
     .livro-card { animation: surgir .4s var(--mola) both; transition: border-color .15s, box-shadow .2s, transform .2s; }
     .livro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(16,24,40,.08); }
-    .fila-vazia { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; color: var(--muted); font-size: 14px; }
 
     /* estante */
     .estante { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
@@ -47,50 +67,60 @@
     .tab-desemp a:hover { color: var(--accent); }
     .tab-desemp .ponto-cor { display: inline-block; }
     .bom { color: var(--ok); } .medio { color: var(--warn); } .ruim { color: var(--no); font-weight: 700; }
-    .desemp, .desemp + .fila { margin-top: 14px; }
-    .desemp + .fila, .desemp:last-of-type { margin-bottom: 20px; }
+    .desemp { margin-bottom: 20px; }
     @media (max-width: 680px) { .tab-desemp .opc { display: none; } }
 
     @media (max-width: 680px) { .estante { grid-template-columns: minmax(0, 1fr); } .fila-ir { display: none; } }
 @endsection
 
 @section('content')
+@php
+    $tom = fn (?int $v) => $v === null ? '' : ($v >= 80 ? 'bom' : ($v >= 60 ? 'medio' : 'ruim'));
+    $etq = fn (?int $v) => $v === null ? 'neutra' : ($v >= 80 ? 'dom' : ($v >= 60 ? 'rev' : 'err'));
+    $quando = fn ($d) => $d ? ($d->isToday() ? 'hoje' : ($d->isYesterday() ? 'ontem' : $d->format('d/m'))) : '—';
+    $abrir = fn (array $c, string $situacao) => route('concursos.material.refazer', [$c['material'], 'caderno_tec' => $c['id'], 'situacao' => $situacao, 'iniciar' => 1]);
+@endphp
 <div class="cabeca"><h1>Revisões</h1>
     <form method="POST" action="{{ route('concursos.tec.vigia') }}" target="_blank" title="Baixa do TEC os cadernos finalizados que ainda não estão no app e importa as questões (precisa do Chrome deste PC, logado no TEC, com a extensão do vigia)">
         @csrf
         <button class="btn" type="submit">Buscar cadernos novos do TEC</button>
     </form>
 </div>
-<p class="muted small intro">A fila do dia e a situação das <b>questões</b> de cada matéria. Errou, volta amanhã; acertou, o intervalo cresce.</p>
 
-@if ($materiais->isNotEmpty())
-    <section class="card fila" aria-labelledby="fila-titulo">
-        <div class="secao-titulo">
-            <h2 id="fila-titulo">Para revisar hoje</h2>
-            @if ($fila->isNotEmpty())
-                <span class="muted small">{{ $fila->sum(fn ($m) => $contagens[$m->id]['hoje']) }} questões na fila</span>
-            @endif
-        </div>
-        @forelse ($fila as $m)
-            <a class="fila-item" href="{{ route('concursos.material.refazer', [$m, 'situacao' => 'fila', 'iniciar' => 1]) }}">
-                <span class="etq err" title="questões vencidas na fila de revisão">{{ $contagens[$m->id]['hoje'] }}</span>
-                <span class="fila-texto">
-                    <b>{{ $m->titulo }}</b>
-                    <span><i class="ponto-cor" style="background: {{ $m->cor() }}"></i>{{ $contagens[$m->id]['errando'] ?? 0 }} ainda erro · {{ $contagens[$m->id]['revisando'] ?? 0 }} revisando</span>
-                </span>
-                <span class="fila-ir">Revisar →</span>
-            </a>
-        @empty
-            <div class="fila-vazia">Nada vencido hoje. Quando errar uma questão, ela volta aqui amanhã.</div>
-        @endforelse
-    </section>
-@endif
+<section class="card fila" aria-labelledby="adicionados-titulo">
+    <div class="secao-titulo"><h2 id="adicionados-titulo">Últimos cadernos adicionados</h2></div>
+    @forelse ($adicionados as $c)
+        <a class="fila-item" href="{{ $abrir($c, $c['feitas'] ? 'erradas_tec' : 'todas') }}">
+            <span class="etq neutra" title="questões no caderno">{{ $c['total'] }} q</span>
+            <span class="fila-texto">
+                <b>{{ $c['nome'] }}</b>
+                <span><i class="ponto-cor" style="background: {{ $c['material']->cor() }}"></i>{{ $c['material']->titulo }} · adicionado {{ $quando($c['adicionado']) }} · {{ $c['feitas'] ? $c['tec_pct'] . '% no TEC' : 'para fazer no app' }}</span>
+            </span>
+            <span class="fila-ir">Abrir →</span>
+        </a>
+    @empty
+        <div class="fila-vazia">Nenhum caderno do TEC ainda.</div>
+    @endforelse
+</section>
+
+<section class="card fila" aria-labelledby="feitos-titulo">
+    <div class="secao-titulo"><h2 id="feitos-titulo">Últimos cadernos feitos</h2></div>
+    @forelse ($feitos as $c)
+        @php $u = $c['ultimo']; @endphp
+        <a class="fila-item" href="{{ $u['rodada'] ? route($u['terminada'] ? 'concursos.material.rodada.resultado' : 'concursos.material.rodada', [$c['material'], $u['rodada']]) : $abrir($c, 'erradas_tec') }}">
+            <span class="etq {{ $etq($u['pct']) }}" title="acerto">{{ $u['pct'] === null ? '—' : $u['pct'] . '%' }}</span>
+            <span class="fila-texto">
+                <b>{{ $c['nome'] }}</b>
+                <span><i class="ponto-cor" style="background: {{ $c['material']->cor() }}"></i>{{ $c['material']->titulo }} · {{ $quando($u['quando']) }} no {{ $u['onde'] }} · {{ $u['feitas'] }}/{{ $u['de'] }} questões</span>
+            </span>
+            <span class="fila-ir">{{ $u['onde'] === 'app' && !$u['terminada'] ? 'Continuar →' : 'Ver →' }}</span>
+        </a>
+    @empty
+        <div class="fila-vazia">Nenhum caderno feito ainda.</div>
+    @endforelse
+</section>
 
 @if ($materiais->isNotEmpty() && $desempenho->isNotEmpty())
-    @php
-        $tom = fn (?int $v) => $v === null ? '' : ($v >= 80 ? 'bom' : ($v >= 60 ? 'medio' : 'ruim'));
-        $quando = fn ($d) => $d ? ($d->isToday() ? 'hoje' : ($d->isYesterday() ? 'ontem' : $d->format('d/m'))) : '—';
-    @endphp
     <section class="card desemp" aria-labelledby="desemp-titulo">
         <div class="secao-titulo"><h2 id="desemp-titulo">Desempenho por matéria</h2><span class="muted small">TEC = acerto no caderno (quando as certas foram importadas) · App = acerto nas vezes que refez aqui</span></div>
         <div class="rolar">
@@ -117,22 +147,6 @@
             </table>
         </div>
     </section>
-
-    @if ($atencao->isNotEmpty())
-        <section class="card fila" aria-labelledby="atencao-titulo">
-            <div class="secao-titulo"><h2 id="atencao-titulo">Pontos de atenção</h2><span class="muted small">assuntos que mais pedem revisão, em todas as matérias</span></div>
-            @foreach ($atencao as $a)
-                <a class="fila-item" href="{{ route('concursos.material.refazer', [$a['material_id'], 'assunto' => $a['assunto'], 'situacao' => $a['errando'] ? 'errando' : 'todas', 'iniciar' => 1]) }}">
-                    <span class="etq {{ $a['atencao'] >= 4 ? 'err' : 'rev' }}" title="peso de atenção">{{ (int) round($a['atencao']) }}</span>
-                    <span class="fila-texto">
-                        <b>{{ $a['assunto'] }}</b>
-                        <span>{{ $a['material'] }} · {{ implode(' · ', $a['motivos']) }}</span>
-                    </span>
-                    <span class="fila-ir">Revisar →</span>
-                </a>
-            @endforeach
-        </section>
-    @endif
 @endif
 
 <div class="secao-titulo"><h2>Matérias</h2>@if ($materiais->isNotEmpty())<span class="muted small">{{ $materiais->count() }}</span>@endif</div>
@@ -169,5 +183,40 @@
         <div class="card muted livro-vazio">Nenhuma matéria ainda. Crie um livro na aba <a href="{{ route('concursos.material.index') }}">Resumos</a>.</div>
     @endforelse
 </div>
+
+<section class="card semana" id="semana" aria-labelledby="semana-titulo">
+    <div class="secao-titulo">
+        <h2 id="semana-titulo">{{ $semana['atras'] ? 'Semana' : 'Esta semana' }} · {{ $semana['inicio']->format('d/m') }} a {{ $semana['fim']->format('d/m') }}</h2>
+        <span class="muted small">{{ $semana['ativos'] }}/7 dias · {{ $semana['questoes'] }} questões</span>
+        <a class="btn" href="{{ route('concursos.revisoes', ['semana' => $semana['atras'] + 1]) }}#semana" aria-label="Semana anterior">←</a>
+        @if ($semana['atras'])<a class="btn" href="{{ route('concursos.revisoes', $semana['atras'] > 1 ? ['semana' => $semana['atras'] - 1] : []) }}#semana" aria-label="Semana seguinte">→</a>@endif
+    </div>
+    <div class="dias">
+        @foreach ($semana['dias'] as $d)
+            <div class="dia {{ $d['questoes'] ? 'feito' : '' }} {{ $d['data']->isToday() ? 'hoje' : '' }} {{ $d['data']->isFuture() ? 'futuro' : '' }}">
+                <span>{{ $d['nome'] }} {{ $d['data']->format('d') }}</span>
+                <b>{{ $d['questoes'] ?: '·' }}</b>
+                <span class="visually-hidden">questões</span>
+            </div>
+        @endforeach
+    </div>
+    <ul class="registro">
+        @foreach ($semana['dias'] as $d)
+            @continue(!$d['atividades'])
+            <li>
+                <span class="quando">{{ $d['nome'] }} {{ $d['data']->format('d/m') }}</span>
+                <ul>
+                    @foreach ($d['atividades'] as $a)
+                        <li>
+                            <i class="ponto-cor" style="background: {{ $a['material']?->cor() ?? 'var(--muted)' }}"></i>
+                            <span class="nome" title="{{ $a['titulo'] }}">{{ $a['titulo'] }} <span class="muted tipo">· {{ $a['tipo'] }}</span></span>
+                            <span class="num">{{ $a['questoes'] }} q @if ($a['pct'] !== null)· <b class="{{ $tom($a['pct']) }}">{{ $a['pct'] }}%</b>@endif</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </li>
+        @endforeach
+    </ul>
+</section>
 
 @endsection

@@ -103,6 +103,12 @@
         </div>
     </div>
 
+    {{-- Estatísticas da resolução --}}
+    <h2 class="sec">Como estou resolvendo <small>causas dos erros, tempo e certeza, no app</small></h2>
+    <div class="card">
+        @include('concursos.material._estatisticas', ['est' => $estatisticas, 'favoritasUrl' => $url(['situacao' => 'favoritas', 'iniciar' => 1])])
+    </div>
+
     {{-- Pontos de atenção --}}
     <h2 class="sec">Pontos de atenção <small>assuntos e pontos do resumo que mais pedem revisão</small></h2>
     <div class="card">

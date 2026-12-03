@@ -66,6 +66,27 @@
     .responder .dica { font-size: 12px; color: var(--muted); }
     @keyframes pulso-ok { 40% { transform: scale(1.015); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 25%, transparent); } }
     @keyframes tremer { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+    /* selos por alternativa (certeza opcional), estrela, cronômetro da questão e causa do erro */
+    .opt .tx { flex: 1; min-width: 0; }
+    .selos { display: flex; gap: 2px; flex: none; margin: -2px -4px -2px 4px; opacity: .35; transition: opacity .15s; }
+    .opt:hover .selos, .opt:focus-within .selos, .selos:has(.on) { opacity: 1; }
+    .opt.travada .selos:not(:has(.on)) { display: none; }
+    .selos button { border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 7px; width: 26px; height: 26px; font: 700 13px/1 Inter, system-ui, sans-serif; cursor: pointer; padding: 0; }
+    .selos button:hover { border-color: var(--line); color: var(--ink); }
+    .selos button.on[data-selo=certeza] { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+    .selos button.on[data-selo=acho] { background: var(--warn-soft); color: var(--warn); border-color: var(--warn); }
+    .selos button.on[data-selo=errada] { background: var(--no-soft); color: var(--no); border-color: var(--no); }
+    .opt.travada .selos button { cursor: default; }
+    [data-favorita][aria-pressed=true] { color: #b7791f; border-color: #e0b04a; background: color-mix(in srgb, #f6c344 18%, var(--card)); }
+    .cron-q { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+    .cron-q.parado { color: var(--ink); font-weight: 600; }
+    .motivo { margin: 0 0 12px; animation: surgir .3s var(--mola); }
+    .motivo p { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+    .motivo .ops { display: flex; flex-wrap: wrap; gap: 6px; }
+    .motivo button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .motivo button:hover { border-color: var(--no); }
+    .motivo button.on { background: var(--no); border-color: var(--no); color: #fff; }
+    .motivo .desc { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.2em; }
     .res { border-radius: 10px; padding: 10px 14px; margin: 14px 0 10px; font-weight: 700; animation: surgir .3s var(--mola); }
     .res.ok::before { content: '✓'; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; animation: carimbo .45s var(--mola); }
     @keyframes carimbo { from { transform: scale(0) rotate(-30deg); } }
@@ -274,7 +295,9 @@
         </div>
         <div class="meta" data-meta></div>
         <div class="q-topo" data-q-topo>
+            <span class="cron-q" data-cron-q title="Tempo nesta questão (só conta com a página aberta)" aria-live="off"></span>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
+            <button type="button" class="btn mini" data-favorita aria-pressed="false" title="Favoritar: aparece em ★ Favoritas, no filtro das questões e no capítulo do resumo">☆ Favoritar</button>
             <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações</button>
             <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
             <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta</button>
@@ -333,11 +356,20 @@
         </div>
         <div class="responder" data-responder-box>
             <button type="button" class="btn main" data-responder disabled>Responder</button>
-            <span class="dica">Clique para escolher · duplo clique para tachar a que você acha errada</span>
+            <span class="dica">Clique para escolher · duplo clique para tachar · ✓ ? ✗ ao lado de cada alternativa: sua certeza nela (opcional)</span>
         </div>
         <div data-retorno hidden>
             <div class="res" data-res></div>
             <div class="porque" data-porque hidden></div>
+            <div class="motivo" data-motivo hidden>
+                <p>Por que errei? <span class="muted">(opcional, vira estatística)</span></p>
+                <div class="ops">
+                    @foreach (\App\Models\Concursos\MaterialTentativa::MOTIVOS as $k => [$nome, $desc])
+                        <button type="button" data-m="{{ $k }}" title="{{ $desc }}" data-desc="{{ $desc }}">{{ $nome }}</button>
+                    @endforeach
+                </div>
+                <p class="desc" data-motivo-desc></p>
+            </div>
             <div class="caixa-info" data-caixa></div>
             <div data-ponto></div>
             <details class="com" data-com-box><summary>Comentário <span class="fonte" data-com-fonte></span></summary>
@@ -476,7 +508,7 @@
     fila.forEach(q => { if (q.feita) feitas.set(q.id, q.feita); }); // já respondidas nesta atividade
     i = Math.max(0, fila.findIndex(q => !feitas.has(q.id))); // continua na primeira que falta
     // Teste: id → {r, certeza, seg}, o que já estava salvo na rodada.
-    const marcadas = new Map(Object.entries(teste?.respostas ?? {}).map(([k, v]) => [+k, { r: v.r ?? null, certeza: v.certeza ?? null, seg: +v.seg || 0 }]));
+    const marcadas = new Map(Object.entries(teste?.respostas ?? {}).map(([k, v]) => [+k, { r: v.r ?? null, certeza: v.certeza ?? null, seg: +v.seg || 0, selos: v.selos ?? {} }]));
     if (teste) i = Math.max(0, fila.findIndex(q => !marcadas.get(q.id)?.r));
     else if (rodada?.modo === 'teste') i = 0; // teste entregue: a correção começa da primeira
     const ordemOriginal = fila.slice();
@@ -526,7 +558,14 @@
             b.className = 'opt'; b.dataset.letra = a.letra; b.setAttribute('role', 'button'); b.tabIndex = 0;
             const l = document.createElement('span'); l.className = 'l'; l.textContent = q.tipo === 'CE' ? '' : a.letra + ')';
             const t = document.createElement('span'); t.className = 'tx';
-            b.append(l, t);
+            const sl = document.createElement('span'); sl.className = 'selos';
+            [['certeza', '✓', 'Tenho certeza que é esta'], ['acho', '?', 'Acho que é esta'], ['errada', '✗', 'Tenho certeza que está errada (tacha)']].forEach(([k, s, tit]) => {
+                const x = document.createElement('button'); x.type = 'button'; x.dataset.selo = k; x.textContent = s; x.title = tit; x.setAttribute('aria-label', `${tit} (${a.letra})`);
+                x.addEventListener('click', e => { e.stopPropagation(); selar(a.letra, k); });
+                x.addEventListener('dblclick', e => e.stopPropagation());
+                sl.append(x);
+            });
+            b.append(l, t, sl);
             b.addEventListener('click', () => { if (!temSelecao(b)) escolher(a.letra); });
             b.addEventListener('dblclick', () => tachar(a.letra));
             return b;
@@ -534,6 +573,10 @@
         pintarQuestao(q);
         pintarMeu(q);
         escolher(null, false);
+        pintarSelos(q);
+        pintarFavorita(q);
+        $('[data-motivo]').hidden = true;
+        pintarCronQ();
         if (teste) {
             const m = marcadas.get(q.id);
             if (m?.r) { escolher(m.r, false); if (m.certeza) marcarCerteza(m.certeza); }
@@ -654,6 +697,9 @@
         if (!b) return;
         b.classList.toggle('tachada');
         if (b.classList.contains('tachada') && escolhida === letra) escolher(null);
+        const s = selosDe(fila[i]);
+        if (b.classList.contains('tachada')) s[letra] = 'errada'; else if (s[letra] === 'errada') delete s[letra];
+        pintarSelos(fila[i]); anotarSelos();
         getSelection()?.removeAllRanges();
     }
     $('[data-responder]').addEventListener('click', () => { if (teste) avancarTeste(); else if (escolhida) responder(escolhida); });
@@ -806,10 +852,14 @@
         const q = fila[i];
         const corpo = new FormData(); corpo.append('resposta', letra); corpo.append('certeza', certeza); corpo.append('_token', token);
         if (rodada) corpo.append('rodada', rodada.id);
+        const sel = selosDe(q);
+        if (Object.keys(sel).length) corpo.append('selos', JSON.stringify(sel));
+        corpo.append('tempo', String(segQ.get(q.id) ?? 0));
+        parados.add(q.id); pintarCronQ();
         const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
-        if (!resp.ok) { respondida = false; $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
+        if (!resp.ok) { respondida = false; parados.delete(q.id); $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
         const r = await resp.json();
-        feitas.set(q.id, { letra, r });
+        feitas.set(q.id, { letra, r, selos: sel });
         if (fila[i] !== q) return; // navegou enquanto registrava: o resultado aparece quando voltar
         mostrarResultado(q, letra, r);
     }
@@ -828,6 +878,7 @@
         res.textContent = r.acertou ? `Acertou! Gabarito: ${nome(r.gabarito)}` : `Errou. Você marcou ${nome(letra)}; o gabarito é ${nome(r.gabarito)}.`;
         $('[data-porque]').hidden = true;
         grifarErros(q, letra, r.acertou);
+        pintarMotivo(r);
         $('[data-caixa]').textContent = r.caixa ?? '';
         $('[data-caixa]').hidden = !r.caixa;
         const ponto = $('[data-ponto]');
@@ -1175,6 +1226,91 @@
 
     function escapar(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+    // ---- Certeza por alternativa (selos): opcional, guardada com a resposta ----
+    const selos = new Map(); // id da questão → {letra: certeza|acho|errada}
+    function selosDe(q) {
+        if (!selos.has(q.id)) selos.set(q.id, { ...(feitas.get(q.id)?.selos ?? q.feita?.selos ?? (teste ? marcadas.get(q.id)?.selos : null) ?? {}) });
+        return selos.get(q.id);
+    }
+    function pintarSelos(q) {
+        const s = selosDe(q);
+        document.querySelectorAll('[data-opts] .opt').forEach(b => {
+            b.querySelectorAll('.selos button').forEach(x => x.classList.toggle('on', s[b.dataset.letra] === x.dataset.selo));
+            b.classList.toggle('tachada', s[b.dataset.letra] === 'errada');
+        });
+    }
+    function selar(letra, k) {
+        if (respondida) return;
+        const s = selosDe(fila[i]);
+        if (s[letra] === k) delete s[letra]; else s[letra] = k;
+        if (s[letra] === 'errada' && escolhida === letra) escolher(null);
+        pintarSelos(fila[i]); anotarSelos();
+    }
+    /** Teste: os selos vão junto com as respostas salvas. */
+    function anotarSelos() {
+        if (!teste) return;
+        const q = fila[i], m = marcadas.get(q.id) ?? { r: null, certeza: null, seg: 0 };
+        m.selos = { ...selosDe(q) }; marcadas.set(q.id, m); sujo = true;
+    }
+
+    // ---- Favorita ----
+    function pintarFavorita(q) {
+        const b = $('[data-favorita]');
+        b.hidden = !q.favoritar;
+        b.setAttribute('aria-pressed', String(!!q.favorita));
+        b.textContent = q.favorita ? '★ Favorita' : '☆ Favoritar';
+    }
+    $('[data-favorita]').addEventListener('click', async () => {
+        const q = fila[i], antes = !!q.favorita;
+        q.favorita = !antes; pintarFavorita(q);
+        const corpo = new FormData(); corpo.append('_token', token); corpo.append('favorita', q.favorita ? '1' : '0');
+        try {
+            const resp = await fetch(q.favoritar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error();
+        } catch (err) { q.favorita = antes; if (fila[i] === q) pintarFavorita(q); alert('Não consegui salvar a estrela.'); }
+    });
+
+    // ---- Causa do erro (depois de errar) ----
+    let motivoR = null;
+    function pintarMotivo(r) {
+        const box = $('[data-motivo]');
+        motivoR = r;
+        box.hidden = r.acertou || !r.motivo_url;
+        box.querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === r.motivo));
+        const on = box.querySelector('button.on');
+        $('[data-motivo-desc]').textContent = on ? on.dataset.desc : '';
+    }
+    $('[data-motivo]').addEventListener('click', async e => {
+        const b = e.target.closest('button[data-m]');
+        if (!b || !motivoR?.motivo_url) return;
+        const r = motivoR, antes = r.motivo;
+        r.motivo = antes === b.dataset.m ? null : b.dataset.m;
+        pintarMotivo(r);
+        const corpo = new FormData(); corpo.append('_token', token); if (r.motivo) corpo.append('motivo', r.motivo);
+        try {
+            const resp = await fetch(r.motivo_url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error();
+        } catch (err) { r.motivo = antes; if (motivoR === r) pintarMotivo(r); alert('Não consegui salvar a causa do erro.'); }
+    });
+
+    // ---- Cronômetro da questão: só anda com a página visível e para ao responder ----
+    const segQ = new Map(), parados = new Set();
+    function pintarCronQ() {
+        const q = fila[i], c = $('[data-cron-q]');
+        const s = teste ? (marcadas.get(q.id)?.seg ?? 0) : (segQ.get(q.id) ?? 0);
+        const feita = !teste && (feitas.has(q.id) || parados.has(q.id));
+        c.hidden = feita && !segQ.has(q.id); // já feita antes de abrir a página: o tempo dela está no resultado
+        c.textContent = '⏱ ' + fmt(s);
+        c.classList.toggle('parado', feita);
+    }
+    if (!teste) setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        const q = fila[i];
+        if (!q || feitas.has(q.id) || parados.has(q.id) || $('#quiz').hidden) return;
+        segQ.set(q.id, (segQ.get(q.id) ?? 0) + 1);
+        pintarCronQ();
+    }, 1000);
+
     function irPara(n) {
         if (n < 0 || n >= fila.length || n === i) return;
         i = n;
@@ -1295,7 +1431,7 @@
             const q = fila[i];
             const m = marcadas.get(q.id) ?? { r: null, certeza: null, seg: 0 };
             m.seg++; marcadas.set(q.id, m);
-            pintarCron();
+            pintarCron(); pintarCronQ();
             if (teste.limite && tempo >= teste.limite * 60) { entregar(true); return; }
             if ((sujo && Date.now() - ultimoEnvio > 4000) || Date.now() - ultimoEnvio > 30000) salvarTeste();
         }, 1000);
