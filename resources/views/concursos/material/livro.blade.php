@@ -222,6 +222,9 @@
     .livro-pagina:not(.aba-pdf) .aula-pdf { display: none; }
     .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
     .aula-pdf { padding: 14px; }
+    .aula-pdf + .aula-pdf { margin-top: 16px; }
+    .aula-pdf-topo h2 { margin: 0; font-size: 1.05rem; }
+    .aula-pdf-indice { padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
     .aula-pdf-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
     .aula-pdf-topo a { margin-left: auto; }
     .aula-pdf-paginas { display: flex; flex-direction: column; gap: 10px; }
@@ -238,6 +241,8 @@
     .caneta-paleta { max-width: calc(100vw - 16px); overflow-x: auto; }
     .caneta-paleta .sep { flex: 0 0 1px; margin: 6px 2px; background: var(--line); }
     .caneta-paleta .tinta { font-size: 18px; } .caneta-paleta .tinta.preto { color: var(--ink); }
+    .grossura { display: inline-block; width: 18px; border-radius: 99px; background: currentColor; vertical-align: middle; transform: rotate(-30deg); }
+    .grossura.g1 { height: 2px; } .grossura.g2 { height: 4px; } .grossura.g3 { height: 7px; }
     .caneta-paleta .tinta.azul { color: #2563eb; } .caneta-paleta .tinta.vermelho { color: #dc2626; } .caneta-paleta .tinta.verde { color: #16a34a; }
 
     /* tinta à mão por cima do texto (livro/tinta-bloco.js; no HTML do servidor, [data-tinta]) */
@@ -601,6 +606,7 @@
         @php
             // Aula só com o PDF (resumo vazio ou quase) abre direto na aba do PDF.
             $abrirPdf = $pdf && str_word_count((string) $capitulo->texto) < 40;
+            $variosPdfs = count($pdfs) > 1;
         @endphp
         <main class="livro-pagina @if ($abrirPdf) aba-pdf @endif">
             <div class="topo-fixo" data-topo-fixo>
@@ -623,7 +629,7 @@
             @if ($pdf)
                 <div class="abas-aula" role="tablist" aria-label="Conteúdo da aula">
                     <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
-                    <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">PDF da aula</button>
+                    <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
                 </div>
             @endif
             <article class="pagina" @if ($pdf) id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" @endif>
@@ -649,14 +655,14 @@
             </article>
 
             @if ($pdf)
-                <section class="card aula-pdf" id="painel-pdf" role="tabpanel" aria-labelledby="aba-pdf" data-pdf="{{ $pdf }}">
-                    <div class="aula-pdf-topo">
-                        <span class="muted" data-pdf-info>Carregando…</span>
-                        <a class="btn mini fantasma" href="{{ $pdf }}" target="_blank" rel="noopener">Abrir em outra aba ↗</a>
-                    </div>
-                    <div class="aula-pdf-paginas" data-pdf-paginas></div>
-                </section>
-            @endif
+                <div id="painel-pdf" role="tabpanel" aria-labelledby="aba-pdf">
+                    @if ($variosPdfs)
+                        <nav class="aula-pdf-indice aula-pdf" aria-label="PDFs deste capítulo">
+                            @foreach ($pdfs as $i => $p)
+                                <a class="btn mini fantasma" href="#pdf-{{ $i + 1 }}">{{ $p['titulo'] }}</a>
+                            @endforeach
+                        </nav>
+                    @endif
 
             @if (count($dadosEditor['doCapitulo']))
                 <div class="card questoes-cap">

@@ -23,10 +23,10 @@ if (dados.editor) {
  * vez que a aba abre; "#pdf" no endereço lembra a aba ao recarregar ou compartilhar o link.
  */
 function montarAbasAula() {
-    const secao = document.querySelector('[data-pdf]');
+    const secoes = [...document.querySelectorAll('[data-pdf]')];
     const pagina = document.querySelector('.livro-pagina');
     const abas = [...document.querySelectorAll('[data-aba]')];
-    if (!secao || !pagina || !abas.length) return () => {};
+    if (!secoes.length || !pagina || !abas.length) return () => {};
     let carregado = false;
     const trocar = (aba, { endereco = true, rolar = true } = {}) => {
         const pdf = aba === 'pdf';
@@ -38,9 +38,10 @@ function montarAbasAula() {
         });
         if (pdf && !carregado) {
             carregado = true;
-            import('./livro/pdf-aula.js').then(m => m.montarPdfAula(secao));
+            // Capítulo com vários PDFs (ex.: guias de SAC e Price): todos na mesma aba, um embaixo do outro.
+            import('./livro/pdf-aula.js').then(m => secoes.forEach(s => m.montarPdfAula(s)));
         }
-        if (endereco) history.replaceState(history.state, '', location.pathname + location.search + (pdf ? '#pdf' : ''));
+        if (endereco && !(pdf && location.hash.startsWith('#pdf'))) history.replaceState(history.state, '', location.pathname + location.search + (pdf ? '#pdf' : ''));
         if (mudou) {
             window.dispatchEvent(new Event('resize')); // notas da margem se reposicionam
             if (rolar && pagina.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + pagina.getBoundingClientRect().top });
@@ -58,7 +59,7 @@ function montarAbasAula() {
     document.querySelector('[data-caneta]')?.addEventListener('click', () => trocar('resumo'));
     // Link de busca (?q=) ou âncora de outro lugar abre no resumo; sem nada, vale o padrão do servidor.
     const params = new URLSearchParams(location.search);
-    const inicial = location.hash === '#pdf' ? 'pdf'
+    const inicial = location.hash.startsWith('#pdf') ? 'pdf'
         : (location.hash || params.has('q') || params.has('editar')) ? 'resumo'
         : pagina.classList.contains('aba-pdf') ? 'pdf' : 'resumo';
     trocar(inicial, { endereco: false, rolar: false });
