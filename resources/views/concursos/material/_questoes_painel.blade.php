@@ -34,6 +34,20 @@
     .tag.neutra { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
     .grau { font-size: 12px; font-weight: 800; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--no-soft); color: var(--no); }
     .grau.medio { background: var(--warn-soft); color: var(--warn); }
+    .cads { display: grid; gap: 2px; }
+    .cad-item { display: flex; gap: 12px; align-items: center; padding: 10px 6px; border-radius: 8px; border-bottom: 1px solid var(--line); }
+    .cad-item:last-child { border-bottom: 0; }
+    .cad-item[hidden] { display: none; }
+    .cad-item:hover { background: var(--bg); }
+    .cad-item .tx { flex: 1; min-width: 0; display: grid; gap: 5px; }
+    .cad-item .tx b { font-weight: 600; font-size: 14px; }
+    .cad-item .seg { max-width: 320px; }
+    .cad-item .ult { font-size: 12px; }
+    .cad-item a.tag { text-decoration: none; }
+    .tag.ok { background: var(--ok-soft); color: var(--ok); }
+    .cad-item .acoes { display: grid; gap: 4px; justify-items: end; flex: none; }
+    .cad-item .acoes .links { display: flex; gap: 10px; font-size: 13px; }
+    @media (max-width: 560px) { .cad-item { flex-wrap: wrap; } .cad-item .acoes { width: 100%; justify-items: start; } }
     .ab-desemp { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .ab-desemp button { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .ab-desemp button.on { border-color: var(--accent); background: var(--accent); color: #fff; }
@@ -105,6 +119,63 @@
             <div class="tile"><div class="v" style="font-size:17px">{{ $data($g['ultima']) }}</div><div class="r">última vez no app</div></div>
         </div>
     </div>
+
+    {{-- Cadernos de questões --}}
+    @php $listaCadernos = $listaCadernos ?? collect(); @endphp
+    @if ($listaCadernos->isNotEmpty())
+        <h2 class="sec" id="cadernos">Cadernos de questões <small>{{ $listaCadernos->count() }} do TEC · revise as erradas, refaça ou faça um teste</small></h2>
+        <div class="card">
+            @if ($listaCadernos->count() > 6)
+                <div class="busca"><input type="search" placeholder="Filtrar cadernos…" data-busca-cad></div>
+            @endif
+            <div class="cads rolar alto">
+                @foreach ($listaCadernos as $c)
+                    @php
+                        $l = $c['linha']; $r = $c['rodada']; $t = max(1, $l['total']);
+                        $cad = fn (string $sit, string $modo = 'estudo') => $url(['caderno_tec' => $c['id'], 'situacao' => $sit, 'modo' => $modo, 'iniciar' => 1]);
+                    @endphp
+                    <div class="cad-item" data-texto="{{ mb_strtolower($c['titulo']) }}">
+                        <div class="tx">
+                            <b>{{ $c['titulo'] }}</b>
+                            <div class="tags">
+                                <span class="tag neutra">{{ $c['total'] }} questões</span>
+                                @if ($c['app'])
+                                    <span class="tag neutra">para fazer no app</span>
+                                @else
+                                    @if ($c['erradas'])<span class="tag">{{ $c['erradas'] }} erradas no TEC</span>@endif
+                                    @if ($c['certas'])<span class="tag ok">{{ $c['certas'] }} certas no TEC</span>@endif
+                                @endif
+                                @if ($l['feitas'])<span class="tag neutra">{{ $l['feitas'] }}/{{ $l['total'] }} refeitas · <span class="pct {{ $tomPct($l['app_pct']) }}">{{ $pct($l['app_pct']) }}</span> no app</span>@endif
+                                @if ($l['errando'])<a class="tag" href="{{ $url(['caderno_tec' => $c['id'], 'situacao' => 'errando', 'iniciar' => 1]) }}" title="Questões deste caderno que ainda erro">{{ $l['errando'] }} ainda erro →</a>@endif
+                            </div>
+                            <div class="seg" title="{{ $l['errando'] }} ainda erro · {{ $l['revisando'] }} revisando · {{ $l['dominado'] }} dominadas"><i class="e" style="width:{{ $l['errando'] / $t * 100 }}%"></i><i class="r" style="width:{{ $l['revisando'] / $t * 100 }}%"></i><i class="d" style="width:{{ $l['dominado'] / $t * 100 }}%"></i></div>
+                            @if ($r)
+                                <div class="muted ult">
+                                    {{ $r['aberta'] ? 'Rodada em andamento' : 'Última rodada' }} ({{ $r['tipo'] }}): {{ $r['feitas'] }}/{{ $r['de'] }}@if ($r['pct'] !== null) · <span class="pct {{ $tomPct($r['pct']) }}">{{ $r['pct'] }}%</span>@endif
+                                    @if ($r['quando']) · {{ $data($r['quando']) }}@endif
+                                    @unless ($r['aberta']) · <a href="{{ $r['url'] }}">ver resultado</a>@endunless
+                                </div>
+                            @endif
+                        </div>
+                        <div class="acoes">
+                            @if ($r && $r['aberta'])
+                                <a class="btn mini main" href="{{ $r['url'] }}">Continuar ({{ $r['feitas'] }}/{{ $r['de'] }})</a>
+                            @elseif ($c['erradas'])
+                                <a class="btn mini main" href="{{ $cad('erradas_tec') }}">Revisar erradas ({{ $c['erradas'] }})</a>
+                            @else
+                                <a class="btn mini main" href="{{ $cad('todas') }}">Fazer ({{ $c['total'] }})</a>
+                            @endif
+                            <div class="links">
+                                @if ($c['erradas'] || ($r && $r['aberta']))<a href="{{ $cad('todas') }}">Refazer tudo</a>@endif
+                                <a href="{{ $cad('todas', 'teste') }}" title="Gabarito só no fim, com cronômetro">Teste</a>
+                                @if (!$c['app'] || $l['feitas'])<a href="{{ $cad('todas', 'ver') }}" title="Só visualizar as já resolvidas, com o resultado">Ver</a>@endif
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     {{-- Estatísticas da resolução --}}
     <h2 class="sec">Como estou resolvendo <small>causas dos erros, tempo e certeza, no app</small></h2>
@@ -378,6 +449,13 @@
         busca?.addEventListener('input', () => {
             const t = busca.value.trim().toLowerCase();
             document.querySelectorAll('[data-historico] tbody tr').forEach(tr => { tr.hidden = t && !tr.dataset.texto.includes(t); });
+        });
+
+        // Busca nos cadernos.
+        const buscaCad = document.querySelector('[data-busca-cad]');
+        buscaCad?.addEventListener('input', () => {
+            const t = buscaCad.value.trim().toLowerCase();
+            document.querySelectorAll('.cad-item').forEach(el => { el.hidden = t && !el.dataset.texto.includes(t); });
         });
 
         // Atalhos de período (refeita no app).

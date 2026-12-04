@@ -161,7 +161,8 @@ class RefazerController extends Controller
             'capitulos' => $todas->whereNotNull('capitulo_id')->groupBy('capitulo_id')
                 ->map(fn ($qs) => ['id' => $qs->first()->capitulo_id, 'titulo' => $qs->first()->capitulo->titulo, 'n' => $qs->count()])
                 ->sortBy('titulo')->values(),
-            'cadernosTec' => $this->cadernosTec($todas),
+            'cadernosTec' => $cadernosTec = $this->cadernosTec($todas),
+            'listaCadernos' => $this->listaCadernos($material, $todas, $cadernosTec),
             'bancas' => $todas->map(fn ($q) => self::banca($q))->filter()->countBy()->sortKeys(),
             'disponiveis' => $filtradas->count(),
             'fila' => $fila->map(fn ($q) => $visualizar ? $this->paraVer($q) : $this->paraTela($q))->all(),
@@ -941,6 +942,48 @@ class RefazerController extends Controller
                 'certas' => $c['feitas'] - $c['erradas'],
                 'app' => $c['feitas'] === 0, // salvo no TEC para fazer aqui
             ])->values();
+    }
+
+    /**
+     * Cadernos do TEC para a lista da tela de Questões: o desempenho das questões de cada um e a
+     * última rodada feita aqui (em andamento → continuar; terminada → ver o resultado).
+     */
+    private function listaCadernos(Material $material, Collection $todas, Collection $cadernos): Collection
+    {
+        if ($cadernos->isEmpty()) {
+            return collect();
+        }
+        $rodadas = MaterialRodada::where('material_id', $material->id)->whereNotNull('caderno_tec')
+            ->orderBy('id')->get()->groupBy('caderno_tec');
+        $porRodada = $todas->flatMap(fn ($q) => $q->tentativas)->whereNotNull('rodada_id')->groupBy('rodada_id');
+        $porCaderno = [];
+        foreach ($todas as $q) {
+            foreach ($q->cadernos_tec ?? [] as $c) {
+                $porCaderno[$c['id']][] = $q;
+            }
+        }
+
+        return $cadernos->map(function (array $c) use ($rodadas, $porRodada, $porCaderno) {
+            $r = ($rodadas[$c['id']] ?? collect())->last();
+            $rodada = null;
+            if ($r) {
+                $ids = array_flip(array_map('intval', $r->questoes));
+                $resp = ($porRodada[$r->id] ?? collect())->filter(fn ($t) => isset($ids[$t->questao_id]))->unique('questao_id');
+                $rodada = [
+                    'aberta' => $r->terminada_em === null,
+                    'tipo' => MaterialRodada::TIPOS[$r->tipo] ?? $r->tipo,
+                    'feitas' => $resp->count(),
+                    'de' => count($ids),
+                    'pct' => $resp->isNotEmpty() ? (int) round($resp->where('acertou', true)->count() / $resp->count() * 100) : null,
+                    'quando' => ($r->terminada_em ?? $r->updated_at ?? $r->created_at)?->timezone(config('concursos.fuso')),
+                    'url' => $r->terminada_em === null
+                        ? route('concursos.material.rodada', [$r->material_id, $r])
+                        : route('concursos.material.rodada.resultado', [$r->material_id, $r]),
+                ];
+            }
+
+            return $c + ['linha' => DesempenhoQuestoes::linha(collect($porCaderno[$c['id']] ?? [])), 'rodada' => $rodada];
+        });
     }
 
     /** "CESPE · 2024 · …" → banca (primeiro pedaço da origem). */
