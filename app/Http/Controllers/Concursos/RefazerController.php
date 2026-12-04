@@ -18,6 +18,7 @@ use App\Services\Concursos\HtmlComentario;
 use App\Services\Concursos\Livro\Documento;
 use App\Services\Concursos\PreparoQuestao;
 use App\Services\Concursos\TrechosErrados;
+use App\Services\Concursos\VerificacaoGemini;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -723,6 +724,49 @@ class RefazerController extends Controller
         return response()->json(['tinta' => $tinta]);
     }
 
+    /**
+     * "Verificar com o Gemini" em Meus comentários: o texto e as transcrições vêm do que está salvo;
+     * a caneta chega desenhada pelo navegador em PNG (até 6 faixas da página, de cima para baixo).
+     * A resposta fica guardada na questão (meu_verificacao) até verificar de novo ou fechar no ✕.
+     */
+    public function verificarMeu(Request $request, MaterialQuestao $questao, VerificacaoGemini $gemini): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $request->validate(['imagens' => ['nullable', 'array', 'max:6'], 'imagens.*' => ['string', 'max:6000000']]);
+        $imagens = [];
+        foreach ($request->input('imagens', []) as $img) {
+            $bytes = base64_decode((string) preg_replace('#^data:image/png;base64,#', '', $img), true);
+            if ($bytes !== false && substr($bytes, 1, 3) === 'PNG') {
+                $imagens[] = $bytes;
+            }
+        }
+        $texto = trim(implode(PHP_EOL . PHP_EOL, array_filter([
+            HtmlComentario::texto($questao->meu_comentario),
+            ...array_map(fn ($a) => trim((string) ($a['txt'] ?? '')), $questao->meu_audios ?? []),
+        ])));
+        if ($texto === '' && !$imagens) {
+            return response()->json(['message' => 'Escreva alguma coisa (texto, caneta ou nota falada) antes de verificar.'], 422);
+        }
+        $html = $gemini->verificar($questao, $texto, $imagens);
+        if ($html === null) {
+            return response()->json(['message' => 'O Gemini não respondeu agora. Tente de novo em instantes.'], 503);
+        }
+
+        $verificacao = ['html' => $html, 'em' => now()->toIso8601String()];
+        $questao->forceFill(['meu_verificacao' => $verificacao])->save();
+
+        return response()->json($verificacao);
+    }
+
+    /** ✕ no quadro da verificação: tira a última verificação guardada. */
+    public function apagarVerificacaoMeu(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $questao->forceFill(['meu_verificacao' => null])->save();
+
+        return response()->json(['ok' => true]);
+    }
+
     /** Notas faladas da página de "Meus comentários": a lista { id, dur, txt } (o áudio já foi enviado). */
     public function salvarMeuAudios(Request $request, MaterialQuestao $questao): JsonResponse
     {
@@ -1027,6 +1071,8 @@ class RefazerController extends Controller
             'meu_tinta_url' => route('concursos.material.questoes.meu-tinta', $q),
             'meu_audios' => $q->meu_audios ?? [],
             'meu_audios_url' => route('concursos.material.questoes.meu-audios', $q),
+            'meu_verificar_url' => route('concursos.material.questoes.meu-verificar', $q),
+            'meu_verificacao' => $q->meu_verificacao, // { html (limpo, HtmlComentario), em }
             'notas' => (object) ($q->notas ?? []), // por id do <mark data-nota> no HTML
             'nota_url' => route('concursos.material.questoes.nota', ['questao' => $q, 'nota' => '__id__']),
             'anexos' => route('concursos.material.anexos.store', $q->material_id),

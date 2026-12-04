@@ -90,3 +90,31 @@ function mostrarAnteriores(area, extraEl, seletor, qed) {
     window.addEventListener('questao:mostrada', e => carregar(e.detail));
     if (window.questaoAtual) carregar(window.questaoAtual);
 }
+
+// "Verificar com o Gemini" (Meus comentários): a caneta da página vira PNG para o Gemini ler.
+// Fundo branco, só a área com traços, em faixas de até 2400 unidades de altura (no máx. 6).
+const COR = { preto: '#111111', azul: '#2563eb', vermelho: '#dc2626', verde: '#16a34a', marca: 'rgba(250,204,21,.45)' };
+window.tintaEmPng = tinta => {
+    const tracos = (tinta?.tracos ?? []).filter(t => t.p?.length >= 3);
+    if (!tracos.length) return [];
+    let topo = Infinity, fundo = 0;
+    for (const t of tracos) for (let i = 1; i < t.p.length; i += 3) { topo = Math.min(topo, t.p[i]); fundo = Math.max(fundo, t.p[i]); }
+    topo = Math.max(0, topo - 30); fundo += 30;
+    const FAIXA = 2400, ESCALA = 1.2, faixas = [];
+    for (let y = topo; y < fundo && faixas.length < 6; y += FAIXA) {
+        const alt = Math.min(FAIXA, fundo - y);
+        const c = document.createElement('canvas');
+        c.width = Math.round(LARGURA * ESCALA); c.height = Math.round(alt * ESCALA);
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.scale(ESCALA, ESCALA); g.translate(0, -y);
+        for (const t of tracos) {
+            const d = caminho(t);
+            if (!d) continue;
+            g.fillStyle = /^#[0-9a-f]{6}$/.test(t.k ?? '') ? t.k : (COR[t.c] ?? COR.preto);
+            g.fill(new Path2D(d));
+        }
+        faixas.push(c.toDataURL('image/png'));
+    }
+    return faixas;
+};

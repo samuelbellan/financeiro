@@ -67,11 +67,41 @@ TXT;
     {
         $ce = $q->tipo === 'CE';
         $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
-        $info = (string) $q->comentario;
-        $marcou = preg_match('/No TEC você marcou ([A-E])\b/u', $info, $m) ? $m[1] : null;
-        if ($marcou !== null && $ce) {
-            $marcou = $marcou === 'C' ? 'CERTO' : 'ERRADO';
+        $marcou = self::marcou($q);
+        $p = self::dados($q);
+        $p .= "\nEscreva o comentário seguindo este roteiro:\n"
+            . "1. **Gabarito: {$gab}.** Em seguida, de 2 a 4 frases explicando a regra que resolve a questão e por que o gabarito está certo.\n"
+            . "2. **Fundamento:** o dispositivo legal, súmula ou entendimento, com o trecho essencial citado entre aspas (> citação) quando for lei seca.\n";
+        if ($ce) {
+            $p .= $gab === 'ERRADO'
+                ? "3. **Onde está o erro:** o trecho exato do item que o torna errado e como ficaria a versão correta.\n"
+                : "3. **Atenção:** o detalhe do item que poderia fazer alguém marcar Errado, e por que ele não torna o item errado.\n";
+        } else {
+            $p .= "3. **Alternativas:** uma linha por alternativa errada, no formato **B)** o erro em poucas palavras (o que foi trocado ou omitido).\n";
         }
+        if ($marcou !== null && $marcou !== $gab) {
+            $p .= '4. **Por que ' . ($ce ? "{$marcou} parece certo" : "a {$marcou} engana") . ":** em 1 ou 2 frases, o raciocínio que leva a esse erro e como evitar.\n";
+        }
+        $p .= "Por fim, uma linha **Macete:** com um jeito curto de lembrar a regra (só se houver um bom; senão, omita).";
+
+        return $p;
+    }
+
+    /** Letra que o aluno marcou no TEC (CERTO/ERRADO em Certo/Errado), ou null. */
+    private static function marcou(MaterialQuestao $q): ?string
+    {
+        $m = preg_match('/No TEC você marcou ([A-E])\b/u', (string) $q->comentario, $x) ? $x[1] : null;
+
+        return $m !== null && $q->tipo === 'CE' ? ($m === 'C' ? 'CERTO' : 'ERRADO') : $m;
+    }
+
+    /** Os dados da questão (prova, enunciado, alternativas, gabarito, o que marcou), sem o roteiro. */
+    public static function dados(MaterialQuestao $q): string
+    {
+        $ce = $q->tipo === 'CE';
+        $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
+        $info = (string) $q->comentario;
+        $marcou = self::marcou($q);
 
         $p = 'QUESTÃO DE CONCURSO (' . ($ce ? 'Certo/Errado' : 'múltipla escolha') . ")\n";
         foreach (['Prova' => $q->origem, 'Assunto' => $q->assunto] as $rotulo => $valor) {
@@ -95,21 +125,6 @@ TXT;
         if (!self::semComentarioReal($info)) {
             $p .= "\nANOTAÇÕES DO CADERNO:\n" . mb_substr($info, 0, 1500) . "\n";
         }
-
-        $p .= "\nEscreva o comentário seguindo este roteiro:\n"
-            . "1. **Gabarito: {$gab}.** Em seguida, de 2 a 4 frases explicando a regra que resolve a questão e por que o gabarito está certo.\n"
-            . "2. **Fundamento:** o dispositivo legal, súmula ou entendimento, com o trecho essencial citado entre aspas (> citação) quando for lei seca.\n";
-        if ($ce) {
-            $p .= $gab === 'ERRADO'
-                ? "3. **Onde está o erro:** o trecho exato do item que o torna errado e como ficaria a versão correta.\n"
-                : "3. **Atenção:** o detalhe do item que poderia fazer alguém marcar Errado, e por que ele não torna o item errado.\n";
-        } else {
-            $p .= "3. **Alternativas:** uma linha por alternativa errada, no formato **B)** o erro em poucas palavras (o que foi trocado ou omitido).\n";
-        }
-        if ($marcou !== null && $marcou !== $gab) {
-            $p .= '4. **Por que ' . ($ce ? "{$marcou} parece certo" : "a {$marcou} engana") . ":** em 1 ou 2 frases, o raciocínio que leva a esse erro e como evitar.\n";
-        }
-        $p .= "Por fim, uma linha **Macete:** com um jeito curto de lembrar a regra (só se houver um bom; senão, omita).";
 
         return $p;
     }
