@@ -62,6 +62,9 @@
     .enun mark:not(.errado), .opt .tx mark:not(.errado), .com-corpo mark { background: #fff3a3; color: #1d1d1f; border-radius: 3px; padding: 0 1px; }
     .marcador { position: fixed; z-index: 50; display: flex; gap: 2px; padding: 4px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,.25); animation: surgir .15s var(--mola); }
     .marcador[hidden] { display: none; }
+    /* Tablet/celular: presa embaixo, no meio, longe do menu de copiar/compartilhar do sistema. */
+    .marcador.no-rodape { left: 0; right: 0; margin: 0 auto; width: fit-content; top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); padding: 6px; }
+    .marcador.no-rodape button { min-width: 44px; height: 40px; font-size: 17px; }
     /* Trecho com nota (falada ou escrita): sublinhado pontilhado e um ícone no fim que abre a nota. */
     mark[data-nota] { box-shadow: inset 0 -2px 0 #e0b400; }
     .nq-ico { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 2px; vertical-align: text-top; border-radius: 50%; background: #fff3a3; border: 1px solid #e0b400; font-size: 10px; line-height: 1; cursor: pointer; user-select: none; }
@@ -756,15 +759,23 @@
             marc.alvo = alvo; marc.range = getSelection().getRangeAt(0).cloneRange();
             const r = marc.range.getBoundingClientRect();
             marc.barra.hidden = false;
+            // No toque, o menu do sistema (copiar, selecionar tudo, pesquisar…) abre colado no trecho e
+            // cobria o nosso: lá a barra fica presa no rodapé da tela (CSS .marcador.no-rodape).
+            marc.barra.classList.toggle('no-rodape', toque.matches);
+            if (toque.matches) { marc.barra.style.left = marc.barra.style.top = ''; return; }
             const w = marc.barra.offsetWidth, h = marc.barra.offsetHeight;
             marc.barra.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
             marc.barra.style.top = (r.top > h + 12 ? r.top - h - 8 : r.bottom + 8) + 'px';
         }, 260);
     }
+    const toque = matchMedia('(pointer: coarse)');
     document.addEventListener('mouseup', e => { if (!marc.barra.contains(e.target)) avaliarSelecao(); });
     document.addEventListener('keyup', e => { if (e.shiftKey || e.key.startsWith('Arrow')) avaliarSelecao(); });
-    document.addEventListener('scroll', () => { marc.barra.hidden = true; }, true);
+    // No tablet a seleção vem do toque longo e das alças, que não soltam "mouseup".
+    document.addEventListener('selectionchange', () => { if (toque.matches) avaliarSelecao(); });
+    document.addEventListener('scroll', () => { if (!toque.matches) marc.barra.hidden = true; }, true);
     marc.barra.addEventListener('mousedown', e => e.preventDefault()); // não perde a seleção
+    marc.barra.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') e.preventDefault(); });
     marc.barra.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => aplicarMarca(b.dataset.m)));
 
     async function aplicarMarca(cmd) {
@@ -1658,8 +1669,9 @@
             } catch (err) { return; }
             desde = Math.max(desde, ...r.itens.map(x => x.em));
             for (const it of r.itens) {
-                if ((it.campo === 'tinta' || it.campo === 'resposta') && it.rodada !== rodada.id) continue;
+                if (['tinta', 'resposta', 'ir'].includes(it.campo) && it.rodada !== rodada.id) continue;
                 if (it.campo === 'resposta') { respostaExterna(it); continue; }
+                if (it.campo === 'ir') { irExterno(it); continue; }
                 const q = fila.find(x => x.id === it.questao);
                 if (q) window.dispatchEvent(new CustomEvent('tinta:externa', { detail: { q, campo: it.campo, dados: it.tinta } }));
             }
@@ -1677,6 +1689,12 @@
             parados.add(q.id); pintarCronQ();
             $('[data-responder-box]').hidden = true;
             mostrarResultado(q, letra, r);
+        }
+        // O tablet que acompanha trocou de questão: esta (a principal) vai junto e avisa como sempre.
+        function irExterno(it) {
+            if (espelho && seguindo) return; // quem acompanha segue o "onde estou", não pedidos
+            const n = fila.findIndex(x => x.id === it.questao);
+            if (n >= 0 && n !== i && !qed.aberto && !dlg.open) irPara(n);
         }
         setInterval(buscarTinta, 3000);
         document.addEventListener('visibilitychange', buscarTinta);
@@ -1699,12 +1717,22 @@
         if (!d || d.rodada !== rodada.id) return pintarFaixa('⏸ A rodada não está mais aberta no outro aparelho. Você continua aqui livremente.');
         if (d.aparelho === aparelho) return pintarFaixa('🔗 Acompanhando…');
         pintarFaixa(`🔗 Acompanhando o outro aparelho: questão ${d.pos} de ${d.total}`);
-        if (d.questao !== ultimaDoOutro) {
+        // Logo depois de trocar aqui, o outro ainda pode estar na questão antiga: não volta para ela
+        // (a não ser que ele já tenha chegado aonde pedimos).
+        if (d.questao !== ultimaDoOutro && (Date.now() > pediAte || d.questao === fila[i].id)) {
             ultimaDoOutro = d.questao;
             const n = fila.findIndex(q => q.id === d.questao);
             if (n >= 0 && n !== i && !qed.aberto) irPara(n);
         }
     }
+    // Trocou de questão aqui no tablet (não foi indo atrás do outro): pede para o outro aparelho ir junto.
+    let pediAte = 0;
+    window.addEventListener('questao:mostrada', () => {
+        if (!seguindo || ultimaDoOutro === null || fila[i].id === ultimaDoOutro) return;
+        pediAte = Date.now() + 10000;
+        const c = corpoAviso(); c.append('ir', '1');
+        fetch(urlAcompanhar, { method: 'POST', body: c, headers: { 'Accept': 'application/json' } }).catch(() => {});
+    });
     faixa.querySelector('[data-seguir-parar]').addEventListener('click', () => {
         seguindo = false; faixa.hidden = true;
         const u = new URL(location.href); u.searchParams.delete('seguir'); u.searchParams.set('q', fila[i].id); history.replaceState(null, '', u);

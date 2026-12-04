@@ -1096,6 +1096,15 @@ MD;
         $u = $this->actingAs($this->user);
         $u->postJson(route('concursos.acompanhar.salvar'), ['aparelho' => 'tablet', 'fechou' => true] + $aviso)->assertOk();
         $u->getJson(route('concursos.acompanhar'))->assertJsonPath('ativa.aparelho', 'pc');
+
+        // O tablet troca de questão: o PC continua o principal e recebe o pedido para ir junto.
+        $desde = \App\Http\Controllers\Concursos\AcompanharController::agoraMs() - 1;
+        $u->postJson(route('concursos.acompanhar.salvar'), ['aparelho' => 'tablet', 'ir' => true] + $aviso)->assertOk();
+        $u->getJson(route('concursos.acompanhar'))->assertJsonPath('ativa.aparelho', 'pc');
+        $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'pc']))
+            ->assertJsonPath('itens.0.campo', 'ir')->assertJsonPath('itens.0.questao', $q1->id)->assertJsonPath('itens.0.rodada', $r->id);
+        $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'tablet']))->json('itens'));
+
         $u->postJson(route('concursos.acompanhar.salvar'), ['fechou' => true] + $aviso)->assertOk();
         $u->getJson(route('concursos.acompanhar'))->assertExactJson(['ativa' => null]);
     }

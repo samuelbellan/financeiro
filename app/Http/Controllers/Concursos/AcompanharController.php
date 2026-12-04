@@ -34,11 +34,20 @@ class AcompanharController extends Controller
             'total' => ['required', 'integer', 'min:1'],
             'aparelho' => ['required', 'string', 'max:40'],
             'fechou' => ['nullable', 'boolean'],
+            'ir' => ['nullable', 'boolean'],
         ]);
         $userId = $request->user()->id;
         $rodada = MaterialRodada::whereKey($dados['rodada'])->where('material_id', $dados['material'])->first();
         $material = $rodada ? Material::where('user_id', $userId)->find($dados['material']) : null;
         abort_unless($material && in_array($dados['questao'], $rodada->questoes ?? [], false), 404);
+
+        // O tablet (que acompanha) trocou de questão por conta própria: não vira o "onde estou" (o PC
+        // continua o principal); vai na fila da tinta para o PC ir junto, e aí o PC avisa como sempre.
+        if (!empty($dados['ir'])) {
+            self::registrarIr($userId, (int) $dados['questao'], $rodada->id, $dados['aparelho']);
+
+            return response()->json(['ok' => true]);
+        }
 
         $atual = Cache::get(self::chave($userId));
         if (!empty($dados['fechou'])) { // saiu da página: só apaga se ainda for este aparelho
@@ -103,6 +112,17 @@ class AcompanharController extends Controller
             'campo' => 'resposta', 'questao' => $questaoId, 'rodada' => $rodadaId,
             'aparelho' => mb_substr((string) $aparelho, 0, 40), 'em' => self::agoraMs(),
             'resposta' => $resposta,
+        ];
+        Cache::put(self::chaveTinta($userId), array_slice(array_values($lista), -30), now()->addMinutes(self::VALIDO_MIN));
+    }
+
+    /** Pedido do tablet para o outro aparelho ir para esta questão (só vale o último). */
+    public static function registrarIr(int $userId, int $questaoId, int $rodadaId, ?string $aparelho): void
+    {
+        $lista = array_filter(Cache::get(self::chaveTinta($userId), []), fn ($i) => $i['campo'] !== 'ir');
+        $lista[] = [
+            'campo' => 'ir', 'questao' => $questaoId, 'rodada' => $rodadaId,
+            'aparelho' => mb_substr((string) $aparelho, 0, 40), 'em' => self::agoraMs(),
         ];
         Cache::put(self::chaveTinta($userId), array_slice(array_values($lista), -30), now()->addMinutes(self::VALIDO_MIN));
     }
