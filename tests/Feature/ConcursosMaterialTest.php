@@ -185,6 +185,28 @@ MD;
         $this->actingAs($this->user)->get('/concursos/legislacao/nao')->assertNotFound();
     }
 
+    public function test_override_local_substitui_arquivo_incompleto_do_acervo(): void
+    {
+        $acervoLocal = storage_path('framework/testing/acervo-' . uniqid());
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($acervoLocal));
+        File::ensureDirectoryExists($acervoLocal . '/federal/leis-ordinarias/2021');
+        File::put($acervoLocal . '/federal/leis-ordinarias/2021/lei-14133-2021-04-01.md', "---\ntitulo: \"Lei 14.133\"\n---\n\"**Art. 37** apenas vetos.\"\n");
+        config(['concursos.leis.local' => $acervoLocal]);
+
+        $overrides = config('concursos.leis.dir') . '/overrides';
+        File::ensureDirectoryExists($overrides);
+        File::put($overrides . '/lei14133.md', "---\ntitulo: \"Lei nº 14.133 de 01/04/2021\"\ndata: 2021-04-01\n---\n**Art. 1º** Texto completo da lei.\n");
+
+        $this->actingAs($this->user)->get(route('concursos.leis.show', 'lei14133'))
+            ->assertOk()
+            ->assertSee('id="art-1"', false)
+            ->assertSee('Texto completo da lei.');
+
+        $this->actingAs($this->user)->getJson(route('concursos.leis.artigo', ['lei14133', '1']))
+            ->assertOk()
+            ->assertJson(['rotulo' => 'Art. 1']);
+    }
+
     public function test_sem_plano_ve_so_resumos_e_leis(): void
     {
         $this->user->forceFill(['concursos_plano' => false])->save();
@@ -315,6 +337,7 @@ MD;
 
         $tela = $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'iniciar' => 1]))->assertOk();
         $tela->assertSee('Qual o prazo inventado?')->assertSee('Item inventado.')
+            ->assertSee('"tec_n":"' . $q1->id_externo . '"', false)
             ->assertDontSee('Comentário inventado.'); // gabarito e comentário só depois de responder
         $this->assertStringContainsString('inventado?\\nI. um\\nII. dois', $tela->getContent()); // itens em linhas
 
@@ -890,6 +913,33 @@ MD;
         $this->actingAs(User::factory()->create())->putJson($url, ['html' => 'x'])->assertNotFound();
     }
 
+    public function test_nota_falada_num_trecho_da_questao(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+
+        // O trecho fica marcado no HTML com o id da nota (outros atributos do <mark> caem fora).
+        $this->actingAs($this->user)->putJson(route('concursos.material.questoes.salvar', $q1), [
+            'enunciado' => '<p>O <mark data-nota="nabc1" class="x">resultado</mark> do <mark data-nota="X Y">modelo</mark></p>',
+        ])->assertOk();
+        $this->assertSame('<p>O <mark data-nota="nabc1">resultado</mark> do <mark>modelo</mark></p>', $q1->fresh()->enunciado_html);
+
+        $url = route('concursos.material.questoes.nota', [$q1, 'nabc1']);
+        $this->actingAs($this->user)->putJson($url, ['texto' => '', 'audios' => [['id' => 7, 'dur' => 12, 'txt' => 'lembrar do prazo']]])
+            ->assertOk()->assertJsonPath('nota.audios.0.txt', 'lembrar do prazo');
+        $this->assertSame([['id' => 7, 'dur' => 12, 'txt' => 'lembrar do prazo']], $q1->fresh()->notas['nabc1']['audios']);
+
+        // Vai junto com a questão na fila.
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertOk()->assertSee('lembrar do prazo', false)->assertSee('data-nota-falar', false);
+
+        // Vazia sai da lista.
+        $this->actingAs($this->user)->putJson($url, ['texto' => ' '])->assertOk()->assertJsonPath('nota', null);
+        $this->assertNull($q1->fresh()->notas);
+
+        $this->actingAs(User::factory()->create())->putJson($url, ['texto' => 'x'])->assertNotFound();
+    }
+
     public function test_caneta_na_pagina_de_meus_comentarios(): void
     {
         $this->importarQuestoes();
@@ -900,11 +950,16 @@ MD;
             ['c' => 'verde', 'p' => [10, 20, 0.5, 30, 40, 0.6]],
             ['c' => 'azul', 'w' => 3, 'p' => [1, 2, 0.5]],
             ['c' => 'azul', 'w' => 9, 'p' => [1, 2, 0.5]],
+            ['c' => 'preto', 'w' => 1, 'e' => 0.123, 'k' => '#7c3aed', 'p' => [1, 2, 0.5]],
+            ['c' => 'marca', 'e' => 999, 'k' => 'red;x', 'p' => [1, 2, 0.5]],
         ], 'extra' => 99999])->assertOk();
         $tinta = $q1->fresh()->meu_tinta;
         $this->assertArrayNotHasKey('w', $tinta['tracos'][0]); // média: sem w
         $this->assertSame(3, $tinta['tracos'][1]['w']); // grossa
         $this->assertArrayNotHasKey('w', $tinta['tracos'][2]); // espessura inválida cai fora
+        $this->assertSame(['c' => 'preto', 'e' => 0.5, 'k' => '#7c3aed'], array_diff_key($tinta['tracos'][3], ['p' => 1])); // espessura livre vence o w
+        $this->assertEquals(60, $tinta['tracos'][4]['e']); // presa ao limite
+        $this->assertArrayNotHasKey('k', $tinta['tracos'][4]); // cor que não é #rrggbb cai fora
         $this->assertSame(20000, $tinta['extra']); // a página cresce mais que o espaço da questão
         $this->assertSame('verde', $tinta['tracos'][0]['c']);
         $this->assertSame(0, \App\Models\Concursos\MaterialTinta::count()); // não mexe nos rabiscos da questão
@@ -941,6 +996,82 @@ MD;
         $this->assertSame(0, \App\Models\Concursos\MaterialTinta::count());
 
         $this->actingAs(User::factory()->create())->putJson($url, ['tracos' => []])->assertNotFound();
+    }
+
+    public function test_audios_da_pagina_meus_comentarios(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $u = $this->actingAs($this->user);
+        $url = route('concursos.material.questoes.meu-audios', $q1);
+
+        $u->putJson($url, ['audios' => [['id' => 5, 'dur' => 12, 'txt' => "Lembrar do prazo\r"], ['id' => 5, 'dur' => 1], ['id' => 'x'], ['id' => 7]]])
+            ->assertOk()->assertJsonPath('audios', [['id' => 5, 'dur' => 12, 'txt' => 'Lembrar do prazo'], ['id' => 7, 'dur' => null, 'txt' => null]]);
+        $this->assertSame(5, $q1->fresh()->meu_audios[0]['id']);
+
+        $u->putJson($url, ['audios' => []])->assertOk();
+        $this->assertNull($q1->fresh()->meu_audios);
+
+        $this->actingAs(User::factory()->create())->putJson($url, ['audios' => []])->assertNotFound();
+    }
+
+    public function test_caneta_de_um_aparelho_chega_no_outro(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $r = \App\Models\Concursos\MaterialRodada::create([
+            'material_id' => $q1->material_id, 'user_id' => $this->user->id, 'caderno_tec' => '1', 'titulo' => 'C19',
+            'questoes' => [$q1->id], 'tipo' => 'todas', 'modo' => 'estudo',
+        ]);
+        $u = $this->actingAs($this->user);
+        $desde = \App\Http\Controllers\Concursos\AcompanharController::agoraMs() - 1;
+        $traco = ['tracos' => [['c' => 'azul', 'p' => [10, 20, 0.5, 30, 40, 0.5], 'e' => 6, 'k' => '#7c3aed']], 'extra' => 0];
+
+        $u->putJson(route('concursos.material.questoes.tinta', ['questao' => $q1, 'rodada' => $r->id]), $traco, ['X-Aparelho' => 'tablet'])->assertOk();
+        $u->putJson(route('concursos.material.questoes.meu-tinta', $q1), $traco, ['X-Aparelho' => 'tablet'])->assertOk();
+
+        $pc = $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'pc']))->assertOk();
+        $this->assertSame(['tinta', 'meu_tinta'], array_column($pc->json('itens'), 'campo'));
+        $this->assertSame($r->id, $pc->json('itens.0.rodada'));
+        $this->assertSame('#7c3aed', $pc->json('itens.0.tinta.tracos.0.k'));
+
+        // O próprio tablet não recebe de volta; depois de "agora", nada de novo.
+        $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'tablet']))->json('itens'));
+        $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $pc->json('agora'), 'aparelho' => 'pc']))->json('itens'));
+        $this->assertSame([], $this->actingAs(User::factory()->create())->getJson(route('concursos.acompanhar.tinta', ['desde' => 0]))->json('itens'));
+    }
+
+    public function test_acompanhar_a_rodada_aberta_em_outro_aparelho(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $material = $q1->material;
+        $r = \App\Models\Concursos\MaterialRodada::create([
+            'material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '1', 'titulo' => 'C19. TINFO',
+            'questoes' => [$q1->id], 'tipo' => 'todas', 'modo' => 'estudo',
+        ]);
+        $u = $this->actingAs($this->user);
+        $u->getJson(route('concursos.acompanhar'))->assertExactJson(['ativa' => null]);
+
+        $aviso = ['material' => $material->id, 'rodada' => $r->id, 'questao' => $q1->id, 'pos' => 1, 'total' => 1, 'aparelho' => 'pc'];
+        $u->postJson(route('concursos.acompanhar.salvar'), $aviso)->assertOk();
+        $u->getJson(route('concursos.acompanhar'))->assertJsonPath('ativa.rodada', $r->id)->assertJsonPath('ativa.questao', $q1->id)
+            ->assertJsonPath('ativa.titulo', 'C19. TINFO')->assertJsonPath('ativa.url', route('concursos.material.rodada', [$material, $r]));
+        $u->get(route('concursos.revisoes'))->assertOk()->assertSee('data-acompanhar', false);
+        $u->get(route('concursos.material.rodada', [$material, $r, 'q' => $q1->id, 'seguir' => 1]))->assertOk();
+
+        // Questão de fora da rodada ou rodada de outro aluno: recusa.
+        $u->postJson(route('concursos.acompanhar.salvar'), ['questao' => 999999] + $aviso)->assertNotFound();
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->postJson(route('concursos.acompanhar.salvar'), $aviso)->assertNotFound();
+        $this->actingAs($outro)->getJson(route('concursos.acompanhar'))->assertExactJson(['ativa' => null]);
+
+        // O tablet "fechando" não apaga o que o PC avisou; o PC fechando, sim.
+        $u = $this->actingAs($this->user);
+        $u->postJson(route('concursos.acompanhar.salvar'), ['aparelho' => 'tablet', 'fechou' => true] + $aviso)->assertOk();
+        $u->getJson(route('concursos.acompanhar'))->assertJsonPath('ativa.aparelho', 'pc');
+        $u->postJson(route('concursos.acompanhar.salvar'), ['fechou' => true] + $aviso)->assertOk();
+        $u->getJson(route('concursos.acompanhar'))->assertExactJson(['ativa' => null]);
     }
 
     public function test_rabiscos_separados_por_vez_que_a_questao_foi_feita(): void

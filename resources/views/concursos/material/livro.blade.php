@@ -22,7 +22,6 @@
 @endphp
 
 @section('head')
-    <link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..700&display=swap" rel="stylesheet">
     <style>body { --disc: {{ $material->cor() }}; }</style>
 @endsection
 
@@ -98,8 +97,10 @@
     .pagina { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 36px 48px 48px; min-height: 60vh; }
     .pagina h1 { font-size: 28px; line-height: 1.25; margin: 0 0 20px; letter-spacing: -.01em; outline: none; }
     body.editando .pagina h1 { border-bottom: 1px dashed var(--line); }
-    .pagina-texto, [data-estatico] { font-size: 17px; line-height: 1.7; outline: none; max-width: 100%; }
-    .pagina-texto > * + *, [data-estatico] > * + * { margin-top: .75em; }
+    .pagina-texto, [data-estatico] { font-size: calc(var(--livro-fs, 18px) * var(--leitura-tam, 1)); line-height: 1.7; outline: none; max-width: 100%; }
+    .pagina-texto > * + *, [data-estatico] > * + * { margin-top: calc(.75em * var(--leitura-esp, 1)); }
+    .pagina-texto p + p, [data-estatico] p + p { margin-top: calc(.75em * var(--leitura-esp, 1)); }
+    .pagina-texto li + li, [data-estatico] li + li { margin-top: calc(.2em * var(--leitura-esp, 1)); }
     .pagina-texto p, [data-estatico] p { margin: 0; }
     .pagina-texto h2, [data-estatico] h3 { font-size: 22px; margin: 1.4em 0 .4em; line-height: 1.3; }
     .pagina-texto h3, [data-estatico] h4 { font-size: 18px; margin: 1.2em 0 .3em; }
@@ -151,7 +152,7 @@
     .caixa-rotulo .caixa-tipo { display: none; font: inherit; text-transform: none; letter-spacing: 0; font-weight: 600; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); padding: 1px 4px; }
     body.editando .caixa-rotulo .caixa-tipo { display: inline-block; }
     body.editando .caixa-rotulo > span { display: none; }
-    .caixa-corpo > * + * { margin-top: .5em; }
+    .caixa-corpo > * + * { margin-top: calc(.5em * var(--leitura-esp, 1)); }
     .caixa.pegadinha { border-color: var(--no); background: var(--no-soft); } .caixa.pegadinha .caixa-rotulo { color: var(--no); }
     .caixa.regra { border-color: var(--ok); background: var(--ok-soft); } .caixa.regra .caixa-rotulo { color: var(--ok); }
     .caixa.macete { border-color: #8a5cf6; background: color-mix(in srgb, #8a5cf6 12%, var(--card)); } .caixa.macete .caixa-rotulo { color: #7c4ddb; }
@@ -182,7 +183,7 @@
     .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
 
     /* questão no texto */
-    .questao-livro { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 1.2em 0; background: var(--bg); font-size: 15px; line-height: 1.55; }
+    .questao-livro { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 1.2em 0; background: var(--bg); font-size: calc(15px * var(--leitura-tam, 1)); line-height: 1.55; }
     .questao-livro.ProseMirror-selectednode { outline: 3px solid var(--accent); }
     .q-meta { font-weight: 500; text-transform: none; letter-spacing: 0; }
     .q-enun { white-space: pre-line; margin: 4px 0 10px !important; }
@@ -221,6 +222,12 @@
     .abas-aula button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
     .livro-pagina:not(.aba-pdf) .aula-pdf { display: none; }
     .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
+    .livro-pagina:not(.aba-notas) .minhas-notas { display: none; }
+    .livro-pagina.aba-notas .pagina, .livro-pagina.aba-notas .questoes-cap, .livro-pagina.aba-notas ~ .margem { display: none; }
+    .abas-aula { overflow-x: auto; scrollbar-width: none; }
+    .abas-aula button { white-space: nowrap; flex: none; }
+    .aba-marca { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+    .aba-marca[hidden] { display: none; }
     .aula-pdf { padding: 14px; }
     .aula-pdf + .aula-pdf { margin-top: 16px; }
     .aula-pdf-topo h2 { margin: 0; font-size: 1.05rem; }
@@ -243,7 +250,10 @@
     .caneta-paleta .tinta { font-size: 18px; } .caneta-paleta .tinta.preto { color: var(--ink); }
     .grossura { display: inline-block; width: 18px; border-radius: 99px; background: currentColor; vertical-align: middle; transform: rotate(-30deg); }
     .grossura.g1 { height: 2px; } .grossura.g2 { height: 4px; } .grossura.g3 { height: 7px; }
-    .caneta-paleta .tinta.azul { color: #2563eb; } .caneta-paleta .tinta.vermelho { color: #dc2626; } .caneta-paleta .tinta.verde { color: #16a34a; }
+    /* penas de escrever (livro/caneta.js): ícone na cor da pena e amostra da espessura */
+    .caneta-paleta .pena { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--c, var(--ink)); }
+    .caneta-paleta .pena-icone { font-size: 17px; line-height: 1; }
+    .caneta-paleta .pena-amostra { width: 22px; min-height: 1.5px; border-radius: 99px; background: var(--c, var(--ink)); }
 
     /* tinta à mão por cima do texto (livro/tinta-bloco.js; no HTML do servidor, [data-tinta]) */
     .com-tinta { position: relative; }
@@ -253,6 +263,7 @@
     [data-tinta] > svg.tinta-bloco { left: 0; top: 0; width: 100%; height: auto; z-index: 5; }
     .tinta-camada path.tinta { fill: var(--ink); }
     .tinta-camada path.tinta.azul { fill: #2563eb; } .tinta-camada path.tinta.vermelho { fill: #dc2626; } .tinta-camada path.tinta.verde { fill: #16a34a; }
+    .tinta-camada path.tinta.marca { fill: #facc15; opacity: .45; }
     .tinta-camada path.apagando { opacity: .15; }
     body.caneta-escrevendo .pagina { cursor: crosshair; }
     .caneta-previa i { position: absolute; z-index: 40; pointer-events: none; border-radius: 3px; opacity: .55; }
@@ -364,11 +375,11 @@
     }
 
     /* ==== leitura: tipografia de livro, blocos, erros no texto, progresso, foco ==== */
-    .livro { --disc-soft: color-mix(in srgb, var(--disc) 12%, var(--card)); --serif: 'Literata', 'Source Serif 4', Georgia, serif; }
+    .livro { --disc-soft: color-mix(in srgb, var(--disc) 12%, var(--card)); --serif: Arial, Helvetica, sans-serif; }
     .migalhas a { color: color-mix(in srgb, var(--disc) 80%, var(--ink)); }
-    .pagina { border: 0; background: var(--card); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 24px rgba(16,24,40,.05); position: relative; --pad-x: 56px; padding: 64px var(--pad-x) 56px; }
+    .pagina { border: 0; background: var(--card); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 24px rgba(16,24,40,.05); position: relative; --pad-x: 56px; --livro-fs: 18px; --livro-h1: 32px; padding: 64px var(--pad-x) 56px; }
     :root[data-theme=dark] .pagina { box-shadow: none; }
-    .pagina h1 { font-family: var(--serif); font-size: 32px; font-weight: 700; letter-spacing: -.015em; max-width: 34ch; }
+    .pagina h1 { font-family: var(--serif); font-size: calc(var(--livro-h1, 32px) * var(--leitura-tam, 1)); font-weight: 700; letter-spacing: -.015em; max-width: 34ch; }
     .pagina h1:has(+ .cap-tempo:not([hidden])) { margin-bottom: 6px; }
     .cap-tempo { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 22px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
     .cap-midias { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 22px; font-family: Inter, system-ui, sans-serif; font-size: 13px; font-weight: 600; }
@@ -379,10 +390,10 @@
     .cap-tempo svg, .capa-tempo svg { width: 14px; height: 14px; flex: none; opacity: .8; }
     .capa-tempo { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .ind-tempo { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pagina-texto, [data-estatico] { font-family: var(--serif); font-size: 18px; line-height: 1.7; max-width: 100%; font-optical-sizing: auto; }
+    .pagina-texto, [data-estatico] { font-family: var(--serif); font-size: calc(var(--livro-fs, 18px) * var(--leitura-tam, 1)); line-height: 1.7; max-width: 100%; font-optical-sizing: auto; }
     .pagina-texto h2, .pagina-texto h3, [data-estatico] h3, [data-estatico] h4 { font-family: var(--serif); letter-spacing: -.01em; }
-    .pagina-texto h2 { font-size: 25px; margin-top: 1.8em; }
-    .pagina-texto h3 { font-size: 20px; margin-top: 1.5em; }
+    .pagina-texto h2, [data-estatico] h3 { font-size: calc(25px * var(--leitura-tam, 1)); margin-top: 1.8em; }
+    .pagina-texto h3, [data-estatico] h4 { font-size: calc(20px * var(--leitura-tam, 1)); margin-top: 1.5em; }
     .pagina-texto h4, [data-estatico] h5 { font-family: Inter, system-ui, sans-serif; font-size: 12.5px; font-weight: 700; letter-spacing: .09em; color: var(--disc); margin-top: 1.6em; }
     .pagina-texto .sec[data-num]::before { content: attr(data-num); font-family: Inter, system-ui, sans-serif; font-size: .62em; font-weight: 700; color: var(--disc); margin-right: .6em; vertical-align: .18em; letter-spacing: 0; }
     .pagina-texto h4.sec[data-num]::before { font-size: 1em; vertical-align: 0; opacity: .7; }
@@ -396,7 +407,7 @@
     .pagina-texto h2, [data-estatico] h3 { background: var(--disc); color: #fff; text-align: center; padding: .45em .8em; border-radius: 8px; line-height: 1.3; }
     .pagina-texto h2.sec[data-num]::before { color: inherit; opacity: .75; }
     :root[data-theme=light] .livro-pagina .pagina { box-shadow: none; border: 1px solid var(--line); }
-    .pagina-texto table, [data-estatico] table { font-family: Inter, system-ui, sans-serif; font-size: 14.5px; }
+    .pagina-texto table, [data-estatico] table { font-family: Inter, system-ui, sans-serif; font-size: calc(14.5px * var(--leitura-tam, 1)); }
     body:not(.editando) .pagina-texto .titulo-repetido { display: none; }
     body:not(.editando) .pagina-texto > .titulo-repetido + * { margin-top: 0; }
     .pagina-texto .chip-base { font-family: Inter, system-ui, sans-serif; font-size: 0 !important; line-height: 1; margin: 1.6em 0 .6em; }
@@ -409,7 +420,7 @@
     /* blocos semânticos (citações classificadas na leitura + caixas do editor) */
     .pagina-texto blockquote.callout, .caixa { --c: var(--disc); border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 8%, transparent); color: var(--ink); padding: .8rem 1rem; border-radius: 0 8px 8px 0; margin: 1.1rem 0; }
     .pagina-texto blockquote.callout::before { content: attr(data-rotulo); display: block; font: 700 11.5px/1.4 Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--c); margin-bottom: .35rem; }
-    .pagina-texto blockquote.callout > * + * { margin-top: .5em; }
+    .pagina-texto blockquote.callout > * + * { margin-top: calc(.5em * var(--leitura-esp, 1)); }
     .callout.pegadinha, .caixa.pegadinha, .caixa.atencao { --c: #f5a524; background: color-mix(in srgb, #f5a524 14%, transparent); }
     .callout.pegadinha { box-shadow: 0 0 0 1px color-mix(in srgb, #f5a524 30%, transparent); }
     .callout.doutrina, .caixa.doutrina, .caixa.macete { --c: #a78bfa; }
@@ -456,7 +467,7 @@
     .previa-lei { position: absolute; z-index: 70; width: min(420px, calc(100vw - 16px)); max-height: 300px; overflow: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-top: 3px solid var(--disc, var(--accent)); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.2); padding: 10px 14px; font-size: 14px; line-height: 1.55; }
     .previa-lei b { display: block; margin-bottom: 4px; }
     .previa-lei small { display: block; color: var(--muted); margin-top: 6px; }
-    .previa-corpo { font-family: var(--serif, Georgia, serif); }
+    .previa-corpo { font-family: var(--serif, Arial, sans-serif); }
     .previa-corpo > * { margin: 0 0 .4em; }
 
     /* erros no texto: badge por seção, mapa de calor na margem, modal de questões */
@@ -555,11 +566,9 @@
     }
     @media (max-width: 860px) {
         .livro { grid-template-columns: minmax(0, 1fr); }
-        .pagina { --pad-x: 18px; padding: 58px var(--pad-x) 32px; border-radius: 12px; }
+        .pagina { --pad-x: 18px; --livro-fs: 16px; --livro-h1: 23px; padding: 58px var(--pad-x) 32px; border-radius: 12px; }
         .pagina-texto .quente::before, li > .quente::before, td.quente::before { left: -12px; width: 3px; }
         .pagina-texto, [data-estatico] { line-height: 1.65; }
-        .pagina h1 { font-size: 23px; }
-        .pagina-texto, [data-estatico] { font-size: 16px; }
         .margem { position: static; }
         .margem.vazia { display: none; }
         .navega { grid-template-columns: 1fr; }
@@ -619,6 +628,7 @@
                     @foreach ($caminho as $c) › <a href="{{ route('concursos.material.capitulo', [$material, $c['id']]) }}">{{ $c['titulo'] }}</a>@endforeach
                 </nav>
                 <span class="salvo" data-salvo role="status" aria-live="polite"></span>
+                @include('concursos.material._leitura_ctrl', ['chave' => 'concursos.leitura.resumo', 'classe' => 'fantasma'])
                 <button type="button" class="btn mini fantasma" data-caneta aria-pressed="false" title="Modo caneta: passe a caneta sobre o texto para grifar (o dedo continua rolando)">✒ Caneta</button>
                 <button type="button" class="btn mini fantasma" data-ouvir="[data-titulo-capitulo], [data-estatico]" data-ouvir-titulo="{{ $capitulo->titulo }}" aria-pressed="false" title="Ouvir o resumo em voz alta (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
                 <button type="button" class="btn mini fantasma" data-foco aria-pressed="false" title="Modo foco: esconde sumário e notas (atalho: F)">◎ Foco</button>
@@ -626,13 +636,14 @@
             </div>
             <div class="barra" data-barra hidden role="toolbar" aria-label="Formatação"></div>
             </div>
-            @if ($pdf)
-                <div class="abas-aula" role="tablist" aria-label="Conteúdo da aula">
-                    <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+            <div class="abas-aula" role="tablist" aria-label="Conteúdo do capítulo">
+                <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+                @if ($pdf)
                     <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
-                </div>
-            @endif
-            <article class="pagina" @if ($pdf) id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" @endif>
+                @endif
+                <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (empty($capitulo->minhas_notas)) hidden @endif aria-label="(com anotações)"></span></button>
+            </div>
+            <article class="pagina" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo">
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
                 <p class="cap-tempo" data-tempo-leitura @if (!$tempoLeitura) hidden @endif title="Tempo médio estimado (200 palavras/min)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -663,6 +674,20 @@
                             @endforeach
                         </nav>
                     @endif
+                    @foreach ($pdfs as $i => $p)
+                        <section class="card aula-pdf" id="pdf-{{ $i + 1 }}" data-pdf="{{ $p['url'] }}">
+                            <div class="aula-pdf-topo">
+                                @if ($variosPdfs)<h2>{{ $p['titulo'] }}</h2>@endif
+                                <span class="muted" data-pdf-info>Carregando…</span>
+                                <a class="btn mini fantasma" href="{{ $p['url'] }}" target="_blank" rel="noopener">Abrir em outra aba ↗</a>
+                            </div>
+                            <div class="aula-pdf-paginas" data-pdf-paginas></div>
+                        </section>
+                    @endforeach
+                </div>
+            @endif
+
+            <section class="minhas-notas" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" data-minhas-notas hidden></section>
 
             @if (count($dadosEditor['doCapitulo']))
                 <div class="card questoes-cap">

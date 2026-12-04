@@ -5,6 +5,7 @@
 //    para digitar), a não ser com a caneta ligada, quando o mouse também desenha.
 import { montarTinta } from './tinta-area.js';
 import { LARGURA, caminho, svgEl } from './tinta.js';
+import { pintarPath } from './pena.js';
 
 const area = document.querySelector('[data-q-area]');
 if (area) {
@@ -17,6 +18,7 @@ if (area) {
         paleta: document.querySelector('[data-caneta-paleta]'),
         botao: document.querySelector('[data-caneta]'),
         campo: 'tinta', campoUrl: 'tinta_url', chave: 'refazer-caneta',
+        largura: 860, // mesma diagramação no PC e no tablet (a tinta cai nas mesmas palavras)
         editando: () => qed ? !qed.hidden : false,
         oculto: qed,
     });
@@ -34,6 +36,7 @@ if (pagina) {
         botao: pagina.querySelector('[data-meu-caneta]'),
         campo: 'meu_tinta', campoUrl: 'meu_tinta_url', chave: 'refazer-meu-caneta',
         maxExtra: 20000, passo: 600, penSempre: true, paletaSempre: true,
+        largura: 920, zoomMax: 1.2,
         ativo: () => pagina.open,
         // A folha ocupa pelo menos a tela toda: o resto abaixo do texto é papel em branco.
         base: () => {
@@ -67,7 +70,7 @@ function mostrarAnteriores(area, extraEl, seletor, qed) {
         extraEl.style.minHeight = t?.extra ? `${t.extra / k}px` : '';
         extraEl.classList.toggle('com-antes', !!t?.extra);
         svg.setAttribute('viewBox', `0 0 ${LARGURA} ${Math.max(1, area.clientHeight * k)}`);
-        svg.replaceChildren(...(t?.tracos ?? []).map(tr => svgEl('path', { d: caminho(tr, true, { cru: true }), class: `tinta ${tr.c}` })));
+        svg.replaceChildren(...(t?.tracos ?? []).map(tr => { const p = svgEl('path', { d: caminho(tr, true, { cru: true }) }); pintarPath(p, tr); return p; }));
         svg.classList.toggle('oculta', !t || (qed && !qed.hidden));
     }
 

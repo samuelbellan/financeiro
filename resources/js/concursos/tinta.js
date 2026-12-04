@@ -1,5 +1,6 @@
 // Traços à mão (perfect-freehand) em coordenadas de largura fixa 1000: o desenho escala com a tela.
-// Usado pelo rascunho do livro e pelas notas com caneta. Formato {c: tinta, p: [x, y, pressão, ...], s?: 1}
+// Usado pelo rascunho do livro e pelas notas com caneta. Formato {c: tinta, p: [x, y, pressão, ...], s?: 1,
+// w?: 1|3, e?: espessura livre, k?: cor livre}
 // validado de novo no servidor (Documento::limparRascunho): manter igual.
 import { getStroke } from 'perfect-freehand';
 
@@ -12,9 +13,13 @@ export const TINTAS = {
     marca: { nome: 'Marca-texto', tam: 22 },
 };
 
-/** Espessura opcional do traço (w): 1 fina, 2 média (padrão, sem w), 3 grossa. */
+/** Espessura antiga do traço (w): 1 fina, 2 média (padrão, sem w), 3 grossa. */
 export const ESPESSURAS = { 1: 0.6, 2: 1, 3: 1.8 };
-export const tamanho = traco => (TINTAS[traco.c] ?? TINTAS.preto).tam * (ESPESSURAS[traco.w] ?? 1);
+/** Limites da espessura livre (e, em unidades da largura 1000), iguais aos de Documento::limparTracos. */
+export const ESPESSURA_MIN = 0.5, ESPESSURA_MAX = 60;
+/** Cor livre do traço (k, "#rrggbb"); sem k vale a cor da tinta (c). */
+export const COR_LIVRE = /^#[0-9a-f]{6}$/;
+export const tamanho = traco => traco.e > 0 ? traco.e : (TINTAS[traco.c] ?? TINTAS.preto).tam * (ESPESSURAS[traco.w] ?? 1);
 
 /**
  * Contorno do traço (perfect-freehand) como "d" de um path SVG. opc.cru: largura constante (sem

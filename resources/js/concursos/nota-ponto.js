@@ -5,13 +5,13 @@
 // para o servidor (NotaAudioController), que devolve a transcrição do Gemini; a nota guarda a lista.
 // Formato: { texto, tracos, altura, audios: [{ id, dur, txt }] } (tinta.js).
 import './nota-ponto.css';
-import { LARGURA, TINTAS, caminho, svgEl, arred } from './tinta.js';
+import { LARGURA, caminho, svgEl, arred, tamanho } from './tinta.js';
+import { montarEstojo, pintarPath, raioBorracha, seguirReta, tracoDa } from './pena.js';
 import { segurarCaneta } from './segurar.js';
 import { el } from './livro/util.js';
 
 const ALTURA_MIN = 420; // em unidades da largura 1000
 const ALTURA_MAX = 6000;
-const RAIO_BORRACHA = 12;
 const LETRA = /[\p{L}\p{N}]/u;
 
 /** Sem a nota estar vazia (sem texto e sem traço) ela não é guardada. */
@@ -129,8 +129,9 @@ function montarDialogo() {
 /**
  * Abre a nota. dados = { texto, tracos, altura }; onde = texto curto do lugar (ex.: "art. 5º").
  * aoSalvar(dados) → Promise<bool>; aoApagar() → Promise<bool>. Fechar (✕, Esc, Concluir, fora) salva.
+ * falar: já abre gravando a nota falada (🎤 da caixa de seleção do refazer questões).
  */
-export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApagar }) {
+export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApagar, falar = false }) {
     dlg ??= montarDialogo();
     const d = dlg;
     const area = d.querySelector('.np-texto');
@@ -145,7 +146,9 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     const comparar = () => JSON.stringify({ texto: nota.texto, tracos: nota.tracos, audios: nota.audios });
     const original = comparar();
     const listaAudios = d.querySelector('.np-audios');
-    let tinta = 'preto';
+    // Pena e borracha do estojo comum (pena.js), iguais às do resumo e das questões.
+    let ferramenta = 'caneta';
+    try { if (localStorage.getItem('nota-pena') === 'marca') ferramenta = 'marca'; } catch (err) { /* sem armazenamento */ }
     let borracha = false;
     let mouseDesenha = false;
     let fechando = false;
@@ -163,8 +166,17 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
         ferr.append(b);
         return b;
     };
-    const bTintas = Object.entries(TINTAS).map(([k, t]) => [k, botao(el('span', { class: `np-cor ${k}` }), t.nome, () => { tinta = k; borracha = false; pintar(); })]);
-    const bBorracha = botao('⌫', 'Borracha (o botão lateral da caneta também apaga)', () => { borracha = !borracha; pintar(); });
+    d._estojo?.destruir(); // o diálogo é reaproveitado entre notas
+    const estojo = d._estojo = montarEstojo({
+        usar: f => {
+            if (f === 'borracha') borracha = true;
+            else { ferramenta = f; borracha = false; try { localStorage.setItem('nota-pena', f); } catch (err) { /* sem armazenamento */ } }
+            pintar();
+        },
+        ativa: () => borracha ? 'borracha' : ferramenta,
+        larguraPx: () => papel.clientWidth,
+    });
+    ferr.append(...estojo.botoes, estojo.borracha);
     const bDesfazer = botao('↶', 'Desfazer o último traço', () => { nota.tracos.pop(); desenhar(); });
     ferr.append(el('span', { class: 'np-esp' }));
     const bMouse = botao('✍ Mouse desenha', 'Desenhar também com o mouse ou o dedo (a caneta sempre desenha)', () => { mouseDesenha = !mouseDesenha; pintar(); });
@@ -176,8 +188,7 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     function mostrarAudios() { pintarAudios(listaAudios, nota, area, status, () => mostrarAudios()); }
     mostrarAudios();
     function pintar() {
-        bTintas.forEach(([k, b]) => b.setAttribute('aria-pressed', String(!borracha && k === tinta)));
-        bBorracha.setAttribute('aria-pressed', String(borracha));
+        estojo.pintar();
         bMouse.setAttribute('aria-pressed', String(mouseDesenha));
         papel.classList.toggle('desenhando', mouseDesenha);
     }
@@ -197,7 +208,7 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
         nota.altura = Math.min(ALTURA_MAX, Math.max(nota.altura, Math.ceil(fundoTinta) + 80));
     }
     function desenhar() {
-        gTracos.replaceChildren(...nota.tracos.map((t, i) => svgEl('path', { d: caminho(t), class: `tinta ${t.c}`, 'data-i': i })));
+        gTracos.replaceChildren(...nota.tracos.map((t, i) => { const p = svgEl('path', { d: caminho(t), 'data-i': i }); pintarPath(p, t); return p; }));
         bDesfazer.disabled = !nota.tracos.length;
         ajustar();
     }
@@ -223,10 +234,12 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
         }
         const [x, y] = ponto(e);
         const simula = e.pointerType !== 'pen';
-        atual = { id: e.pointerId, traco: { c: tinta, p: [x, y, simula ? 0.5 : arred(e.pressure)] } };
-        if (simula) atual.traco.s = 1;
-        vivo.setAttribute('class', `vivo tinta ${tinta}`);
-        vivo.setAttribute('d', caminho(atual.traco, false));
+        const traco = { ...tracoDa(ferramenta), p: [x, y, simula ? 0.5 : arred(e.pressure)] };
+        if (simula) traco.s = 1;
+        atual = { id: e.pointerId, traco, reta: seguirReta(traco, () => vivo.setAttribute('d', caminho(traco, false))) };
+        pintarPath(vivo, traco);
+        vivo.classList.add('vivo');
+        vivo.setAttribute('d', caminho(traco, false));
     };
     const aoMover = e => {
         if (!atual || e.pointerId !== atual.id) return;
@@ -236,7 +249,8 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
             const [x, y] = ponto(ev);
             const p = atual.traco.p;
             if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-            p.push(x, y, atual.traco.s ? 0.5 : arred(ev.pressure));
+            if (!atual.reta.reta) p.push(x, y, atual.traco.s ? 0.5 : arred(ev.pressure));
+            atual.reta.mover(x, y);
         }
         vivo.setAttribute('d', caminho(atual.traco, false));
     };
@@ -244,6 +258,7 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
         if (!atual || e.pointerId !== atual.id) return;
         const a = atual;
         atual = null;
+        a.reta?.fim();
         vivo.removeAttribute('d');
         if (a.apagando) {
             if (a.apagando.size) nota.tracos = nota.tracos.filter((_, i) => !a.apagando.has(i));
@@ -261,7 +276,7 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
         nota.tracos.forEach((t, i) => {
             if (atual.apagando.has(i)) return;
             for (let j = 0; j < t.p.length; j += 3) {
-                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= RAIO_BORRACHA + (TINTAS[t.c]?.tam ?? 4) / 2) {
+                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= raioBorracha() + tamanho(t) / 2) {
                     atual.apagando.add(i);
                     gTracos.querySelector(`[data-i="${i}"]`)?.classList.add('apagando');
                     return;
@@ -313,7 +328,8 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     d.showModal();
     desenhar();
     requestAnimationFrame(ajustar);
-    if (!nota.tracos.length && matchMedia('(pointer: fine)').matches) area.focus();
+    if (falar && gravador.disponivel) gravador.botao.click();
+    else if (!nota.tracos.length && matchMedia('(pointer: fine)').matches) area.focus();
 }
 
 // ---- nota falada ---------------------------------------------------------------------------------
@@ -344,7 +360,7 @@ async function enviarAudio(url, corpo) {
 const MIC_SALVO = 'np-microfone';
 const PICO_COM_SOM = 0.02; // ~ -34 dB: abaixo disso a gravação inteira é tratada como muda
 
-function montarGravador({ status, nota, aoMudar }) {
+export function montarGravador({ status, nota, aoMudar }) {
     const disponivel = !!(cfgAudio() && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     const botao = el('button', { type: 'button', class: 'np-falar', title: 'Gravar uma nota falada (transcrita automaticamente)', 'aria-label': 'Gravar nota falada' }, '🎤 Falar');
     const nivel = el('span', { class: 'np-nivel', hidden: true, 'aria-hidden': 'true' }, el('i'));
@@ -493,8 +509,11 @@ function montarGravador({ status, nota, aoMudar }) {
     };
 }
 
-/** Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar. */
-function pintarAudios(caixa, nota, area, status, repintar) {
+/**
+ * Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar.
+ * area: o textarea da nota, ou uma função que recebe a transcrição (aba Minhas anotações).
+ */
+export function pintarAudios(caixa, nota, area, status, repintar) {
     caixa.hidden = !nota.audios.length;
     const c = cfgAudio();
     caixa.replaceChildren(...nota.audios.map((a, i) => {
@@ -505,6 +524,7 @@ function pintarAudios(caixa, nota, area, status, repintar) {
         const acao = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoes.append(b); return b; };
         if (txt) {
             acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => {
+                if (typeof area === 'function') { area(txt); return; }
                 area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
                 area.dispatchEvent(new Event('input'));
             });

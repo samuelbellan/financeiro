@@ -92,6 +92,9 @@ class TecCadernosNovos
     {
         $conf = config("concursos.tec.subpastas.{$c['subpasta']}");
         $material = Material::where('user_id', $userId)->where('slug', $conf['material'])->first();
+        if (!$material && !empty($conf['titulo'])) {
+            $material = Material::create(['user_id' => $userId, 'slug' => $conf['material'], 'titulo' => $conf['titulo']]);
+        }
         if (!$material) {
             throw new RuntimeException("Material \"{$conf['material']}\" não existe: crie-o antes (concursos:importar-material).");
         }

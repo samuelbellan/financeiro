@@ -5,6 +5,10 @@
 @section('css')
     @include('concursos.material._estilo')
     .intro { margin: 0 0 20px; }
+    .acompanhar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; margin-bottom: 16px; border-radius: 12px; background: var(--accent-soft); }
+    .acompanhar[hidden] { display: none; }
+    .acompanhar span { color: var(--muted); font-size: 13px; }
+    .acompanhar .acoes { display: flex; gap: 8px; }
 
     /* listas de cadernos */
     .fila { padding: 8px; margin-bottom: 20px; }
@@ -108,6 +112,13 @@
         @csrf
         <button class="btn" type="submit">Buscar cadernos novos do TEC</button>
     </form>
+</div>
+<div class="acompanhar" data-acompanhar hidden>
+    <div><b>📖 Você está com <q data-ac-titulo></q> aberta</b><br><span data-ac-info></span></div>
+    <div class="acoes">
+        <a class="btn" data-ac-abrir href="#">Só abrir nessa questão</a>
+        <a class="btn main" data-ac-seguir href="#">Acompanhar</a>
+    </div>
 </div>
 
 <section class="card fila" aria-labelledby="adicionados-titulo">
@@ -273,6 +284,22 @@
 
 @section('js')
 <script>
+(async () => {
+    // Rodada aberta em outro aparelho (o PC): oferece abrir aqui na mesma questão e ir junto.
+    const box = document.querySelector('[data-acompanhar]');
+    let meu = '';
+    try { meu = localStorage.getItem('aparelho-id') || ''; } catch (err) { /* sem armazenamento */ }
+    let d = null;
+    try { const r = await fetch(@json(route('concursos.acompanhar')), { headers: { 'Accept': 'application/json' } }); d = r.ok ? (await r.json()).ativa : null; } catch (err) { return; }
+    if (!d || d.aparelho === meu) return;
+    const ha = d.ha_seg < 60 ? 'agora há pouco' : `há ${Math.round(d.ha_seg / 60)} min`;
+    box.querySelector('[data-ac-titulo]').textContent = d.titulo || 'uma rodada';
+    box.querySelector('[data-ac-info]').textContent = `${d.materia} · questão ${d.pos} de ${d.total} · em outro aparelho, ${ha}. Gostaria de acompanhar?`;
+    const url = (extra) => { const u = new URL(d.url, location.origin); u.searchParams.set('q', d.questao); if (extra) u.searchParams.set('seguir', '1'); return u.toString(); };
+    box.querySelector('[data-ac-abrir]').href = url(false);
+    box.querySelector('[data-ac-seguir]').href = url(true);
+    box.hidden = false;
+})();
 (() => {
     const dlg = document.querySelector('[data-escolha]'), form = dlg.querySelector('form');
     const limite = form.querySelector('[name=limite]'), limiteBox = dlg.querySelector('[data-limite-box]');

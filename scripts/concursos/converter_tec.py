@@ -130,9 +130,8 @@ def questao_saida(q):
     com = [feita + (' Questão marcada como desatualizada no TEC.' if q.get('desatualizada') else '')]
     if q.get('assunto'):
         com.append(f"Assunto: {q['assunto']}")
-    if q.get('comentario'):
-        c = q['comentario']
-        com.append(f"Comentário do prof. {c.get('professor') or ''}".strip() + ':\n' + html_texto(c.get('texto'))[0])
+    # O comentário do professor do TEC não entra: o app gera o próprio com o Gemini (ComentarioGemini).
+    # Ele só serve acima para tirar o gabarito das questões não resolvidas.
     return {
         'chave': f"q{q['id']}",
         'id': str(q['id']),

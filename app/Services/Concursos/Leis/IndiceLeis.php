@@ -88,16 +88,18 @@ class IndiceLeis
             $pdo->beginTransaction();
             $feitos = 0;
             foreach ($porNumero as $numero => $f) {
-                [$meta, $inicio] = $this->cabecalho($f);
+                $sigla = $tipo . ((int) $numero);
+                $arquivo = $this->acervo->caminhoOverride($sigla) ?? $f;
+                [$meta, $inicio] = $this->cabecalho($arquivo);
                 preg_match('/-(\d{4})-(\d{2})-(\d{2})\.md$/', $f, $d);
                 $rel = ltrim(substr(str_replace('\\', '/', $f), strlen(str_replace('\\', '/', $raiz))), '/');
                 $ins->execute([
-                    $tipo . ((int) $numero), $tipo, self::PESO[$tipo], (int) $numero, (int) $d[1], "{$d[1]}-{$d[2]}-{$d[3]}",
+                    $sigla, $tipo, self::PESO[$tipo], (int) $numero, (int) $d[1], "{$d[1]}-{$d[2]}-{$d[3]}",
                     $meta['titulo'] ?? null, $meta['ementa'] ?? null, ($meta['revogada'] ?? '') === 'true' ? 1 : 0, $rel,
                 ]);
                 $fts->execute([$pdo->lastInsertId(), $meta['titulo'] ?? '', $meta['ementa'] ?? '', $inicio]);
                 if ($tipo !== 'dec') {
-                    $this->indexarArtigos($art, $f, $rel, $tipo . ((int) $numero));
+                    $this->indexarArtigos($art, $arquivo, $rel, $sigla);
                     $indexados[$rel] = true;
                 }
                 $total++;
@@ -112,9 +114,15 @@ class IndiceLeis
         }
         // Leis do catálogo fora das pastas federais (a Constituição, na raiz do acervo).
         $pdo->beginTransaction();
-        foreach (collect($this->acervo->catalogo())->pluck('path')->unique() as $path) {
-            if (!isset($indexados[$path]) && is_file($f = $raiz . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path))) {
+        foreach ($this->acervo->catalogo() as $chave => $item) {
+            $path = $item['path'];
+            if (isset($indexados[$path])) {
+                continue;
+            }
+            $f = $this->acervo->caminhoOverride($chave) ?? ($raiz . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $path));
+            if (is_file($f)) {
                 $this->indexarArtigos($art, $f, $path, null);
+                $indexados[$path] = true;
             }
         }
         $pdo->commit();

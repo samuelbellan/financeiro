@@ -71,9 +71,24 @@ class AcervoLeis
         return is_file($this->caminhoLocal($this->arquivoDe($lei)));
     }
 
+    /** Arquivo local que substitui a versão do acervo (ex.: quando o ctresb/leis só tem partes vetadas). */
+    public function caminhoOverride(string $lei): ?string
+    {
+        $dir = config('concursos.leis.dir');
+        if (!$dir) {
+            return null;
+        }
+        $dono = $this->catalogo()[$lei]['de'] ?? $lei;
+        $arq = rtrim($dir, '/\\') . DIRECTORY_SEPARATOR . 'overrides' . DIRECTORY_SEPARATOR . $dono . '.md';
+
+        return is_file($arq) ? $arq : null;
+    }
+
     public function urlFonte(string $lei): string
     {
-        return config('concursos.leis.web') . $this->info($lei)['path'];
+        $path = $this->info($lei)['path'] ?? '';
+
+        return $path !== '' ? config('concursos.leis.web') . $path : config('concursos.leis.web');
     }
 
     /** Baixa (ou atualiza) o Markdown da lei. Devolve o tamanho em bytes. */
@@ -215,26 +230,39 @@ class AcervoLeis
         if (array_key_exists($lei, $this->dinamicas)) {
             return $this->dinamicas[$lei];
         }
-        $raiz = $this->raizLocal();
-        if (!$raiz || !preg_match('/^(lei|lcp|dec|del|emc|mpv)(\d+)$/', $lei, $m)) {
+        if (!preg_match('/^(lei|lcp|dec|del|emc|mpv)(\d+)$/', $lei, $m)) {
             return $this->dinamicas[$lei] = null;
         }
         [$pasta, $arq, $nomeTipo] = self::TIPOS_FEDERAIS[$m[1]];
-        $achados = glob($raiz . "/federal/{$pasta}/*/{$arq}-{$m[2]}-*.md") ?: [];
-        if (!$achados) {
-            return $this->dinamicas[$lei] = null;
-        }
-        rsort($achados); // nome termina na data: o mais recente primeiro
-        $arquivo = str_replace('\\', '/', $achados[0]);
-        preg_match('/-(\d{4})-\d{2}-\d{2}\.md$/', $arquivo, $ano);
-        $numero = number_format((int) $m[2], 0, ',', '.');
-        $sigla = $m[1] === 'emc' ? "EC {$m[2]}/{$ano[1]}" : "{$nomeTipo} {$numero}/{$ano[1]}";
+        $raiz = $this->raizLocal();
+        $achados = $raiz ? (glob($raiz . "/federal/{$pasta}/*/{$arq}-{$m[2]}-*.md") ?: []) : [];
+        if ($achados) {
+            rsort($achados); // nome termina na data: o mais recente primeiro
+            $arquivo = str_replace('\\', '/', $achados[0]);
+            preg_match('/-(\d{4})-\d{2}-\d{2}\.md$/', $arquivo, $ano);
+            $numero = number_format((int) $m[2], 0, ',', '.');
+            $sigla = $m[1] === 'emc' ? "EC {$m[2]}/{$ano[1]}" : "{$nomeTipo} {$numero}/{$ano[1]}";
 
-        return $this->dinamicas[$lei] = [
-            'sigla' => $sigla,
-            'nome' => $sigla,
-            'path' => ltrim(substr($arquivo, strlen(str_replace('\\', '/', $raiz))), '/'),
-        ];
+            return $this->dinamicas[$lei] = [
+                'sigla' => $sigla,
+                'nome' => $sigla,
+                'path' => ltrim(substr($arquivo, strlen(str_replace('\\', '/', $raiz))), '/'),
+            ];
+        }
+        if ($override = $this->caminhoOverride($lei)) {
+            $meta = self::analisar(File::get($override))['meta'];
+            $numero = number_format((int) $m[2], 0, ',', '.');
+            $ano = isset($meta['data']) && preg_match('/^(\d{4})/', $meta['data'], $a) ? '/' . $a[1] : '';
+            $sigla = $m[1] === 'emc' ? "EC {$m[2]}{$ano}" : "{$nomeTipo} {$numero}{$ano}";
+
+            return $this->dinamicas[$lei] = [
+                'sigla' => $sigla,
+                'nome' => $meta['titulo'] ?? $sigla,
+                'path' => '',
+            ];
+        }
+
+        return $this->dinamicas[$lei] = null;
     }
 
     private function baixarCaminho(string $path): string
@@ -250,6 +278,10 @@ class AcervoLeis
 
     private function caminhoLocal(string $lei): string
     {
+        // Override local tem prioridade sobre o acervo (ex.: quando o ctresb/leis só tem partes vetadas).
+        if ($override = $this->caminhoOverride($lei)) {
+            return $override;
+        }
         // Com a cópia completa, lê direto dela.
         if (($raiz = $this->raizLocal()) && ($info = $this->info($lei))) {
             $noAcervo = $raiz . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $info['path']);

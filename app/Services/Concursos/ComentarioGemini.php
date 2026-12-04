@@ -15,16 +15,33 @@ use Throwable;
  */
 class ComentarioGemini
 {
-    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
+    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 50;
+
+    /** Papel fixo do modelo (systemInstruction): vale para toda questão. */
+    public const SISTEMA = <<<'TXT'
+Você é um professor experiente de cursinho preparatório para concursos públicos no Brasil, que comenta questões no estilo dos melhores comentários de sites de questões: técnico, didático e direto ao ponto. Escreve para um concurseiro que está revisando a questão depois de respondê-la.
+
+Regras de conteúdo:
+- O gabarito informado é o oficial e é definitivo. Explique por que ele está certo; nunca diga que a banca errou nem sugira outro gabarito.
+- Fundamente na fonte: lei seca (artigo, parágrafo, inciso, com o nome da lei), Constituição, súmulas e jurisprudência do STF/STJ, ou a doutrina majoritária. Quando a questão copia ou adapta um dispositivo, transcreva o trecho essencial entre aspas.
+- Só cite número de artigo, súmula ou tema que você tenha certeza. Na dúvida, descreva a regra sem o número. Nunca invente.
+- Se a questão é de lei e a lei mudou depois da prova, avise em uma linha qual é a regra atual.
+- Aponte a "pegadinha" da banca: a palavra trocada, a exceção omitida, o "sempre"/"nunca", o prazo ou o órgão errado.
+
+Regras de forma:
+- Português do Brasil, Markdown simples (negrito, listas, citações com >). Sem títulos com #, sem tabelas, sem emojis.
+- Não repita o enunciado nem as alternativas por inteiro; cite só o pedaço que importa.
+- No máximo 350 palavras. Nada de introdução ("Vamos analisar…") nem despedida.
+TXT;
 
     /** Linhas que o conversor do TEC põe no comentário e que não explicam nada. */
     public static function semComentarioReal(?string $comentario): bool
     {
         $resto = collect(preg_split('/\R/u', (string) $comentario))
             ->map(fn ($l) => trim($l))
-            ->reject(fn ($l) => $l === '' || preg_match('/^(No TEC você marcou|Assunto:)/u', $l))
+            ->reject(fn ($l) => $l === '' || preg_match('/^(No TEC você marcou|Ainda não feita no TEC|Assunto:)/u', $l))
             ->implode(' ');
 
         return trim($resto) === '';
@@ -45,6 +62,58 @@ class ComentarioGemini
         return $html;
     }
 
+    /** O pedido da questão: dados da questão e o roteiro do comentário. */
+    public static function prompt(MaterialQuestao $q): string
+    {
+        $ce = $q->tipo === 'CE';
+        $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
+        $info = (string) $q->comentario;
+        $marcou = preg_match('/No TEC você marcou ([A-E])\b/u', $info, $m) ? $m[1] : null;
+        if ($marcou !== null && $ce) {
+            $marcou = $marcou === 'C' ? 'CERTO' : 'ERRADO';
+        }
+
+        $p = 'QUESTÃO DE CONCURSO (' . ($ce ? 'Certo/Errado' : 'múltipla escolha') . ")\n";
+        foreach (['Prova' => $q->origem, 'Assunto' => $q->assunto] as $rotulo => $valor) {
+            if ($valor) {
+                $p .= "{$rotulo}: {$valor}\n";
+            }
+        }
+        $p .= "\n" . ($ce ? 'ITEM' : 'ENUNCIADO') . ":\n{$q->enunciado}\n";
+        if (!$ce) {
+            $p .= "\nALTERNATIVAS:\n" . collect($q->alternativas ?? [])->map(fn ($a) => "{$a['letra']}) {$a['texto']}")->implode("\n") . "\n";
+        }
+        $p .= "\nGABARITO OFICIAL: {$gab}\n";
+        if ($marcou !== null && $marcou !== $gab) {
+            $p .= "O aluno marcou {$marcou} e errou.\n";
+        } elseif ($marcou !== null) {
+            $p .= "O aluno marcou {$marcou} e acertou.\n";
+        }
+        if (str_contains($info, 'desatualizada')) {
+            $p .= "Atenção: o site marcou esta questão como desatualizada (a lei ou o entendimento pode ter mudado).\n";
+        }
+        if (!self::semComentarioReal($info)) {
+            $p .= "\nANOTAÇÕES DO CADERNO:\n" . mb_substr($info, 0, 1500) . "\n";
+        }
+
+        $p .= "\nEscreva o comentário seguindo este roteiro:\n"
+            . "1. **Gabarito: {$gab}.** Em seguida, de 2 a 4 frases explicando a regra que resolve a questão e por que o gabarito está certo.\n"
+            . "2. **Fundamento:** o dispositivo legal, súmula ou entendimento, com o trecho essencial citado entre aspas (> citação) quando for lei seca.\n";
+        if ($ce) {
+            $p .= $gab === 'ERRADO'
+                ? "3. **Onde está o erro:** o trecho exato do item que o torna errado e como ficaria a versão correta.\n"
+                : "3. **Atenção:** o detalhe do item que poderia fazer alguém marcar Errado, e por que ele não torna o item errado.\n";
+        } else {
+            $p .= "3. **Alternativas:** uma linha por alternativa errada, no formato **B)** o erro em poucas palavras (o que foi trocado ou omitido).\n";
+        }
+        if ($marcou !== null && $marcou !== $gab) {
+            $p .= '4. **Por que ' . ($ce ? "{$marcou} parece certo" : "a {$marcou} engana") . ":** em 1 ou 2 frases, o raciocínio que leva a esse erro e como evitar.\n";
+        }
+        $p .= "Por fim, uma linha **Macete:** com um jeito curto de lembrar a regra (só se houver um bom; senão, omita).";
+
+        return $p;
+    }
+
     private function perguntar(MaterialQuestao $q): ?string
     {
         $apiKey = config('services.gemini.key');
@@ -52,26 +121,7 @@ class ComentarioGemini
             return null;
         }
 
-        if ($q->tipo === 'CE') {
-            $nome = $q->gabarito === 'C' ? 'CERTO' : 'ERRADO';
-            $prompt = "Questão de concurso no formato Certo/Errado. O gabarito oficial é {$nome} (não discuta o gabarito).\n\n"
-                . "ITEM:\n{$q->enunciado}\n";
-        } else {
-            $alts = collect($q->alternativas ?? [])->map(fn ($a) => "{$a['letra']}) {$a['texto']}")->implode("\n");
-            $prompt = "Questão de concurso de múltipla escolha. O gabarito oficial é {$q->gabarito} (não discuta o gabarito).\n\n"
-                . "ENUNCIADO:\n{$q->enunciado}\n\nALTERNATIVAS:\n{$alts}\n";
-        }
-        if ($q->origem) {
-            $prompt .= "\nPROVA: {$q->origem}\n";
-        }
-        if ($q->comentario) {
-            $prompt .= "\nINFORMAÇÕES DO CADERNO:\n" . mb_substr($q->comentario, 0, 1500) . "\n";
-        }
-        $prompt .= "\nEscreva o comentário da questão como um professor de cursinho, em português, para quem está revisando:\n"
-            . "- comece explicando em 1 a 3 frases por que o gabarito está certo, citando a base legal (artigo, lei, súmula) quando houver;\n"
-            . ($q->tipo === 'CE' ? '' : "- depois, uma linha por alternativa errada, no formato **B)** motivo curto;\n")
-            . "- termine com uma linha **Macete:** com um jeito de lembrar a regra, se houver um bom.\n"
-            . "Use Markdown simples (negrito, listas). Seja direto: no máximo 250 palavras. Não repita o enunciado. Não invente número de artigo se não tiver certeza.";
+        $prompt = self::prompt($q);
 
         $deadline = microtime(true) + self::BUDGET_SECONDS;
         foreach (self::MODELS as $model) {
@@ -83,6 +133,7 @@ class ComentarioGemini
                 $resp = Http::timeout(min(30, $left))
                     ->withQueryParameters(['key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
+                        'systemInstruction' => ['parts' => [['text' => self::SISTEMA]]],
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 4096],
                     ]);

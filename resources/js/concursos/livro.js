@@ -19,31 +19,49 @@ if (dados.editor) {
 
 // ---------------------------------------------------------------------------------------------
 /**
- * Abas "Resumo | PDF da aula" do capítulo que tem aula em PDF. O PDF só é carregado na primeira
- * vez que a aba abre; "#pdf" no endereço lembra a aba ao recarregar ou compartilhar o link.
+ * Abas do capítulo: "Resumo", "PDF da aula" (só quando o capítulo tem PDF) e "Minhas anotações".
+ * O PDF e a folha de anotações só são montados na primeira vez que a aba abre; "#pdf" e "#notas"
+ * no endereço lembram a aba ao recarregar ou compartilhar o link.
  */
 function montarAbasAula() {
     const secoes = [...document.querySelectorAll('[data-pdf]')];
     const pagina = document.querySelector('.livro-pagina');
     const abas = [...document.querySelectorAll('[data-aba]')];
-    if (!secoes.length || !pagina || !abas.length) return () => {};
-    let carregado = false;
+    const painelNotas = document.querySelector('[data-minhas-notas]');
+    if (!pagina || !abas.length) return () => {};
+    let pdfCarregado = false;
+    let notasMontadas = null;
+    const atual = () => pagina.classList.contains('aba-pdf') ? 'pdf' : pagina.classList.contains('aba-notas') ? 'notas' : 'resumo';
     const trocar = (aba, { endereco = true, rolar = true } = {}) => {
-        const pdf = aba === 'pdf';
-        const mudou = pagina.classList.contains('aba-pdf') !== pdf;
-        pagina.classList.toggle('aba-pdf', pdf);
+        if (!abas.some(b => b.dataset.aba === aba)) aba = 'resumo';
+        const mudou = atual() !== aba;
+        pagina.classList.toggle('aba-pdf', aba === 'pdf');
+        pagina.classList.toggle('aba-notas', aba === 'notas');
         abas.forEach(b => {
             b.setAttribute('aria-selected', String(b.dataset.aba === aba));
             b.tabIndex = b.dataset.aba === aba ? 0 : -1;
         });
-        if (pdf && !carregado) {
-            carregado = true;
+        if (aba === 'pdf' && !pdfCarregado && secoes.length) {
+            pdfCarregado = true;
             // Capítulo com vários PDFs (ex.: guias de SAC e Price): todos na mesma aba, um embaixo do outro.
             import('./livro/pdf-aula.js').then(m => secoes.forEach(s => m.montarPdfAula(s)));
         }
-        if (endereco && !(pdf && location.hash.startsWith('#pdf'))) history.replaceState(history.state, '', location.pathname + location.search + (pdf ? '#pdf' : ''));
+        if (aba === 'notas' && painelNotas && !notasMontadas) {
+            painelNotas.hidden = false;
+            notasMontadas = import('./livro/minhas-notas.js').then(m => m.montarMinhasNotas(painelNotas, {
+                dados: dados.editor?.minhasNotas ?? null,
+                urls: dados.editor?.urls ?? {},
+                csrf: dados.csrf,
+                marca: document.querySelector('[data-notas-marca]'),
+                salvo: document.querySelector('[data-salvo]'),
+            }));
+        }
+        if (endereco) {
+            const hash = aba === 'resumo' ? '' : `#${aba}`;
+            if (!(aba === 'pdf' && location.hash.startsWith('#pdf'))) history.replaceState(history.state, '', location.pathname + location.search + hash);
+        }
         if (mudou) {
-            window.dispatchEvent(new Event('resize')); // notas da margem se reposicionam
+            window.dispatchEvent(new Event('resize')); // notas da margem e a folha se reposicionam
             if (rolar && pagina.getBoundingClientRect().top < 0) window.scrollTo({ top: window.scrollY + pagina.getBoundingClientRect().top });
         }
     };
@@ -60,8 +78,9 @@ function montarAbasAula() {
     // Link de busca (?q=) ou âncora de outro lugar abre no resumo; sem nada, vale o padrão do servidor.
     const params = new URLSearchParams(location.search);
     const inicial = location.hash.startsWith('#pdf') ? 'pdf'
+        : location.hash === '#notas' ? 'notas'
         : (location.hash || params.has('q') || params.has('editar')) ? 'resumo'
-        : pagina.classList.contains('aba-pdf') ? 'pdf' : 'resumo';
+        : atual();
     trocar(inicial, { endereco: false, rolar: false });
 
     return trocar;
@@ -127,7 +146,7 @@ async function montarCapitulo() {
     // Veio da busca: destaca e rola até a primeira ocorrência.
     const q = params.get('q');
     if (q) setTimeout(() => destacar(alvo, q), 100);
-    if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ block: 'start' }), 150);
+    if (location.hash && location.hash !== '#notas') setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ block: 'start' }), 150);
 
     // Atalhos: e = editar (fora de campos), ← → = capítulo anterior / próximo no modo leitura.
     document.addEventListener('keydown', e => {

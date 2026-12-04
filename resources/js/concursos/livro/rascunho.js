@@ -5,7 +5,8 @@
 import { Node } from '@tiptap/core';
 import { el, guardar, ler } from './util.js';
 import { segurarCaneta } from '../segurar.js';
-import { LARGURA, TINTAS, caminho, svgEl } from '../tinta.js';
+import { LARGURA, TINTAS, caminho, svgEl, tamanho } from '../tinta.js';
+import { montarEstojo, pintarPath, raioBorracha, seguirReta, tracoDa } from '../pena.js';
 
 export { LARGURA, TINTAS };
 const ALTURA_PADRAO = 360;
@@ -13,7 +14,6 @@ const ALTURA_PADRAO = 360;
 // Caneta e mouse desenham na folha; o dedo rola a página.
 segurarCaneta(e => !!e.target?.closest?.('.rascunho-folha'));
 const ALTURA_MAX = 6000;
-const RAIO_BORRACHA = 12;
 
 
 export const Rascunho = Node.create({
@@ -48,10 +48,9 @@ export const Rascunho = Node.create({
     addNodeView() {
         return ({ node: inicial, getPos, editor }) => {
             let node = inicial;
-            let tinta = 'preto';
+            // Pena e borracha do estojo comum (pena.js): mesma espessura e cor da caneta do texto e das questões.
+            let ferramenta = ler('rascunho-pena') === 'marca' ? 'marca' : 'caneta';
             let borracha = false;
-            // Mesma espessura escolhida na caneta do texto (sem pressão: largura constante).
-            let espessura = [1, 2, 3].includes(+ler('livro-caneta-espessura')) ? +ler('livro-caneta-espessura') : 2;
 
             const dom = el('div', { class: 'rascunho', contenteditable: 'false' });
             const barra = el('div', { class: 'rascunho-barra' });
@@ -67,10 +66,15 @@ export const Rascunho = Node.create({
                 b.addEventListener('click', fn);
                 return b;
             };
-            const botoesTinta = Object.entries(TINTAS).map(([k, t]) => [k, botao(el('span', { class: `tinta ${k}` }), t.nome, () => { tinta = k; borracha = false; pintarBarra(); })]);
-            const botoesEsp = [[1, 'Linha fina'], [2, 'Linha média'], [3, 'Linha grossa']].map(([w, nome]) =>
-                [w, botao(el('span', { class: `grossura g${w}` }), nome, () => { espessura = w; borracha = false; guardar('livro-caneta-espessura', String(w)); pintarBarra(); })]);
-            const bBorracha = botao('⌫', 'Borracha (o botão lateral da caneta também apaga)', () => { borracha = !borracha; pintarBarra(); });
+            const estojo = montarEstojo({
+                usar: f => {
+                    if (f === 'borracha') borracha = true;
+                    else { ferramenta = f; borracha = false; guardar('rascunho-pena', f); }
+                    pintarBarra();
+                },
+                ativa: () => borracha ? 'borracha' : ferramenta,
+                larguraPx: () => svg.clientWidth,
+            });
             const bDesfazer = botao('↶', 'Desfazer o último traço', () => {
                 if (!node.attrs.tracos.length) return;
                 gravar({ tracos: node.attrs.tracos.slice(0, -1) });
@@ -89,11 +93,9 @@ export const Rascunho = Node.create({
                 if (typeof pos === 'number') editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
             });
             bRemover.classList.add('so-editando');
-            barra.append(el('span', { class: 'rascunho-rotulo' }, '✍ Rascunho'), ...botoesTinta.map(([, b]) => b), ...botoesEsp.map(([, b]) => b), bBorracha, bDesfazer, el('span', { class: 'esp' }), bMenos, bMais, bLimpar, bRemover);
+            barra.append(el('span', { class: 'rascunho-rotulo' }, '✍ Rascunho'), ...estojo.botoes, estojo.borracha, bDesfazer, el('span', { class: 'esp' }), bMenos, bMais, bLimpar, bRemover);
             function pintarBarra() {
-                botoesTinta.forEach(([k, b]) => b.setAttribute('aria-pressed', String(!borracha && k === tinta)));
-                botoesEsp.forEach(([w, b]) => b.setAttribute('aria-pressed', String(!borracha && w === espessura)));
-                bBorracha.setAttribute('aria-pressed', String(borracha));
+                estojo.pintar();
             }
             pintarBarra();
 
@@ -101,7 +103,7 @@ export const Rascunho = Node.create({
             function desenhar() {
                 svg.setAttribute('viewBox', `0 0 ${LARGURA} ${node.attrs.altura}`);
                 svg.style.aspectRatio = `${LARGURA} / ${node.attrs.altura}`;
-                gTracos.replaceChildren(...node.attrs.tracos.map((t, i) => svgEl('path', { d: caminho(t), class: `tinta ${t.c}`, 'data-i': i })));
+                gTracos.replaceChildren(...node.attrs.tracos.map((t, i) => { const p = svgEl('path', { d: caminho(t), 'data-i': i }); pintarPath(p, t); return p; }));
                 bDesfazer.disabled = !node.attrs.tracos.length;
             }
             desenhar();
@@ -132,10 +134,10 @@ export const Rascunho = Node.create({
                     return;
                 }
                 const [x, y] = ponto(e);
-                atual = { id: e.pointerId, traco: { c: tinta, p: [x, y, 0.5] } };
-                if (espessura !== 2) atual.traco.w = espessura;
-                vivo.setAttribute('class', `tinta ${tinta}`);
-                vivo.setAttribute('d', caminho(atual.traco, false));
+                const traco = { ...tracoDa(ferramenta), p: [x, y, 0.5] };
+                atual = { id: e.pointerId, traco, reta: seguirReta(traco, () => vivo.setAttribute('d', caminho(traco, false))) };
+                pintarPath(vivo, traco);
+                vivo.setAttribute('d', caminho(traco, false));
             });
             svg.addEventListener('pointermove', e => {
                 if (!atual || e.pointerId !== atual.id) return;
@@ -146,7 +148,8 @@ export const Rascunho = Node.create({
                     const [x, y] = ponto(ev);
                     const p = atual.traco.p;
                     if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-                    p.push(x, y, 0.5);
+                    if (!atual.reta.reta) p.push(x, y, 0.5);
+                    atual.reta.mover(x, y);
                 }
                 vivo.setAttribute('d', caminho(atual.traco, false));
             });
@@ -154,6 +157,7 @@ export const Rascunho = Node.create({
                 if (!atual || e.pointerId !== atual.id) return;
                 const a = atual;
                 atual = null;
+                a.reta?.fim();
                 vivo.removeAttribute('d');
                 if (a.apagando) {
                     if (a.apagando.size) gravar({ tracos: node.attrs.tracos.filter((_, i) => !a.apagando.has(i)) });
@@ -171,7 +175,7 @@ export const Rascunho = Node.create({
                 node.attrs.tracos.forEach((t, i) => {
                     if (atual.apagando.has(i)) return;
                     for (let j = 0; j < t.p.length; j += 3) {
-                        if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= RAIO_BORRACHA + (TINTAS[t.c]?.tam ?? 4) / 2) {
+                        if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= raioBorracha() + tamanho(t) / 2) {
                             atual.apagando.add(i);
                             gTracos.querySelector(`[data-i="${i}"]`)?.classList.add('apagando');
                             return;
@@ -190,6 +194,7 @@ export const Rascunho = Node.create({
                 },
                 stopEvent: () => true,
                 ignoreMutation: () => true,
+                destroy: () => estojo.destruir(),
             };
         };
     },

@@ -237,7 +237,7 @@ class Documento
         return $this->limparTracos($tracos, 1600, 20000, -600);
     }
 
-    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1, w?: 1|3}, com as coordenadas presas aos limites. */
+    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1, w?: 1|3, e?: espessura, k?: '#rrggbb'}, com as coordenadas presas aos limites. */
     private function limparTracos(mixed $lista, float $xMax, float $yMax, float $min = -50): array
     {
         $tracos = [];
@@ -262,8 +262,15 @@ class Documento
             if (!empty($t['s'])) {
                 $traco['s'] = 1;
             }
-            if (in_array($t['w'] ?? null, [1, 3], true)) { // espessura: 1 fina, 3 grossa (sem w = média)
+            if (in_array($t['w'] ?? null, [1, 3], true)) { // espessura antiga: 1 fina, 3 grossa (sem w = média)
                 $traco['w'] = $t['w'];
+            }
+            if (is_numeric($t['e'] ?? null)) { // espessura livre (unidades da largura 1000), vence o w
+                $traco['e'] = round(max(0.5, min(60, (float) $t['e'])), 1);
+                unset($traco['w']);
+            }
+            if (is_string($t['k'] ?? null) && preg_match('/^#[0-9a-f]{6}$/', $t['k'])) { // cor livre
+                $traco['k'] = $t['k'];
             }
             $tracos[] = $traco;
         }
@@ -286,6 +293,63 @@ class Documento
         }
 
         return ['id' => $id, 'texto' => $texto, 'tracos' => $tinta['tracos'], 'altura' => $tinta['altura']] + ($audios ? ['audios' => $audios] : []);
+    }
+
+    public const PAPEIS = ['pautado', 'quadriculado', 'pontilhado', 'liso'];
+
+    /**
+     * Aba "Minhas anotações" do capítulo: uma folha livre em unidades da largura 1000.
+     * { papel, altura, tracos: [traço], textos: [{ id, x, y, w, t, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }.
+     * Imagem: a = id em material_anexos (o controlador confere se é do livro), r = altura/largura.
+     * Devolve null quando a folha está vazia.
+     */
+    public function limparMinhasNotas(mixed $d): ?array
+    {
+        $d = is_array($d) ? $d : [];
+        $id = fn ($v) => preg_match('/^[a-z0-9-]{1,40}$/', (string) $v) ? (string) $v : 'x' . bin2hex(random_bytes(5));
+        $num = fn ($v, float $min, float $max) => round(max($min, min($max, is_numeric($v) ? (float) $v : 0)), 1);
+        $altura = (int) max(900, min(20000, is_numeric($d['altura'] ?? null) ? (int) $d['altura'] : 1400));
+
+        $textos = [];
+        foreach (array_slice(is_array($d['textos'] ?? null) ? $d['textos'] : [], 0, 300) as $t) {
+            $texto = is_array($t) ? mb_substr(rtrim(str_replace("\r", '', (string) ($t['t'] ?? ''))), 0, 5000) : '';
+            if (trim($texto) === '') {
+                continue;
+            }
+            $caixa = ['id' => $id($t['id'] ?? ''), 'x' => $num($t['x'] ?? 0, -50, 1000), 'y' => $num($t['y'] ?? 0, 0, 20000), 'w' => $num($t['w'] ?? 400, 60, 1050), 't' => $texto];
+            if (in_array($t['c'] ?? null, ['azul', 'vermelho', 'verde'], true)) {
+                $caixa['c'] = $t['c'];
+            }
+            if (in_array($t['g'] ?? null, [1, 3], true)) { // tamanho da letra: 1 pequena, 3 grande (sem g = média)
+                $caixa['g'] = $t['g'];
+            }
+            $textos[] = $caixa;
+        }
+
+        $imagens = [];
+        foreach (array_slice(is_array($d['imagens'] ?? null) ? $d['imagens'] : [], 0, 80) as $im) {
+            $a = is_array($im) ? (int) ($im['a'] ?? 0) : 0;
+            if ($a <= 0) {
+                continue;
+            }
+            $imagens[] = ['id' => $id($im['id'] ?? ''), 'a' => $a, 'x' => $num($im['x'] ?? 0, -200, 1000), 'y' => $num($im['y'] ?? 0, 0, 20000),
+                'w' => $num($im['w'] ?? 400, 40, 1200), 'r' => round(max(0.05, min(20, is_numeric($im['r'] ?? null) ? (float) $im['r'] : 0.75)), 4)];
+        }
+
+        $tracos = $this->limparTracos($d['tracos'] ?? null, 1050, 20050);
+        $audios = self::limparAudios($d['audios'] ?? []);
+        if (!$tracos && !$textos && !$imagens && !$audios) {
+            return null;
+        }
+
+        return [
+            'papel' => in_array($d['papel'] ?? null, self::PAPEIS, true) ? $d['papel'] : 'pautado',
+            'altura' => $altura,
+            'tracos' => $tracos,
+            'textos' => $textos,
+            'imagens' => $imagens,
+            'audios' => $audios,
+        ];
     }
 
     /** Áudios da nota falada: [{ id, dur, txt }] (o arquivo fica em nota_audios; ver NotaAudioController). */
@@ -320,6 +384,8 @@ class Documento
         $paths = '';
         foreach ($tracos as $t) {
             [$cor, $tam, $op] = self::TINTAS[$t['c'] ?? 'preto'] ?? self::TINTAS['preto'];
+            $cor = $t['k'] ?? $cor;
+            $largura = isset($t['e']) ? $t['e'] : $tam * ([1 => 0.6, 3 => 1.8][$t['w'] ?? 2] ?? 1);
             $p = $t['p'] ?? [];
             $d = [];
             for ($i = 0; $i + 1 < count($p); $i += 3) {
@@ -328,7 +394,7 @@ class Documento
             if (count($d) === 1) {
                 $d[] = 'L' . $p[0] . ' ' . $p[1];
             }
-            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . round($tam * 0.8 * ([1 => 0.6, 3 => 1.8][$t['w'] ?? 2] ?? 1), 2) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
+            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . round($largura * 0.8, 2) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
         }
 
         return $paths;

@@ -7,7 +7,7 @@
     <style>
         :root { --ink: #1d2433; --muted: #667085; --line: #d9dde5; --no: #b42318; --ok: #12805c; --warn: #9a6400; --accent: #3b6fe0; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.6 Georgia, 'Times New Roman', serif; }
+        body { margin: 0; background: #fff; color: var(--ink); font: 15px/1.6 Arial, Helvetica, sans-serif; }
         .folha { max-width: 760px; margin: 0 auto; padding: 32px 24px 64px; }
         [data-tinta] { position: relative; }
         [data-tinta] > svg.tinta-bloco { position: absolute; left: 0; top: 0; width: 100%; height: auto; overflow: visible; pointer-events: none; }

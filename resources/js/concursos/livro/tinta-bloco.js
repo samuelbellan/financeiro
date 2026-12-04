@@ -5,14 +5,14 @@
 // lugar e a tinta pode ficar um pouco deslocada das palavras.
 // Formato igual ao do rascunho (tinta.js); validado de novo no servidor (Documento::limparTinta).
 import { Extension } from '@tiptap/core';
-import { LARGURA, TINTAS, caminho, svgEl } from '../tinta.js';
+import { COR_LIVRE, LARGURA, caminho, svgEl, tamanho } from '../tinta.js';
 import { el } from './util.js';
+import { raioBorracha, seguirReta } from '../pena.js';
 
 /** Blocos que aceitam tinta (iguais a Documento::COM_TINTA). */
 export const TIPOS_COM_TINTA = ['paragraph', 'heading', 'bulletList', 'orderedList', 'blockquote', 'horizontalRule', 'image', 'table', 'caixa', 'pontoErro', 'questao'];
 // Limites das coordenadas (iguais aos do servidor): deixa escrever nas margens e um pouco acima/abaixo.
 const X_MIN = -600, X_MAX = 1600, Y_MIN = -600, Y_MAX = 20000;
-const RAIO_BORRACHA = 12;
 
 export const TintaBloco = Extension.create({
     name: 'tintaBloco',
@@ -24,6 +24,13 @@ export const TintaBloco = Extension.create({
         }];
     },
 });
+
+/** Path do traço, com a cor livre (k) por cima da cor da classe. */
+export function pathDe(t, attrs) {
+    const p = svgEl('path', attrs);
+    if (COR_LIVRE.test(t.k ?? '')) p.style.fill = t.k;
+    return p;
+}
 
 const limitar = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)) * 10) / 10;
 
@@ -80,7 +87,7 @@ export function montarCamadaTinta(editor, alvo) {
             if (!tracos?.length || a.dom.offsetWidth < 1) continue;
             const svg = folha(a, base);
             const marcados = apagando?.marcados.get(a.pos);
-            svg.append(...tracos.map((t, i) => svgEl('path', { d: d(t), class: `tinta ${t.c}${marcados?.has(i) ? ' apagando' : ''}`, 'data-i': i })));
+            svg.append(...tracos.map((t, i) => pathDe(t, { d: d(t), class: `tinta ${t.c}${marcados?.has(i) ? ' apagando' : ''}`, 'data-i': i })));
             filhos.push(svg);
         }
         if (vivo) {
@@ -129,17 +136,20 @@ export function montarCamadaTinta(editor, alvo) {
     }
 
     // ---- escrever --------------------------------------------------------------------------------
-    // Sem pressão: largura constante (pressão fixa 0,5), na espessura escolhida (w; sem w = média).
-    function comecar(e, tinta, espessura = 2) {
+    // Sem pressão: largura constante (pressão fixa 0,5). pena: { c: tinta, e?: espessura, k?: cor livre }.
+    function comecar(e, pena) {
         const a = ancoraEm(e.clientX, e.clientY);
         if (!a) return false;
         const [x, y] = ponto(a, e);
         const svg = folha(a, camada.getBoundingClientRect());
         svg.classList.add('vivo');
-        const path = svgEl('path', { class: `tinta ${tinta}` });
+        const traco = { ...pena, p: [x, y, 0.5] };
+        const path = pathDe(traco, { class: `tinta ${traco.c}` });
         svg.append(path);
-        vivo = { pos: a.pos, node: a.node, svg, path, id: e.pointerId, traco: { c: tinta, p: [x, y, 0.5] } };
-        if (espessura !== 2) vivo.traco.w = espessura;
+        vivo = { pos: a.pos, node: a.node, svg, path, id: e.pointerId, traco };
+        // Parar a caneta no fim endireita o traço (pena.js).
+        const v = vivo;
+        v.reta = seguirReta(traco, () => { cache.delete(v.traco); v.path.setAttribute('d', caminho(v.traco, false)); });
         camada.append(svg);
         path.setAttribute('d', caminho(vivo.traco, false));
         return true;
@@ -154,7 +164,8 @@ export function montarCamadaTinta(editor, alvo) {
             const [x, y] = ponto(a, ev);
             const p = vivo.traco.p;
             if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-            p.push(x, y, 0.5);
+            if (!vivo.reta.reta) p.push(x, y, 0.5);
+            vivo.reta.mover(x, y);
         }
         vivo.path.setAttribute('d', caminho(vivo.traco, false));
     }
@@ -163,6 +174,7 @@ export function montarCamadaTinta(editor, alvo) {
         if (!vivo || e.pointerId !== vivo.id) return;
         const v = vivo;
         vivo = null;
+        v.reta.fim();
         v.svg.remove();
         if (e.type === 'pointercancel' && v.traco.p.length < 6) return;
         const atual = editor.state.doc.nodeAt(v.pos);
@@ -186,7 +198,7 @@ export function montarCamadaTinta(editor, alvo) {
             const set = apagando.marcados.get(a.pos) ?? new Set();
             tracos.forEach((t, i) => {
                 if (set.has(i)) return;
-                const raio = RAIO_BORRACHA + (TINTAS[t.c]?.tam ?? 4) / 2;
+                const raio = raioBorracha() + tamanho(t) / 2;
                 for (let j = 0; j < t.p.length; j += 3) {
                     if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= raio) { set.add(i); mudou = true; return; }
                 }
