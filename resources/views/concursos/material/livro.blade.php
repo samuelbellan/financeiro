@@ -221,6 +221,12 @@
     .abas-aula button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
     .livro-pagina:not(.aba-pdf) .aula-pdf { display: none; }
     .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
+    .livro-pagina:not(.aba-notas) .minhas-notas { display: none; }
+    .livro-pagina.aba-notas .pagina, .livro-pagina.aba-notas .questoes-cap, .livro-pagina.aba-notas ~ .margem { display: none; }
+    .abas-aula { overflow-x: auto; scrollbar-width: none; }
+    .abas-aula button { white-space: nowrap; flex: none; }
+    .aba-marca { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+    .aba-marca[hidden] { display: none; }
     .aula-pdf { padding: 14px; }
     .aula-pdf + .aula-pdf { margin-top: 16px; }
     .aula-pdf-topo h2 { margin: 0; font-size: 1.05rem; }
@@ -626,13 +632,14 @@
             </div>
             <div class="barra" data-barra hidden role="toolbar" aria-label="Formatação"></div>
             </div>
-            @if ($pdf)
-                <div class="abas-aula" role="tablist" aria-label="Conteúdo da aula">
-                    <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+            <div class="abas-aula" role="tablist" aria-label="Conteúdo do capítulo">
+                <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+                @if ($pdf)
                     <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
-                </div>
-            @endif
-            <article class="pagina" @if ($pdf) id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo" @endif>
+                @endif
+                <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (empty($capitulo->minhas_notas)) hidden @endif aria-label="(com anotações)"></span></button>
+            </div>
+            <article class="pagina" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo">
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
                 <p class="cap-tempo" data-tempo-leitura @if (!$tempoLeitura) hidden @endif title="Tempo médio estimado (200 palavras/min)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -663,6 +670,20 @@
                             @endforeach
                         </nav>
                     @endif
+                    @foreach ($pdfs as $i => $p)
+                        <section class="card aula-pdf" id="pdf-{{ $i + 1 }}" data-pdf="{{ $p['url'] }}">
+                            <div class="aula-pdf-topo">
+                                @if ($variosPdfs)<h2>{{ $p['titulo'] }}</h2>@endif
+                                <span class="muted" data-pdf-info>Carregando…</span>
+                                <a class="btn mini fantasma" href="{{ $p['url'] }}" target="_blank" rel="noopener">Abrir em outra aba ↗</a>
+                            </div>
+                            <div class="aula-pdf-paginas" data-pdf-paginas></div>
+                        </section>
+                    @endforeach
+                </div>
+            @endif
+
+            <section class="minhas-notas" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" data-minhas-notas hidden></section>
 
             @if (count($dadosEditor['doCapitulo']))
                 <div class="card questoes-cap">

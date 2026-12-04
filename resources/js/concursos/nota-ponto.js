@@ -344,7 +344,7 @@ async function enviarAudio(url, corpo) {
 const MIC_SALVO = 'np-microfone';
 const PICO_COM_SOM = 0.02; // ~ -34 dB: abaixo disso a gravação inteira é tratada como muda
 
-function montarGravador({ status, nota, aoMudar }) {
+export function montarGravador({ status, nota, aoMudar }) {
     const disponivel = !!(cfgAudio() && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     const botao = el('button', { type: 'button', class: 'np-falar', title: 'Gravar uma nota falada (transcrita automaticamente)', 'aria-label': 'Gravar nota falada' }, '🎤 Falar');
     const nivel = el('span', { class: 'np-nivel', hidden: true, 'aria-hidden': 'true' }, el('i'));
@@ -493,8 +493,11 @@ function montarGravador({ status, nota, aoMudar }) {
     };
 }
 
-/** Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar. */
-function pintarAudios(caixa, nota, area, status, repintar) {
+/**
+ * Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar.
+ * area: o textarea da nota, ou uma função que recebe a transcrição (aba Minhas anotações).
+ */
+export function pintarAudios(caixa, nota, area, status, repintar) {
     caixa.hidden = !nota.audios.length;
     const c = cfgAudio();
     caixa.replaceChildren(...nota.audios.map((a, i) => {
@@ -505,6 +508,7 @@ function pintarAudios(caixa, nota, area, status, repintar) {
         const acao = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoes.append(b); return b; };
         if (txt) {
             acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => {
+                if (typeof area === 'function') { area(txt); return; }
                 area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
                 area.dispatchEvent(new Event('input'));
             });

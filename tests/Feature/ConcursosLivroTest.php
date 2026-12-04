@@ -483,6 +483,50 @@ class ConcursosLivroTest extends TestCase
         $this->actingAs(User::factory()->create())->get($src)->assertNotFound();
     }
 
+    public function test_minhas_anotacoes_do_capitulo_sao_limpas_salvas_e_so_do_dono(): void
+    {
+        Storage::fake('local');
+        $material = Material::create(['user_id' => $this->user->id, 'slug' => 'mn', 'titulo' => 'Matemática Inventada']);
+        $cap = $material->capitulos()->create(['titulo' => 'Sistemas de Amortização', 'ordem' => 1]);
+        $url = route('concursos.material.capitulos.minhas-notas', $cap);
+
+        // A aba aparece em todo capítulo, mesmo sem PDF.
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$material, $cap]))->assertOk()
+            ->assertSee('data-aba="notas"', false)->assertSee('id="painel-notas"', false);
+
+        $img = $this->actingAs($this->user)->post(route('concursos.material.anexos.store', $material), ['arquivo' => UploadedFile::fake()->image('sac.png', 40, 30)], ['Accept' => 'application/json'])
+            ->assertOk()->json('id');
+        $outro = Material::create(['user_id' => $this->user->id, 'slug' => 'ou', 'titulo' => 'Outro']);
+        $alheia = \App\Models\Concursos\MaterialAnexo::create(['material_id' => $outro->id, 'nome' => 'x.png', 'caminho' => 'x.png', 'mime' => 'image/png', 'tamanho' => 1]);
+
+        $this->actingAs($this->user)->putJson($url, ['notas' => [
+            'papel' => 'quadriculado', 'altura' => 50,
+            'tracos' => [['c' => 'azul', 'p' => [10, 20, 0.5, 30, 40, 0.5], 'w' => 3], ['c' => 'roxo', 'p' => [1, 2, 3, 4, 5, 6]]],
+            'textos' => [['id' => 'n1', 'x' => 40, 'y' => 72, 'w' => 500, 't' => "SAC: amortização constante\r\n", 'c' => 'vermelho', 'g' => 3], ['id' => 'n2', 'x' => 0, 'y' => 0, 'w' => 100, 't' => '   ']],
+            'imagens' => [['id' => 'i1', 'a' => $img, 'x' => 40, 'y' => 200, 'w' => 400, 'r' => 0.75], ['id' => 'i2', 'a' => $alheia->id, 'x' => 0, 'y' => 0, 'w' => 100, 'r' => 1]],
+            'audios' => [],
+        ]])->assertOk()->assertJsonStructure(['salvo']);
+
+        $notas = $cap->fresh()->minhas_notas;
+        $this->assertSame('quadriculado', $notas['papel']);
+        $this->assertSame(900, $notas['altura']);
+        $this->assertSame(['azul', 'preto'], array_column($notas['tracos'], 'c'));
+        $this->assertSame(3, $notas['tracos'][0]['w']);
+        $this->assertEquals([['id' => 'n1', 'x' => 40, 'y' => 72, 'w' => 500, 't' => 'SAC: amortização constante', 'c' => 'vermelho', 'g' => 3]], $notas['textos']);
+        $this->assertSame([$img], array_column($notas['imagens'], 'a')); // a imagem de outro livro sai
+
+        // A página leva as anotações para a aba (e marca a aba).
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$material, $cap]))->assertOk()
+            ->assertSee('SAC: amortiza', false)->assertDontSee('data-notas-marca hidden', false);
+
+        // Folha vazia: apaga.
+        $this->actingAs($this->user)->putJson($url, ['notas' => null])->assertOk();
+        $this->assertNull($cap->fresh()->minhas_notas);
+
+        // Outro usuário não mexe.
+        $this->actingAs(User::factory()->create())->putJson($url, ['notas' => ['textos' => [['t' => 'invasão']]]])->assertNotFound();
+    }
+
     public function test_citacao_busca_impressao_e_lei_aponta_o_capitulo(): void
     {
         $material = $this->material();

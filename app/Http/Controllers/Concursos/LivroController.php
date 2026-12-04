@@ -83,6 +83,7 @@ class LivroController extends Controller
                 'versao' => $this->versao($capitulo),
                 'anotacoes' => $anotacoes->map(fn ($a) => $this->dadosAnotacao($a))->values()->all(),
                 'grifosQ' => (object) $grifosQ,
+                'minhasNotas' => $capitulo->minhas_notas,
                 'caixas' => Documento::CAIXAS,
                 'status' => MaterialPonto::STATUS,
                 'urls' => [
@@ -91,6 +92,8 @@ class LivroController extends Controller
                     'ponto' => route('concursos.material.capitulos.pontos', $capitulo),
                     'anotacao' => route('concursos.material.capitulos.anotacoes', $capitulo),
                     'anexo' => route('concursos.material.anexos.store', $material),
+                    'verAnexo' => route('concursos.material.anexos.show', 0, false),
+                    'minhasNotas' => route('concursos.material.capitulos.minhas-notas', $capitulo),
                     'citacao' => route('concursos.material.citacao'),
                     'questoes' => route('concursos.material.questoes', $material),
                     'refazer' => $refazer,
@@ -308,6 +311,25 @@ class LivroController extends Controller
         return response()->json($this->dadosAnotacao($a));
     }
 
+    /** Aba "Minhas anotações": guarda a folha inteira (caneta, textos, imagens e notas faladas). */
+    public function salvarMinhasNotas(Request $request, MaterialCapitulo $capitulo): JsonResponse
+    {
+        $this->doAluno($request, $capitulo->material);
+        abort_if(strlen((string) $request->getContent()) > 6_000_000, 413, 'Anotações grandes demais.');
+        $request->validate(['notas' => ['present', 'nullable', 'array']]);
+
+        $notas = $this->documento->limparMinhasNotas($request->input('notas'));
+        if ($notas && $notas['imagens']) {
+            // Só imagens enviadas para este livro.
+            $doLivro = MaterialAnexo::where('material_id', $capitulo->material_id)
+                ->whereIn('id', array_column($notas['imagens'], 'a'))->pluck('id')->flip();
+            $notas['imagens'] = array_values(array_filter($notas['imagens'], fn ($im) => $doLivro->has($im['a'])));
+        }
+        $capitulo->update(['minhas_notas' => $notas]);
+
+        return response()->json(['ok' => true, 'salvo' => now()->format('H:i')]);
+    }
+
     public function enviarAnexo(Request $request, Material $material): JsonResponse
     {
         $this->doAluno($request, $material);
@@ -322,7 +344,7 @@ class LivroController extends Controller
             'tamanho' => $arq->getSize(),
         ]);
 
-        return response()->json(['src' => route('concursos.material.anexos.show', $anexo, false)]);
+        return response()->json(['src' => route('concursos.material.anexos.show', $anexo, false), 'id' => $anexo->id]);
     }
 
     public function verAnexo(Request $request, MaterialAnexo $anexo): StreamedResponse
