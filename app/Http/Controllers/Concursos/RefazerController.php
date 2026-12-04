@@ -221,7 +221,13 @@ class RefazerController extends Controller
             $this->erroNosPontos($questao);
         }
 
-        return response()->json($this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh()), $tentativa));
+        $retorno = $this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh()), $tentativa);
+        if ($rodada) { // PC ⇄ tablet: o outro aparelho com a rodada aberta mostra como resolvida
+            AcompanharController::registrarResposta($request->user()->id, $questao->id, $rodada->id, $request->header('X-Aparelho'),
+                ['letra' => $dados['resposta'], 'selos' => $tentativa->selos, 'r' => $retorno]);
+        }
+
+        return response()->json($retorno);
     }
 
     /** O que a tela mostra depois de responder (também ao voltar a uma questão já respondida na rodada). */

@@ -25,6 +25,10 @@
     .nav-q [data-pos] { min-width: 100px; text-align: center; font-size: 13px; }
     /* Botões do topo da questão mais compactos que o .btn.mini padrão. */
     .nav-q .btn, .q-topo .btn { font-size: 12.5px; padding: 4px 10px; min-height: 0; line-height: 1.3; border-radius: 8px; }
+    /* Botão com conteúdo guardado nesta questão (anotações, áudio, rabiscos): borda colorida e selo. */
+    .q-topo .btn.tem-conteudo { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 600; }
+    .q-topo .btn .selo { display: inline-flex; align-items: center; gap: 2px; margin-left: 5px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 11px; font-weight: 700; line-height: 1.5; }
+    .q-topo .btn .selo[hidden] { display: none; }
     .nav-q [data-aleatorio][aria-pressed="true"] { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
     .meta { font-size: 13px; color: var(--muted); margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .meta b { color: var(--ink); font-weight: 600; }
@@ -320,11 +324,11 @@
             <span class="cron-q" data-cron-q title="Tempo nesta questão (só conta com a página aberta)" aria-live="off"></span>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
             <button type="button" class="btn mini" data-favorita aria-pressed="false" title="Favoritar: aparece em ★ Favoritas, no filtro das questões e no capítulo do resumo">☆ Favoritar</button>
-            <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações</button>
+            <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações<span class="selo" data-meu-selo hidden></span></button>
             <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
             @include('concursos.material._leitura_ctrl', ['chave' => 'concursos.leitura.questoes'])
             <button type="button" class="btn mini" data-ouvir="[data-enun], [data-opts]" data-ouvir-titulo="Questão" aria-pressed="false" title="Ouvir o enunciado e as alternativas (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
-            <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta</button>
+            <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta<span class="selo" data-caneta-selo hidden></span></button>
             <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
         </div>
@@ -986,7 +990,7 @@
         if (Object.keys(sel).length) corpo.append('selos', JSON.stringify(sel));
         corpo.append('tempo', String(segQ.get(q.id) ?? 0));
         parados.add(q.id); pintarCronQ();
-        const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+        const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json', 'X-Aparelho': aparelho } });
         if (!resp.ok) { respondida = false; parados.delete(q.id); $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
         const r = await resp.json();
         feitas.set(q.id, { letra, r, selos: sel });
@@ -1218,8 +1222,24 @@
         $('[data-meu-info]').textContent = [tracos ? `✍ ${tracos} traço${tracos === 1 ? '' : 's'}` : '', imgs ? `🖼 ${imgs}` : '', audios ? `🎤 ${audios}` : ''].filter(Boolean).join(' · ');
         meu.mini.textContent = meu.status.textContent === 'Não salvo' ? 'Não salvo' : '';
         meu.mini.classList.toggle('erro', !!meu.mini.textContent);
+        // Selo no botão do topo: o que já tem guardado nesta questão (📝 texto, ✍ traços, 🖼 imagens, 🎤 áudios).
+        const partes = [txt ? '📝' : '', tracos ? '✍' : '', imgs ? '🖼' : '', audios ? `🎤${audios > 1 ? audios : ''}` : ''].filter(Boolean);
+        const botao = $('[data-meu-botao]'), selo = $('[data-meu-selo]');
+        selo.textContent = partes.join(' '); selo.hidden = !partes.length;
+        botao.classList.toggle('tem-conteudo', !!partes.length);
+        const tem = [txt ? 'texto' : '', $('[data-meu-info]').textContent].filter(Boolean).join(' · ');
+        botao.title = 'Abrir minha página de anotações desta questão' + (tem ? ` (já tem: ${tem})` : ' (texto e caneta)');
     }
     window.addEventListener('meu-tinta:mudou', pintarPreviaMeu);
+    // Selo do "✍ Caneta": quantos traços tem por cima da questão agora (questao-tinta.js avisa).
+    function pintarSeloCaneta(tinta) {
+        const n = tinta?.tracos?.length ?? 0, botao = $('[data-caneta]'), selo = $('[data-caneta-selo]');
+        selo.textContent = n; selo.hidden = !n;
+        botao.classList.toggle('tem-conteudo', !!n);
+    }
+    window.addEventListener('q-tinta:mudou', e => pintarSeloCaneta(e.detail));
+    window.addEventListener('questao:mostrada', e => pintarSeloCaneta(e.detail?.tinta));
+    if (window.questaoAtual) pintarSeloCaneta(window.questaoAtual.tinta);
     function abrirMeu() {
         if (!meu.q || meu.pagina.open) return;
         meu.pagina.showModal();
@@ -1638,10 +1658,25 @@
             } catch (err) { return; }
             desde = Math.max(desde, ...r.itens.map(x => x.em));
             for (const it of r.itens) {
-                if (it.campo === 'tinta' && it.rodada !== rodada.id) continue;
+                if ((it.campo === 'tinta' || it.campo === 'resposta') && it.rodada !== rodada.id) continue;
+                if (it.campo === 'resposta') { respostaExterna(it); continue; }
                 const q = fila.find(x => x.id === it.questao);
                 if (q) window.dispatchEvent(new CustomEvent('tinta:externa', { detail: { q, campo: it.campo, dados: it.tinta } }));
             }
+        }
+        // Questão resolvida no outro aparelho: fica resolvida aqui também (se estiver nela, mostra o resultado).
+        function respostaExterna(it) {
+            const q = fila.find(x => x.id === it.questao);
+            if (!q || teste || feitas.has(q.id)) return;
+            const { letra, r } = it.resposta;
+            feitas.set(q.id, { letra, r, selos: it.resposta.selos ?? {} });
+            selos.delete(q.id); // os selos passam a ser os da resposta do outro aparelho
+            if (fila[i] !== q) return placar(); // aparece quando chegar nela
+            respondida = true;
+            pintarSelos(q);
+            parados.add(q.id); pintarCronQ();
+            $('[data-responder-box]').hidden = true;
+            mostrarResultado(q, letra, r);
         }
         setInterval(buscarTinta, 3000);
         document.addEventListener('visibilitychange', buscarTinta);

@@ -21,6 +21,7 @@ if (area) {
         largura: 860, // mesma diagramação no PC e no tablet (a tinta cai nas mesmas palavras)
         editando: () => qed ? !qed.hidden : false,
         oculto: qed,
+        aoMudar: d => window.dispatchEvent(new CustomEvent('q-tinta:mudou', { detail: d })), // selo do botão
     });
 }
 

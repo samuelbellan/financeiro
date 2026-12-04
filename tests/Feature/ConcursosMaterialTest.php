@@ -1041,6 +1041,32 @@ MD;
         $this->assertSame([], $this->actingAs(User::factory()->create())->getJson(route('concursos.acompanhar.tinta', ['desde' => 0]))->json('itens'));
     }
 
+    public function test_questao_resolvida_num_aparelho_aparece_resolvida_no_outro(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $r = \App\Models\Concursos\MaterialRodada::create([
+            'material_id' => $q1->material_id, 'user_id' => $this->user->id, 'caderno_tec' => '1', 'titulo' => 'C19',
+            'questoes' => [$q1->id], 'tipo' => 'todas', 'modo' => 'estudo',
+        ]);
+        $u = $this->actingAs($this->user);
+        $desde = \App\Http\Controllers\Concursos\AcompanharController::agoraMs() - 1;
+
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => $q1->gabarito, 'rodada' => $r->id], ['X-Aparelho' => 'pc'])->assertOk();
+
+        $tablet = $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'tablet']))->assertOk();
+        $this->assertSame('resposta', $tablet->json('itens.0.campo'));
+        $this->assertSame($r->id, $tablet->json('itens.0.rodada'));
+        $this->assertSame($q1->gabarito, $tablet->json('itens.0.resposta.letra'));
+        $this->assertTrue($tablet->json('itens.0.resposta.r.acertou'));
+        $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'pc']))->json('itens'));
+
+        // Fora de rodada (questão avulsa) não manda nada.
+        $agora = $tablet->json('agora');
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => $q1->gabarito], ['X-Aparelho' => 'pc'])->assertOk();
+        $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $agora, 'aparelho' => 'tablet']))->json('itens'));
+    }
+
     public function test_acompanhar_a_rodada_aberta_em_outro_aparelho(): void
     {
         $this->importarQuestoes();
