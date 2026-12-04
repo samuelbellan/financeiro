@@ -92,7 +92,22 @@ class AcompanharController extends Controller
         Cache::put(self::chaveTinta($userId), array_slice(array_values($lista), -30), now()->addMinutes(self::VALIDO_MIN));
     }
 
-    /** Mudanças da caneta depois de `desde` (ms) feitas por outro aparelho. */
+    /**
+     * Resposta dada numa rodada (letra + o que a tela mostra depois de responder): o outro aparelho com a
+     * mesma rodada aberta mostra a questão como resolvida, sem responder de novo. Vai na mesma fila da tinta.
+     */
+    public static function registrarResposta(int $userId, int $questaoId, int $rodadaId, ?string $aparelho, array $resposta): void
+    {
+        $lista = array_filter(Cache::get(self::chaveTinta($userId), []), fn ($i) => !($i['campo'] === 'resposta' && $i['questao'] === $questaoId && $i['rodada'] === $rodadaId));
+        $lista[] = [
+            'campo' => 'resposta', 'questao' => $questaoId, 'rodada' => $rodadaId,
+            'aparelho' => mb_substr((string) $aparelho, 0, 40), 'em' => self::agoraMs(),
+            'resposta' => $resposta,
+        ];
+        Cache::put(self::chaveTinta($userId), array_slice(array_values($lista), -30), now()->addMinutes(self::VALIDO_MIN));
+    }
+
+    /** Mudanças da caneta (e respostas) depois de `desde` (ms) feitas por outro aparelho. */
     public function tintaNova(Request $request): JsonResponse
     {
         $d = $request->validate(['desde' => ['required', 'integer', 'min:0'], 'aparelho' => ['nullable', 'string', 'max:40']]);
