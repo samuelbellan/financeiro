@@ -1,0 +1,31 @@
+/* Estojo da caneta (pena.js): botões das penas e o painel de ajustes, iguais em todas as telas. */
+button.pena { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--c, var(--ink)); }
+button.pena .pena-icone { font-size: 17px; line-height: 1; }
+button.pena .pena-amostra { width: 22px; min-height: 1.5px; border-radius: 99px; background: var(--c, var(--ink)); }
+
+.pena-painel { position: fixed; left: 8px; top: 8px; z-index: 1000; width: min(340px, calc(100vw - 16px)); padding: 12px; background: var(--card, #fff); color: var(--ink, #111); border: 1px solid var(--line, #ddd); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.2); display: grid; gap: 10px; font-size: 14px; }
+.pena-painel[hidden] { display: none; }
+.pena-abas { display: flex; gap: 4px; }
+.pena-abas button { flex: 1; border: 1px solid var(--line, #ddd); background: none; color: var(--ink, #111); font: inherit; font-size: 13px; padding: 6px 4px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.pena-abas button[aria-selected=true] { background: var(--accent-soft, #e0e7ff); border-color: var(--accent, #3b5bdb); font-weight: 600; }
+.pena-previa { width: 260px; height: 56px; justify-self: center; border-radius: 8px; background: var(--bg, transparent); }
+.pena-previa path.tinta { fill: var(--ink, #111); } .pena-previa path.tinta.azul { fill: #2563eb; } .pena-previa path.tinta.vermelho { fill: #dc2626; }
+.pena-previa path.tinta.verde { fill: #16a34a; } .pena-previa path.tinta.marca { fill: #facc15; opacity: .45; }
+.pena-previa .pena-previa-borracha { fill: none; stroke: var(--muted, #888); stroke-width: 2; stroke-dasharray: 4 3; }
+.pena-linha { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.pena-linha input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent, #3b5bdb); }
+.pena-passo { width: 32px; height: 32px; border: 1px solid var(--line, #ddd); background: none; color: var(--ink, #111); border-radius: 8px; font-size: 18px; cursor: pointer; }
+.pena-valor { min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.pena-cores { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.pena-recentes { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted, #888); }
+.pena-recentes span { margin-right: 2px; }
+.pena-recentes .pena-cor { width: 26px; flex: none; }
+.pena-cor { aspect-ratio: 1; border: 2px solid var(--line, #ddd); border-radius: 50%; background: var(--c); cursor: pointer; padding: 0; position: relative; }
+.pena-cor[aria-pressed=true] { outline: 2px solid var(--accent, #3b5bdb); outline-offset: 2px; }
+.pena-cor.outra { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); overflow: hidden; }
+.pena-cor.outra[aria-pressed=true] { background: var(--c); }
+.pena-cor.outra input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.pena-opcao { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.pena-opcao input { width: 18px; height: 18px; accent-color: var(--accent, #3b5bdb); }
+.pena-nota { margin: 0; font-size: 12px; color: var(--muted, #888); }
+@media print { .pena-painel { display: none !important; } }

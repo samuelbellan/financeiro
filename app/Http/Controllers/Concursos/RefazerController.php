@@ -403,6 +403,7 @@ class RefazerController extends Controller
                 'tipo' => $rodada->rotuloTipo(),
                 'modo' => $rodada->modo,
                 'resultado' => route('concursos.material.rodada.resultado', [$material, $rodada]),
+                'agora' => AcompanharController::agoraMs(), // a caneta de outro aparelho depois disto é buscada
                 'teste' => $teste ? [
                     'respostas' => (object) ($rodada->respostas ?? []),
                     'tempo' => $rodada->tempo_seg,
@@ -710,8 +711,20 @@ class RefazerController extends Controller
         } elseif ($vez->exists) {
             $vez->delete();
         }
+        AcompanharController::registrarTinta($request->user()->id, 'tinta', $questao->id, $rodadaId, $request->header('X-Aparelho'), $tinta);
 
         return response()->json(['tinta' => $tinta]);
+    }
+
+    /** Notas faladas da página de "Meus comentários": a lista { id, dur, txt } (o áudio já foi enviado). */
+    public function salvarMeuAudios(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $request->validate(['audios' => ['present', 'array']]);
+        $audios = Documento::limparAudios($request->input('audios'));
+        $questao->forceFill(['meu_audios' => $audios ?: null])->save();
+
+        return response()->json(['audios' => $audios]);
     }
 
     /** Traços da caneta na página de "Meus comentários" (mesmo formato; a página cresce mais). */
@@ -719,8 +732,34 @@ class RefazerController extends Controller
     {
         abort_unless($questao->material->user_id === $request->user()->id, 404);
         $questao->forceFill(['meu_tinta' => $this->tintaLimpa($request, $documento, 20000)])->save();
+        AcompanharController::registrarTinta($request->user()->id, 'meu_tinta', $questao->id, null, $request->header('X-Aparelho'), $questao->meu_tinta);
 
         return response()->json(['tinta' => $questao->meu_tinta]);
+    }
+
+    /**
+     * Nota num trecho da questão (o trecho é <mark data-nota="id"> no HTML): texto, tinta e áudios da
+     * nota falada, no formato da nota do livro. Vazia, sai da lista.
+     */
+    public function salvarNota(Request $request, MaterialQuestao $questao, string $nota, Documento $documento): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $dados = $request->validate([
+            'texto' => ['nullable', 'string', 'max:5000'],
+            'tracos' => ['nullable', 'array'],
+            'altura' => ['nullable', 'integer'],
+            'audios' => ['nullable', 'array'],
+        ]);
+        $limpa = $documento->limparNotaPonto(['id' => $nota] + $dados);
+        $notas = $questao->notas ?? [];
+        if ($limpa) {
+            $notas[$nota] = $limpa;
+        } else {
+            unset($notas[$nota]);
+        }
+        $questao->forceFill(['notas' => $notas ?: null])->save();
+
+        return response()->json(['nota' => $limpa]);
     }
 
     private function tintaLimpa(Request $request, Documento $documento, int $maxExtra): ?array
@@ -937,6 +976,10 @@ class RefazerController extends Controller
                 ->map(fn ($t) => ['rotulo' => $t->rotulo(), 'tinta' => $t->tinta])->values()->all(),
             'meu_tinta' => $q->meu_tinta,
             'meu_tinta_url' => route('concursos.material.questoes.meu-tinta', $q),
+            'meu_audios' => $q->meu_audios ?? [],
+            'meu_audios_url' => route('concursos.material.questoes.meu-audios', $q),
+            'notas' => (object) ($q->notas ?? []), // por id do <mark data-nota> no HTML
+            'nota_url' => route('concursos.material.questoes.nota', ['questao' => $q, 'nota' => '__id__']),
             'anexos' => route('concursos.material.anexos.store', $q->material_id),
             'caderno' => $q->secao?->titulo,
             'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo,
@@ -945,6 +988,7 @@ class RefazerController extends Controller
             'caixa' => $q->caixa >= 1 && $q->caixa <= 3 ? $q->caixa : null,
             'editar' => route('concursos.material.questoes.salvar', $q),
             'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
+            'tec_n' => $q->id_externo,
             'editada' => $q->enunciado_html !== null,
             'enunciado' => $quebra($q->enunciado),
             'enunciado_html' => $q->enunciado_html, // limpo ao salvar (HtmlComentario)

@@ -7,13 +7,13 @@
 import './minhas-notas.css';
 import { LARGURA, caminho, svgEl, tamanho } from '../tinta.js';
 import { segurarCaneta } from '../segurar.js';
+import { montarEstojo, pintarPath, raioBorracha, seguirReta, tracoDa } from '../pena.js';
 import { montarGravador, pintarAudios } from '../nota-ponto.js';
 import { api, el, guardar, ler, novoId } from './util.js';
 
 const ALTURA_MIN = 1400;
 const ALTURA_MAX = 20000;
 const LINHA = 36;          // altura da pauta, em unidades (3,6% da largura)
-const RAIO_BORRACHA = 14;
 const MOVER = 5;           // px: menos que isso é toque, não arrasto
 const CRU = { cru: true }; // sem pressão: largura constante, como a caneta do resumo
 const CORES = ['preto', 'azul', 'vermelho', 'verde'];
@@ -44,7 +44,7 @@ export function montarMinhasNotas(painel, opc) {
     };
     let ferramenta = FERRAMENTAS[ler('mn-ferramenta')] ? ler('mn-ferramenta') : 'caneta';
     let cor = CORES.includes(ler('mn-cor')) ? ler('mn-cor') : 'azul';
-    let espessura = [1, 2, 3].includes(+ler('livro-caneta-espessura')) ? +ler('livro-caneta-espessura') : 2;
+    let espessura = [1, 2, 3].includes(+ler('mn-letra')) ? +ler('mn-letra') : 2; // tamanho da letra do texto novo
     let dedoDesenha = ler('mn-dedo') === '1';
     let selecionado = null;   // id do texto/imagem selecionado (ferramenta Mover)
     let ultimoTexto = null;   // última caixa de texto com foco (para cor e tamanho da letra)
@@ -80,24 +80,33 @@ export function montarMinhasNotas(painel, opc) {
     // Tocar num botão não tira o foco da caixa de texto (a cor e o tamanho vão para ela).
     ferr.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
 
+    // Caneta, marca-texto e borracha: o estojo comum (pena.js), igual ao do resumo e das questões.
     const gFerr = grupo('Ferramenta');
-    const bFerr = Object.entries(FERRAMENTAS).map(([k, [ico, nome]]) =>
+    const PENAS_ESTOJO = ['caneta', 'marca', 'borracha'];
+    const estojo = montarEstojo({
+        usar: f => escolherFerramenta(f),
+        ativa: () => PENAS_ESTOJO.includes(ferramenta) ? ferramenta : null,
+        larguraPx: () => folha.clientWidth,
+    });
+    gFerr.append(...estojo.botoes, estojo.borracha);
+    const bFerr = Object.entries(FERRAMENTAS).filter(([k]) => !PENAS_ESTOJO.includes(k)).map(([k, [ico, nome]]) =>
         [k, botao(gFerr, ico, nome, () => escolherFerramenta(k), { class: `mn-f-${k}` })]);
 
-    const gCor = grupo('Cor');
-    const bCores = CORES.map(k => [k, botao(gCor, el('span', { class: `mn-cor ${k}` }), `Cor ${k}`, () => {
+    // Cor e tamanho da letra das caixas de texto (a cor e a espessura da caneta ficam no estojo).
+    const gCor = grupo('Cor do texto');
+    const bCores = CORES.map(k => [k, botao(gCor, el('span', { class: `mn-cor ${k}` }), `Texto ${k}`, () => {
         cor = k;
         guardar('mn-cor', k);
-        if (ferramenta !== 'caneta' && ferramenta !== 'texto') escolherFerramenta('caneta');
+        if (ferramenta !== 'texto' && !textoEmFoco()) escolherFerramenta('texto');
         const t = textoEmFoco();
         if (t) mudarTexto(t, { c: k === 'preto' ? undefined : k });
         pintarBarra();
     })]);
 
-    const gEsp = grupo('Espessura');
-    const bEsp = [1, 2, 3].map(w => [w, botao(gEsp, el('span', { class: `grossura g${w}` }), ['Linha fina / letra pequena', 'Linha média / letra média', 'Linha grossa / letra grande'][w - 1], () => {
+    const gEsp = grupo('Tamanho da letra');
+    const bEsp = [1, 2, 3].map(w => [w, botao(gEsp, el('span', { class: `mn-letra l${w}` }, 'A'), ['Letra pequena', 'Letra média', 'Letra grande'][w - 1], () => {
         espessura = w;
-        guardar('livro-caneta-espessura', String(w));
+        guardar('mn-letra', String(w));
         const t = textoEmFoco();
         if (t) mudarTexto(t, { g: w === 2 ? undefined : w });
         pintarBarra();
@@ -143,10 +152,11 @@ export function montarMinhasNotas(painel, opc) {
     }
     function pintarBarra() {
         bFerr.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === ferramenta)));
+        estojo.pintar();
         const t = textoEmFoco();
         const corAtiva = t ? (t.c ?? 'preto') : cor;
         const espAtiva = t ? (t.g ?? 2) : espessura;
-        bCores.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === corAtiva && ferramenta !== 'marca' && ferramenta !== 'borracha')));
+        bCores.forEach(([k, b]) => b.setAttribute('aria-pressed', String(k === corAtiva && (ferramenta === 'texto' || !!t))));
         bEsp.forEach(([w, b]) => b.setAttribute('aria-pressed', String(w === espAtiva)));
         bDedo.setAttribute('aria-pressed', String(dedoDesenha));
         bDesfazer.disabled = !desfazer.length;
@@ -252,7 +262,7 @@ export function montarMinhasNotas(painel, opc) {
 
     // ---- desenho ----
     function desenhar() {
-        gTracos.replaceChildren(...nota.tracos.map((t, i) => svgEl('path', { d: caminho(t, true, CRU), class: `tinta ${t.c}`, 'data-i': i })));
+        gTracos.replaceChildren(...nota.tracos.map((t, i) => { const p = svgEl('path', { d: caminho(t, true, CRU), 'data-i': i }); pintarPath(p, t); return p; }));
     }
 
     // ---- objetos (textos e imagens) ----
@@ -485,10 +495,9 @@ export function montarMinhasNotas(painel, opc) {
             return;
         }
         const [x, y] = ponto(e);
-        const traco = { c: ferramenta === 'marca' ? 'marca' : cor, p: [x, y, 0.5] };
-        if (espessura !== 2) traco.w = espessura;
-        gesto = { tipo: 'traco', id: e.pointerId, traco };
-        vivo.setAttribute('class', `tinta ${traco.c}`);
+        const traco = { ...tracoDa(ferramenta === 'marca' ? 'marca' : 'caneta'), p: [x, y, 0.5] };
+        gesto = { tipo: 'traco', id: e.pointerId, traco, reta: seguirReta(traco, () => vivo.setAttribute('d', caminho(traco, false, CRU))) };
+        pintarPath(vivo, traco);
         vivo.setAttribute('d', caminho(traco, false, CRU));
     }
 
@@ -511,12 +520,13 @@ export function montarMinhasNotas(painel, opc) {
         e.preventDefault();
         if (gesto.tipo === 'apagar') { apagarEm(ponto(e)); return; }
         if (gesto.tipo === 'traco') {
-            const p = gesto.traco.p;
             const juntos = e.getCoalescedEvents?.();
             for (const ev of juntos?.length ? juntos : [e]) {
                 const [x, y] = ponto(ev);
+                const p = gesto.traco.p;
                 if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-                p.push(x, y, 0.5);
+                if (!gesto.reta.reta) p.push(x, y, 0.5);
+                gesto.reta.mover(x, y);
             }
             vivo.setAttribute('d', caminho(gesto.traco, false, CRU));
             return;
@@ -558,6 +568,7 @@ export function montarMinhasNotas(painel, opc) {
             return;
         }
         if (g.tipo === 'traco') {
+            g.reta.fim();
             if (g.traco.p.length < 6 && e.type === 'pointercancel') return;
             if (g.traco.p.length < 6) g.traco.p.push(g.traco.p[0] + 0.5, g.traco.p[1] + 0.5, 0.5); // ponto
             marcar();
@@ -583,7 +594,7 @@ export function montarMinhasNotas(painel, opc) {
         nota.tracos.forEach((t, i) => {
             if (gesto.apagando.has(i)) return;
             for (let j = 0; j < t.p.length; j += 3) {
-                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= RAIO_BORRACHA + tamanho(t) / 2) {
+                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= raioBorracha() + tamanho(t) / 2) {
                     gesto.apagando.add(i);
                     gTracos.querySelector(`[data-i="${i}"]`)?.classList.add('apagando');
                     return;

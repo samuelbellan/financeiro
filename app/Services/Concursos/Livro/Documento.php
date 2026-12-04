@@ -237,7 +237,7 @@ class Documento
         return $this->limparTracos($tracos, 1600, 20000, -600);
     }
 
-    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1, w?: 1|3}, com as coordenadas presas aos limites. */
+    /** Traços {c: tinta, p: [x, y, pressão, ...], s?: 1, w?: 1|3, e?: espessura, k?: '#rrggbb'}, com as coordenadas presas aos limites. */
     private function limparTracos(mixed $lista, float $xMax, float $yMax, float $min = -50): array
     {
         $tracos = [];
@@ -262,8 +262,15 @@ class Documento
             if (!empty($t['s'])) {
                 $traco['s'] = 1;
             }
-            if (in_array($t['w'] ?? null, [1, 3], true)) { // espessura: 1 fina, 3 grossa (sem w = média)
+            if (in_array($t['w'] ?? null, [1, 3], true)) { // espessura antiga: 1 fina, 3 grossa (sem w = média)
                 $traco['w'] = $t['w'];
+            }
+            if (is_numeric($t['e'] ?? null)) { // espessura livre (unidades da largura 1000), vence o w
+                $traco['e'] = round(max(0.5, min(60, (float) $t['e'])), 1);
+                unset($traco['w']);
+            }
+            if (is_string($t['k'] ?? null) && preg_match('/^#[0-9a-f]{6}$/', $t['k'])) { // cor livre
+                $traco['k'] = $t['k'];
             }
             $tracos[] = $traco;
         }
@@ -377,6 +384,8 @@ class Documento
         $paths = '';
         foreach ($tracos as $t) {
             [$cor, $tam, $op] = self::TINTAS[$t['c'] ?? 'preto'] ?? self::TINTAS['preto'];
+            $cor = $t['k'] ?? $cor;
+            $largura = isset($t['e']) ? $t['e'] : $tam * ([1 => 0.6, 3 => 1.8][$t['w'] ?? 2] ?? 1);
             $p = $t['p'] ?? [];
             $d = [];
             for ($i = 0; $i + 1 < count($p); $i += 3) {
@@ -385,7 +394,7 @@ class Documento
             if (count($d) === 1) {
                 $d[] = 'L' . $p[0] . ' ' . $p[1];
             }
-            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . round($tam * 0.8 * ([1 => 0.6, 3 => 1.8][$t['w'] ?? 2] ?? 1), 2) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
+            $paths .= '<path d="' . implode(' ', $d) . '" stroke="' . $cor . '" stroke-width="' . round($largura * 0.8, 2) . '"' . ($op < 1 ? ' stroke-opacity="' . $op . '"' : '') . '/>';
         }
 
         return $paths;

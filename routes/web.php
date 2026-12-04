@@ -208,6 +208,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'index'])->name('material.index');
         Route::post('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'store'])->name('material.store');
         Route::get('/revisoes', [\App\Http\Controllers\Concursos\MaterialController::class, 'revisoes'])->name('revisoes');
+        Route::get('/acompanhar', [\App\Http\Controllers\Concursos\AcompanharController::class, 'ver'])->name('acompanhar');
+        Route::get('/acompanhar/tinta', [\App\Http\Controllers\Concursos\AcompanharController::class, 'tintaNova'])->name('acompanhar.tinta');
+        Route::post('/acompanhar', [\App\Http\Controllers\Concursos\AcompanharController::class, 'salvar'])->name('acompanhar.salvar');
         Route::post('/tec/cadernos-novos', [\App\Http\Controllers\Concursos\TecVigiaController::class, 'iniciar'])->name('tec.vigia');
 
         // Flashcards (Anki/SRS) separados por matéria e assunto
@@ -251,7 +254,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::put('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarComentario'])->whereNumber('questao')->name('material.questoes.comentario.salvar');
         Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
         Route::put('/material/questoes/{questao}/tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTinta'])->whereNumber('questao')->name('material.questoes.tinta');
+        Route::put('/material/questoes/{questao}/meu-audios', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuAudios'])->whereNumber('questao')->name('material.questoes.meu-audios');
         Route::put('/material/questoes/{questao}/meu-tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuTinta'])->whereNumber('questao')->name('material.questoes.meu-tinta');
+        Route::put('/material/questoes/{questao}/notas/{nota}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarNota'])->whereNumber('questao')->where('nota', '[a-z0-9-]{1,40}')->name('material.questoes.nota');
         Route::post('/material/questoes/{questao}/favorita', [\App\Http\Controllers\Concursos\RefazerController::class, 'favoritar'])->whereNumber('questao')->name('material.questoes.favorita');
         Route::post('/material/tentativas/{tentativa}/motivo', [\App\Http\Controllers\Concursos\RefazerController::class, 'motivo'])->whereNumber('tentativa')->name('material.tentativas.motivo');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');

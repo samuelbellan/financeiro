@@ -125,6 +125,9 @@ class HtmlComentario
             if ($largura > 0) {
                 $attrs['width'] = (string) max(40, min(2000, $largura));
             }
+        } elseif ($tag === 'mark' && preg_match('/^[a-z0-9-]{1,40}$/', $el->getAttribute('data-nota'))) {
+            // Trecho com nota (tela de refazer): a nota fica em material_questoes.notas por este id.
+            $attrs = ['data-nota' => $el->getAttribute('data-nota')];
         }
         foreach (iterator_to_array($el->attributes) as $a) {
             $el->removeAttribute($a->nodeName);

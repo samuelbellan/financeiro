@@ -61,6 +61,10 @@ class MaterialQuestoesImportador
                     ];
                     $existente = MaterialQuestao::where('material_id', $material->id)->where('chave', $q['chave'])->first();
                     if ($existente) {
+                        // O conversor do TEC não traz mais o comentário do professor: reimportar não apaga o que já veio.
+                        if (!ComentarioGemini::semComentarioReal($existente->comentario) && ComentarioGemini::semComentarioReal($campos['comentario'])) {
+                            unset($campos['comentario']);
+                        }
                         $existente->update($campos);
                         $r['atualizadas']++;
                     } else {

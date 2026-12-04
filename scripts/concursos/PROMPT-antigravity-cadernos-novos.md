@@ -21,7 +21,7 @@ Jeito manual (sem a extensão):
 4. Se aparecer pendência, abra o Antigravity na pasta do projeto e cole o prompt abaixo.
 
 Sem o receptor com `--importar`, rode `php artisan concursos:tec-novos` à mão depois do favorito.
-Matérias sem material no app (TI) são ignoradas. A tabela sigla → matéria fica em `scripts/concursos/vigiar_tec.js`
+Os cadernos de TI (TI BD/CD/Eng/Gov e TINFO) também entram; o material de cada área é criado na primeira importação. A tabela sigla → matéria fica em `scripts/concursos/vigiar_tec.js`
 e `config/concursos.php` (`tec.subpastas`).
 
 ---

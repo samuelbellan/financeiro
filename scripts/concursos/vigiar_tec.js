@@ -23,6 +23,9 @@
   const MATERIAS = {
     AUD: 'aud', CTBGA: 'ctbga', DADM: 'dadm', DCIV: 'dciv', DCON: 'dcon', DEMP: 'demp', DPEN: 'dpen',
     DTRIB: n => (/Expert/i.test(n) ? 'dtrib-expert' : 'dtrib'), DTRIBCOMP: 'dtrib', MATFI: 'mfin', PORT: 'port', RLOG: 'rlog',
+    // TI: "C01.TI BD (Expert)", "C01.TI CD ...", "C01.TI Eng ...", "C01.TI Gov ..." (a numeração recomeça em cada área)
+    TI: n => ({ BD: 'ti-bd', CD: 'ti-cd', ENG: 'ti-eng', GOV: 'ti-gov' })[(n.match(/^C\d{2}\.\s*TI\s+(\w+)/) || [])[1]?.toUpperCase()] || null,
+    TINFO: 'tinfo',
   };
 
   if (window.__tecVigia) return;

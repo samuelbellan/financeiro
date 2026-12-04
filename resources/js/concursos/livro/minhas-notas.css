@@ -21,6 +21,7 @@
 .mn-ferr .np-falar.gravando { background: #dc2626; color: #fff; outline: none; animation: np-pulsar 1.2s ease-in-out infinite; font-variant-numeric: tabular-nums; }
 .mn-ferr .np-mic { max-width: 150px; height: 32px; font-size: 12px; }
 .mn-ferr .np-mic[hidden], .mn-audios[hidden] { display: none; }
+.mn-letra { font: 700 13px/1 Georgia, serif; } .mn-letra.l1 { font-size: 11px; } .mn-letra.l3 { font-size: 18px; }
 .mn-cor { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; }
 .mn-cor.preto { background: var(--ink); } .mn-cor.azul { background: #2563eb; }
 .mn-cor.vermelho { background: #dc2626; } .mn-cor.verde { background: #16a34a; }

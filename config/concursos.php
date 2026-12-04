@@ -97,6 +97,12 @@ return [
             'mfin' => ['material' => 'mfin', 'prefixo' => ''],
             'port' => ['material' => 'port', 'prefixo' => ''],
             'rlog' => ['material' => 'rlog', 'prefixo' => ''],
+            // TI: o material é criado na primeira importação, com este título.
+            'ti-bd' => ['material' => 'ti-bd', 'prefixo' => '', 'titulo' => 'TI · Banco de Dados'],
+            'ti-cd' => ['material' => 'ti-cd', 'prefixo' => '', 'titulo' => 'TI · Ciência de Dados'],
+            'ti-eng' => ['material' => 'ti-eng', 'prefixo' => '', 'titulo' => 'TI · Engenharia de Software'],
+            'ti-gov' => ['material' => 'ti-gov', 'prefixo' => '', 'titulo' => 'TI · Governança de TI'],
+            'tinfo' => ['material' => 'tinfo', 'prefixo' => '', 'titulo' => 'Tecnologia da Informação'],
         ],
     ],
 

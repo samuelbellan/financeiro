@@ -5,10 +5,9 @@
 // em unidades da largura da área (1000), no mesmo formato da tinta do livro (Documento::limparTinta).
 import { segurarCaneta } from './segurar.js';
 import { LARGURA, caminho, svgEl, tamanho } from './tinta.js';
+import { montarEstojo, pintarPath, raioBorracha, seguirReta, tracoDa } from './pena.js';
 
-const TINTAS_USADAS = ['preto', 'azul', 'vermelho', 'verde', 'marca'];
 const MOVER = 5; // px: menos que isso é toque
-const RAIO_BORRACHA = 14;
 const CRU = { cru: true }; // sem pressão e sem suavização: o traço segue a caneta à risca (o livro não muda)
 
 const ler = (k, padrao) => { try { return localStorage.getItem(k) ?? padrao; } catch (e) { return padrao; } };
@@ -17,7 +16,9 @@ const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* s
 /**
  * cfg: area, extraEl, paleta, botao?, campo ('tinta'), campoUrl ('tinta_url'), chave (localStorage),
  * maxExtra, passo (espaço acrescentado), penSempre, ativo() (área visível), editando() (tinta oculta),
- * base() (px mínimos do espaço em branco), aoMudar(dados).
+ * base() (px mínimos do espaço em branco), aoMudar(dados), largura (px: diagrama a área sempre nesta
+ * largura e amplia/reduz com zoom para caber; assim as linhas quebram nas mesmas palavras em qualquer
+ * aparelho e a tinta feita no tablet cai no mesmo lugar no PC), zoomMax.
  */
 export function montarTinta(cfg) {
     const { area, extraEl, paleta, botao, campo, campoUrl, chave } = cfg;
@@ -29,8 +30,8 @@ export function montarTinta(cfg) {
     const token = document.querySelector('input[name=_token]')?.value;
 
     let ligado = ler(chave, '0') === '1';
-    let tinta = TINTAS_USADAS.includes(ler(`${chave}-tinta`)) ? ler(`${chave}-tinta`) : 'azul';
-    let espessura = [1, 2, 3].includes(+ler(`${chave}-espessura`)) ? +ler(`${chave}-espessura`) : 2;
+    // Ferramenta desta área (caneta, marca-texto ou borracha); espessura e cor vêm do estojo comum (pena.js).
+    let ferramenta = ['caneta', 'marca'].includes(ler(`${chave}-pena`)) ? ler(`${chave}-pena`) : 'caneta';
     let borracha = false;
     let q = null;             // questão atual (q[campo] = { tracos, extra })
     let historico = [];       // estados anteriores para desfazer
@@ -44,19 +45,18 @@ export function montarTinta(cfg) {
     area.append(svg);
 
     // ---- paleta ----
-    const botoesTinta = TINTAS_USADAS.map(k => {
-        const b = paleta.querySelector(`[data-tinta="${k}"]`);
-        b?.addEventListener('click', () => { tinta = k; borracha = false; guardar(`${chave}-tinta`, k); pintarBarra(); });
-        return [k, b];
+    const estojo = montarEstojo({
+        usar: f => {
+            if (f === 'borracha') borracha = true;
+            else { ferramenta = f; borracha = false; guardar(`${chave}-pena`, f); }
+            if (!ligado && !cfg.penSempre) ligar(true);
+            pintarBarra();
+        },
+        ativa: () => borracha ? 'borracha' : ferramenta,
+        larguraPx: () => area.clientWidth,
     });
-    const botoesEsp = [1, 2, 3].map(w => {
-        const b = paleta.querySelector(`[data-espessura="${w}"]`);
-        b?.addEventListener('click', () => { espessura = w; borracha = false; guardar(`${chave}-espessura`, String(w)); pintarBarra(); });
-        return [w, b];
-    });
-    const bBorracha = paleta.querySelector('[data-borracha]');
+    paleta.querySelector('[data-estojo]').replaceWith(...estojo.botoes, estojo.borracha);
     const bDesfazer = paleta.querySelector('[data-desfazer]');
-    bBorracha.addEventListener('click', () => { borracha = !borracha; pintarBarra(); });
     bDesfazer.addEventListener('click', desfazer);
     paleta.querySelector('[data-espaco]').addEventListener('click', () => mudar({ extra: maisEspaco() }));
     paleta.querySelector('[data-menos-espaco]')?.addEventListener('click', () => {
@@ -76,9 +76,8 @@ export function montarTinta(cfg) {
         else paleta.hidden = !ligado;
         botao?.setAttribute('aria-pressed', String(ligado));
         area.classList.toggle('caneta-ligada', ligado);
-        botoesTinta.forEach(([k, b]) => b?.setAttribute('aria-pressed', String(!borracha && k === tinta)));
-        botoesEsp.forEach(([w, b]) => b?.setAttribute('aria-pressed', String(!borracha && w === espessura)));
-        bBorracha.setAttribute('aria-pressed', String(borracha));
+        if (!ligado && !cfg.paletaSempre) estojo.fechar();
+        estojo.pintar();
         bDesfazer.disabled = !historico.length;
     }
 
@@ -111,7 +110,8 @@ export function montarTinta(cfg) {
         try {
             const resp = await fetch(questao[campoUrl], {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token },
+                // O aparelho que salvou: o outro (PC ou tablet acompanhando) redesenha (AcompanharController).
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Aparelho': ler('aparelho-id', '') },
                 body,
                 keepalive: saindo && body.length < 60000,
             });
@@ -148,22 +148,46 @@ export function montarTinta(cfg) {
     }
     function desenhar() {
         ajustar();
-        gTracos.replaceChildren(...dados().tracos.map((t, i) => svgEl('path', { d: caminho(t, true, CRU), class: `tinta ${t.c}`, 'data-i': i })));
+        gTracos.replaceChildren(...dados().tracos.map((t, i) => {
+            const path = svgEl('path', { d: caminho(t, true, CRU), 'data-i': i });
+            pintarPath(path, t);
+            return path;
+        }));
     }
     function ajustar() {
         const k = escala();
-        const px = Math.max(dados().extra / k, base());
+        const px = Math.max(dados().extra / k, base() / zoom); // base() vem em px da tela fora da área
         extraEl.style.height = `${px}px`;
         extraEl.classList.toggle('vazio', !px);
         svg.setAttribute('viewBox', `0 0 ${LARGURA} ${Math.max(1, area.clientHeight * k)}`);
     }
     new ResizeObserver(ajustar).observe(area);
 
+    // ---- página de largura fixa (cfg.largura) ----
+    let zoom = 1;
+    if (cfg.largura) {
+        area.classList.add('pagina-fixa');
+        area.style.width = `${cfg.largura}px`;
+        const pai = area.parentElement;
+        const encaixar = () => {
+            const cs = getComputedStyle(pai);
+            const livre = pai.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            if (livre <= 0) return; // escondida (diálogo fechado)
+            const z = Math.round(Math.max(0.3, Math.min(cfg.zoomMax ?? 4, livre / cfg.largura)) * 1000) / 1000;
+            if (z === zoom && area.style.zoom) return;
+            zoom = z;
+            area.style.zoom = String(zoom);
+            ajustar();
+        };
+        new ResizeObserver(encaixar).observe(pai);
+        encaixar();
+    }
+
     if (cfg.oculto) new MutationObserver(() => svg.classList.toggle('oculta', editando())).observe(cfg.oculto, { attributes: true, attributeFilter: ['hidden'] });
 
     const ponto = e => {
         const r = area.getBoundingClientRect();
-        const k = escala();
+        const k = LARGURA / (r.width || LARGURA); // unidades por px da tela (com o zoom da página fixa)
         return [Math.round((e.clientX - r.left) * k * 10) / 10, Math.round((e.clientY - r.top) * k * 10) / 10];
     };
     const pronto = () => ativo() && q && !editando();
@@ -190,11 +214,12 @@ export function montarTinta(cfg) {
             window.getSelection()?.removeAllRanges();
             if (atual.apagar) { atual.apagando = new Set(); apagarEm(ponto(atual.primeiro)); }
             else {
-                // Sem pressão: largura constante, escolhida na paleta (w; sem w = média).
+                // Sem pressão: largura constante, a da pena do estojo (e, k).
                 const [x, y] = ponto(atual.primeiro);
-                atual.traco = { c: tinta, p: [x, y, 0.5] };
-                if (espessura !== 2) atual.traco.w = espessura;
-                vivo.setAttribute('class', `tinta ${tinta}`);
+                const traco = { ...tracoDa(ferramenta), p: [x, y, 0.5] };
+                atual.traco = traco;
+                atual.reta = seguirReta(traco, () => vivo.setAttribute('d', caminho(traco, false, CRU)));
+                pintarPath(vivo, traco);
             }
         }
         e.preventDefault();
@@ -204,7 +229,8 @@ export function montarTinta(cfg) {
             const [x, y] = ponto(ev);
             const p = atual.traco.p;
             if (Math.hypot(x - p[p.length - 3], y - p[p.length - 2]) < 1) continue;
-            p.push(x, y, 0.5);
+            if (!atual.reta.reta) p.push(x, y, 0.5);
+            atual.reta.mover(x, y);
         }
         vivo.setAttribute('d', caminho(atual.traco, false, CRU));
     });
@@ -214,6 +240,7 @@ export function montarTinta(cfg) {
         const a = atual;
         atual = null;
         vivo.removeAttribute('d');
+        a.reta?.fim();
         if (!a.moveu) return; // toque: segue como clique normal
         engolirClique();
         if (a.apagando) {
@@ -241,7 +268,7 @@ export function montarTinta(cfg) {
         dados().tracos.forEach((t, i) => {
             if (atual.apagando.has(i)) return;
             for (let j = 0; j < t.p.length; j += 3) {
-                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= RAIO_BORRACHA + tamanho(t) / 2) {
+                if (Math.hypot(t.p[j] - x, t.p[j + 1] - y) <= raioBorracha() + tamanho(t) / 2) {
                     atual.apagando.add(i);
                     gTracos.querySelector(`[data-i="${i}"]`)?.classList.add('apagando');
                     return;
@@ -249,6 +276,19 @@ export function montarTinta(cfg) {
             }
         });
     }
+
+    // Tinta salva em outro aparelho com a mesma rodada aberta (a página busca e avisa): redesenha, a não
+    // ser no meio de um traço ou com traço daqui ainda sem salvar (esse vence; o outro recebe depois).
+    window.addEventListener('tinta:externa', e => {
+        const { q: alvo, campo: c, dados: novo } = e.detail;
+        if (c !== campo) return;
+        if (alvo !== q || atual || pendente === q) { if (alvo !== q) alvo[campo] = novo; return; }
+        q[campo] = novo;
+        historico = [];
+        desenhar();
+        pintarBarra();
+        cfg.aoMudar?.(novo);
+    });
 
     // A tela de refazer avisa quando troca de questão (script da página, que roda antes deste módulo).
     window.addEventListener('questao:mostrada', e => carregar(e.detail));

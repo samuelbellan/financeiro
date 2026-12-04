@@ -15,6 +15,7 @@ export default defineConfig({
                 'resources/js/concursos/lei-notas.js',
                 'resources/js/concursos/flashcards.js',
                 'resources/js/concursos/questao-tinta.js',
+                'resources/js/concursos/questao-notas.js',
             ],
             refresh: true,
         }),

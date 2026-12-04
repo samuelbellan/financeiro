@@ -14,6 +14,9 @@ return new class extends Migration
 
     public function up(): void
     {
+        if (Schema::connection($this->connection)->hasColumn('material_capitulos', 'minhas_notas')) {
+            return;
+        }
         Schema::connection($this->connection)->table('material_capitulos', function (Blueprint $t) {
             $t->json('minhas_notas')->nullable();
         });
