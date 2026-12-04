@@ -67,6 +67,13 @@ function rotulo(secao) {
     return secao.dataset.rotulo || secao.id;
 }
 
+/** Para a nota falada: o Gemini corrige o raciocínio com o texto do dispositivo onde a nota está. */
+function contextoLei(secao) {
+    const lei = document.querySelector('h1')?.textContent.trim() ?? '';
+    const texto = (secao.querySelector('.corpo') ?? secao).innerText.replace(/\s+\n/g, '\n').trim();
+    return { onde: [rotulo(secao), lei].filter(Boolean).join(' · '), trecho: `Texto da lei (${lei}):\n${texto}` };
+}
+
 function abrirExistente(b) {
     const id = b.dataset.id;
     const secao = b.closest('section.art');
@@ -74,6 +81,7 @@ function abrirExistente(b) {
         dados: notas.get(id),
         titulo: 'Nota',
         onde: rotulo(secao),
+        contexto: contextoLei(secao),
         aoSalvar: async dados => {
             const r = await enviar(cfg.nota.replace('__N__', id), dados, 'PUT');
             if (!r) return false;
@@ -98,6 +106,7 @@ function criar(secao, posicao) {
         dados: { texto: '', tracos: [], audios: [] },
         titulo: 'Nova nota',
         onde: rotulo(secao),
+        contexto: contextoLei(secao),
         aoSalvar: async dados => {
             const r = await enviar(cfg.criar.replace('__A__', secao.id), { ...dados, posicao });
             if (!r) return false;

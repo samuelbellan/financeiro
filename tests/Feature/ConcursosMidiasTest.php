@@ -7,10 +7,14 @@ use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\Midia;
 use App\Models\User;
+use App\Services\Concursos\EdicaoAudio;
+use App\Services\Concursos\RaciocinioGemini;
 use App\Services\Concursos\MaterialImportador;
 use App\Services\Concursos\MaterialQuestoesImportador;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Concerns\UsaBancoConcursos;
@@ -172,5 +176,99 @@ class ConcursosMidiasTest extends TestCase
         $this->deleteJson(route('concursos.midias.destroy', $midia))->assertOk();
         $this->assertFalse(Storage::disk('local')->exists($midia->caminho));
         $this->assertSame(0, Midia::count());
+    }
+
+    /** Áudio de verdade (tom em opus) para o ffmpeg trabalhar; pula o teste sem ffmpeg. */
+    private function tom(float $segundos, int $freq = 440): string
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'tom') . '.webm';
+        try {
+            $p = Process::run([config('concursos.midias.ffmpeg'), '-v', 'error', '-y', '-f', 'lavfi', '-i', "sine=f={$freq}:d={$segundos}", '-c:a', 'libopus', '-b:a', '64k', $tmp]);
+        } catch (\Throwable) {
+            $this->markTestSkipped('ffmpeg indisponível');
+        }
+        if (!$p->successful()) {
+            $this->markTestSkipped('ffmpeg indisponível');
+        }
+        $bytes = file_get_contents($tmp);
+        @unlink($tmp);
+
+        return $bytes;
+    }
+
+    private function gravacao(float $segundos): Midia
+    {
+        $r = $this->actingAs($this->user)->postJson(route('concursos.midias.store'), $this->enviar($this->tom($segundos), 4096) + [
+            'tipo' => 'audio', 'origem' => 'gravacao', 'titulo' => 'Minha explicação', 'nome' => 'gravacao.webm', 'duracao_seg' => (int) $segundos,
+        ])->assertCreated();
+
+        return Midia::findOrFail($r->json('midia.id'));
+    }
+
+    public function test_gravar_mais_no_fim_e_no_meio_junta_o_trecho(): void
+    {
+        $midia = $this->gravacao(6);
+        $edicao = app(EdicaoAudio::class);
+        $antigo = $midia->caminho;
+
+        $r = $this->postJson(route('concursos.midias.trecho', $midia), $this->enviar($this->tom(3, 880), 4096) + ['nome' => 'trecho.webm', 'duracao_seg' => 3])->assertOk();
+        $midia->refresh();
+        $this->assertFalse(Storage::disk('local')->exists($antigo));
+        $this->assertEqualsWithDelta(9, $edicao->duracao(Storage::disk('local')->path($midia->caminho)), 0.2);
+        $this->assertSame([6, 3, 9], [$midia->trecho_ini_seg, $midia->trecho_seg, $midia->duracao_seg]);
+        $this->assertStringContainsString('?v=', $r->json('midia.src'));
+        $this->assertSame(['ini' => 6, 'dur' => 3], $r->json('midia.trecho'));
+
+        $this->postJson(route('concursos.midias.trecho', $midia), $this->enviar($this->tom(2, 300), 4096) + ['nome' => 'trecho.webm', 'posicao' => 4])->assertOk();
+        $midia->refresh();
+        $this->assertEqualsWithDelta(11, $edicao->duracao(Storage::disk('local')->path($midia->caminho)), 0.2);
+        $this->assertSame([4, 2], [$midia->trecho_ini_seg, $midia->trecho_seg]);
+    }
+
+    public function test_verificar_raciocinio_manda_audio_e_gabarito_e_guarda_a_correcao(): void
+    {
+        config(['services.gemini.key' => 'chave-falsa']);
+        $material = $this->material();
+        $questao = MaterialQuestao::where('material_id', $material->id)->firstOrFail();
+        $midia = $this->gravacao(5);
+        $midia->update(['material_id' => $material->id, 'questao_id' => $questao->id]);
+        $this->postJson(route('concursos.midias.trecho', $midia), $this->enviar($this->tom(2, 880), 4096) + ['nome' => 'trecho.webm'])->assertOk();
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [
+            ['text' => "**Veredito:** Parcialmente correto.\n\n**Está errado:** em ⟦0:01⟧ você trocou a regra."],
+        ]]]]])]);
+
+        $r = $this->postJson(route('concursos.midias.verificar', $midia), ['escopo' => 'trecho'])->assertOk();
+        // o trecho começa em 0:05: o tempo 0:01 do trecho vira 0:06 da gravação
+        $this->assertStringContainsString('data-pular="6"', $r->json('midia.verificacao.html'));
+        $this->assertSame('trecho', $r->json('midia.verificacao.escopo'));
+        $this->assertFalse($r->json('midia.verificacao.antiga'));
+
+        Http::assertSent(function ($req) {
+            $partes = $req['contents'][0]['parts'];
+
+            return $partes[0]['inline_data']['mime_type'] === 'audio/ogg'
+                && str_contains($partes[1]['text'], 'GABARITO OFICIAL: CERTO')
+                && str_contains($partes[1]['text'], 'Item inventado.')
+                && str_contains($partes[1]['text'], 'SÓ um trecho');
+        });
+        $this->assertNotNull($midia->fresh()->verificada_em);
+    }
+
+    public function test_verificar_sem_trecho_ou_de_outro_aluno_e_recusado(): void
+    {
+        $midia = $this->gravacao(2);
+        $this->postJson(route('concursos.midias.verificar', $midia), ['escopo' => 'trecho'])->assertStatus(422);
+
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->postJson(route('concursos.midias.verificar', $midia), ['escopo' => 'tudo'])->assertNotFound();
+        $this->actingAs($outro)->postJson(route('concursos.midias.trecho', $midia), ['upload_id' => (string) Str::uuid(), 'partes' => 1])->assertNotFound();
+    }
+
+    public function test_html_da_correcao_tira_html_e_converte_tempos(): void
+    {
+        $html = RaciocinioGemini::html('Erro em ⟦1:05⟧ <script>x</script>', 60);
+        $this->assertStringContainsString('data-pular="125">2:05</button>', $html);
+        $this->assertStringNotContainsString('<script>', $html);
     }
 }

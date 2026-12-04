@@ -60,6 +60,7 @@
     .controles { display: flex; gap: 4px; align-items: center; }
     .ctl { border: 0; background: transparent; color: var(--ink); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; font: 700 12px/1 Inter, system-ui, sans-serif; }
     .ctl:hover { background: var(--bg); }
+    .ctl[hidden] { display: none; }
     .ctl svg { width: 20px; height: 20px; }
     .ctl.grande { background: var(--accent); color: var(--accent-ink); width: 46px; height: 46px; }
     .ctl.vel { width: auto; padding: 0 10px; border-radius: 99px; border: 1px solid var(--line); height: 32px; }
@@ -104,6 +105,20 @@
     .envio span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
     .rodape-form { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
     .rodape-form .erro { color: var(--no); font-size: 13px; margin-right: auto; }
+    .onde { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+    .onde label { display: flex; align-items: center; gap: 8px; }
+    .onde input[type=text] { width: 80px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 5px 8px; font: inherit; font-variant-numeric: tabular-nums; }
+    .verif { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+    .verif h2 { margin: 0; font-size: 18px; }
+    .v-botoes { display: flex; gap: 8px; flex-wrap: wrap; }
+    .v-resultado { font-size: 15px; line-height: 1.55; max-height: 60vh; overflow: auto; }
+    .v-resultado:empty { display: none; }
+    .v-resultado p { margin: 0 0 10px; }
+    .v-resultado ul, .v-resultado ol { margin: 0 0 10px; padding-left: 20px; }
+    .v-aviso { font-size: 13px; color: var(--muted); }
+    .tempo { border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 6px; padding: 1px 6px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
+    .carregando::after { content: ''; display: inline-block; width: 12px; height: 12px; margin-left: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: girar .7s linear infinite; vertical-align: -2px; }
+    @keyframes girar { to { transform: rotate(360deg); } }
     @media (max-width: 560px) {
         .linha2 { grid-template-columns: 1fr; }
         .item { flex-wrap: wrap; }
@@ -182,6 +197,7 @@
                 <button type="button" class="ctl grande" data-acao="tocar" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" fill="currentColor" data-icone-play><path d="M8 5v14l11-7z"/></svg></button>
                 <button type="button" class="ctl" data-acao="avancar" aria-label="Avançar 30 segundos">+30</button>
                 <button type="button" class="ctl" data-acao="proximo" aria-label="Próximo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+                <button type="button" class="ctl" data-acao="inserir" title="Gravar mais a partir deste ponto" hidden><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg></button>
                 <button type="button" class="ctl vel" data-acao="velocidade" title="Velocidade">1×</button>
                 <button type="button" class="ctl" data-acao="sequencia" aria-pressed="true" title="Tocar o próximo em seguida"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
             </div>
@@ -215,15 +231,20 @@
     <form method="dialog" data-form novalidate>
         <h2 data-form-titulo></h2>
 
-        <div class="gravador" data-so="gravacao">
+        <div class="gravador" data-so="gravacao trecho">
             <canvas class="onda" data-onda width="480" height="48"></canvas>
             <div class="rec-tempo" data-rec-tempo>0:00</div>
             <div class="small muted" data-rec-status>Toque para começar a gravar.</div>
             <div class="rec-botoes">
                 <button type="button" class="rec" data-rec aria-label="Gravar"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg></button>
-                <button type="button" class="rec parar" data-rec-parar aria-label="Parar" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
             </div>
             <audio data-rec-previa controls hidden style="width:100%"></audio>
+        </div>
+
+        <div class="onde" data-so="trecho">
+            <strong>Onde o trecho novo entra</strong>
+            <label><input type="radio" name="onde" value="fim" checked> No fim da gravação <span class="muted" data-dur-total></span></label>
+            <label><input type="radio" name="onde" value="ponto"> Inserir em <input type="text" data-posicao placeholder="m:ss" aria-label="Minuto e segundo"> <span class="muted small">(o que vem depois é empurrado para frente)</span></label>
         </div>
 
         <label class="campo" data-so="arquivo">Arquivo
@@ -234,13 +255,13 @@
             <input type="url" name="url" placeholder="{{ $ehAudio ? 'https://… (mp3, podcast)' : 'https://www.youtube.com/watch?v=…' }}">
         </label>
 
-        <label class="campo">Título
+        <label class="campo" data-meta>Título
             <input type="text" name="titulo" maxlength="200" required>
         </label>
-        <label class="campo">Descrição <small>(opcional)</small>
+        <label class="campo" data-meta>Descrição <small>(opcional)</small>
             <textarea name="descricao" rows="2" maxlength="5000"></textarea>
         </label>
-        <div class="linha2">
+        <div class="linha2" data-meta>
             <label class="campo">Matéria
                 <select name="material_id" data-sel-material>
                     <option value="">— nenhuma —</option>
@@ -253,7 +274,7 @@
                 <select name="capitulo_id" data-sel-capitulo disabled><option value="">— nenhum —</option></select>
             </label>
         </div>
-        <label class="campo">Questão <small>(do caderno de erros da matéria)</small>
+        <label class="campo" data-meta>Questão <small>(do caderno de erros da matéria)</small>
             <select name="questao_id" data-sel-questao disabled><option value="">— nenhuma —</option></select>
         </label>
 
@@ -264,6 +285,24 @@
             <button type="submit" class="btn main" data-salvar>Salvar</button>
         </div>
     </form>
+</dialog>
+
+<dialog class="form" data-verif>
+    <div class="verif">
+        <h2>Verificar meu raciocínio</h2>
+        <div class="small muted" data-v-titulo></div>
+        <div class="v-aviso" data-v-base></div>
+        <div class="v-botoes">
+            <button type="button" class="btn main" data-v-escopo="trecho"></button>
+            <button type="button" class="btn" data-v-escopo="tudo">A gravação inteira</button>
+        </div>
+        <div class="small muted" data-v-status></div>
+        <div class="v-resultado" data-v-resultado></div>
+        <div class="rodape-form">
+            <span class="erro" data-v-erro role="alert"></span>
+            <button type="button" class="btn" data-v-fechar>Fechar</button>
+        </div>
+    </div>
 </dialog>
 @endsection
 
@@ -327,6 +366,7 @@
         partes.push(it.origem === 'gravacao' ? '🎙 Minha gravação' : it.origem === 'link' ? '🔗 Link' : '📁 Arquivo');
         if (it.duracao) { partes.push(tempo(it.duracao)); }
         if (it.vezes) { partes.push((TIPO === 'audio' ? 'ouvido ' : 'visto ') + it.vezes + '×'); }
+        if (it.verificacao) { partes.push('🧠 raciocínio verificado'); }
         if (it.concluida) { partes.push('✓ concluído'); }
         else if (it.posicao > 5) { partes.push('parou em ' + tempo(it.posicao)); }
         partes.push(it.criada);
@@ -339,6 +379,8 @@
     function acoesHtml(it) {
         return '<div class="item-acoes">' +
             (it.concluida ? '' : '<button type="button" class="icone" data-concluir="' + it.id + '" title="Marcar como ' + (TIPO === 'audio' ? 'ouvido' : 'visto') + '">✓</button>') +
+            (it.editavel ? '<button type="button" class="icone" data-mais="' + it.id + '" title="Gravar mais no fim ou num ponto do áudio">+ Gravar</button>' +
+                '<button type="button" class="icone" data-verificar="' + it.id + '" title="O Gemini ouve e diz se o raciocínio está certo">Verificar</button>' : '') +
             '<button type="button" class="icone" data-editar="' + it.id + '">Editar</button>' +
             '<button type="button" class="icone perigo" data-apagar="' + it.id + '">Excluir</button></div>';
     }
@@ -366,6 +408,8 @@
         if (!b) { return; }
         if (b.dataset.tocar) { tocar(achar(b.dataset.tocar), true); }
         else if (b.dataset.editar) { abrirForm('editar', achar(b.dataset.editar)); }
+        else if (b.dataset.mais) { abrirForm('trecho', achar(b.dataset.mais)); }
+        else if (b.dataset.verificar) { abrirVerif(achar(b.dataset.verificar)); }
         else if (b.dataset.concluir) {
             var it = achar(b.dataset.concluir);
             it.concluida = true; it.posicao = 0; render();
@@ -429,6 +473,7 @@
         $('[data-c-titulo]').textContent = it.titulo;
         $('[data-c-sub]').textContent = [it.material && it.material.titulo, it.capitulo && it.capitulo.titulo].filter(Boolean).join(' · ');
         $('[data-carro-abrir]') && ($('[data-carro-abrir]').disabled = false);
+        $('[data-acao=inserir]').hidden = !it.editavel;
         sessaoMidia(it);
         marcarTocando();
     }
@@ -445,6 +490,7 @@
         else if (nome === 'avancar') { audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : 1e9, audio.currentTime + 30); }
         else if (nome === 'proximo') { var p = vizinho(1); if (p) { tocar(p); } }
         else if (nome === 'anterior') { if (audio.currentTime > 5) { audio.currentTime = 0; } else { var a = vizinho(-1); if (a) { tocar(a); } } }
+        else if (nome === 'inserir') { if (atual && atual.editavel) { abrirForm('trecho', atual, audio.currentTime); } }
         else if (nome === 'velocidade') {
             vel = velocidades[(velocidades.indexOf(vel) + 1) % velocidades.length] || 1;
             audio.playbackRate = vel;
@@ -597,15 +643,17 @@
     selCap.addEventListener('change', function () { preencherQuestoes(selQ.value); });
 
     function mostrar(m) {
-        $$('[data-so]', form).forEach(function (n) { n.hidden = n.dataset.so !== m; });
+        $$('[data-so]', form).forEach(function (n) { n.hidden = n.dataset.so.split(' ').indexOf(m) < 0; });
+        $$('[data-meta]', form).forEach(function (n) { n.hidden = m === 'trecho'; });
     }
-    function abrirForm(m, it) {
+    function abrirForm(m, it, posicao) {
         modo = m; editando = it || null;
+        if (m === 'trecho' && atual && !audio.paused) { audio.pause(); } // o microfone pegaria o som
         form.reset();
         $('[data-erro]').textContent = '';
         $('[data-envio]').hidden = true;
         $('[data-salvar]').disabled = false;
-        $('[data-form-titulo]').textContent = { gravacao: 'Nova gravação', arquivo: TIPO === 'audio' ? 'Enviar áudio' : 'Enviar vídeo', link: 'Adicionar link', editar: 'Editar' }[m];
+        $('[data-form-titulo]').textContent = { gravacao: 'Nova gravação', trecho: 'Gravar mais · ' + (it ? it.titulo : ''), arquivo: TIPO === 'audio' ? 'Enviar áudio' : 'Enviar vídeo', link: 'Adicionar link', editar: 'Editar' }[m];
         mostrar(m === 'editar' ? null : m);
         resetGravador();
         var v = it ? { material_id: it.material_id, capitulo_id: it.capitulo_id, questao_id: it.questao_id } : padrao;
@@ -615,6 +663,19 @@
         carregarVinculos(v.material_id, v.capitulo_id, v.questao_id);
         dlg.showModal();
         if (m === 'link') { form.url.focus(); }
+        if (m === 'trecho') {
+            var p = posicao != null ? posicao : (atual && atual.id === it.id ? audio.currentTime : (it.posicao || 0));
+            $('[data-posicao]').value = tempo(p);
+            form.onde.value = posicao != null ? 'ponto' : 'fim';
+            $('[data-dur-total]').textContent = it.duracao ? '(' + tempo(it.duracao) + ')' : '';
+            $('[data-rec-status]').textContent = 'Toque para gravar o trecho novo.';
+        }
+    }
+    $('[data-posicao]').addEventListener('focus', function () { form.onde.value = 'ponto'; });
+    function lerTempo(t) {
+        var p = String(t || '').trim().split(':').map(function (x) { return parseInt(x, 10); });
+        if (!p.length || p.some(isNaN)) { return null; }
+        return p.reduce(function (acc, x) { return acc * 60 + x; }, 0);
     }
     $$('[data-novo]').forEach(function (b) { b.addEventListener('click', function () { abrirForm(b.dataset.novo); }); });
     $('[data-cancelar]').addEventListener('click', function () { fechar(); });
@@ -622,7 +683,7 @@
     function fechar() {
         if (ocupado) { return; }
         if (gravando() && !confirm('Descartar a gravação?')) { return; }
-        if (blob && modo === 'gravacao' && !confirm('A gravação ainda não foi salva. Descartar?')) { return; }
+        if (blob && (modo === 'gravacao' || modo === 'trecho') && !confirm('A gravação ainda não foi salva. Descartar?')) { return; }
         resetGravador(); dlg.close();
     }
 
@@ -641,6 +702,8 @@
 
     // gravador
     var rec = null, stream = null, pedacos = [], blob = null, recMime = '', segundos = 0, relogio = null, ctxAudio = null, analisador = null, quadro = null, travaRec = null;
+    var querPrevia = false, aoParar = null;
+    var ICONE_REC = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>';
     function gravando() { return rec && rec.state !== 'inactive'; }
     function resetGravador() {
         if (gravando()) { try { rec.stop(); } catch (e) {} }
@@ -648,13 +711,12 @@
         clearInterval(relogio); cancelAnimationFrame(quadro);
         if (ctxAudio) { ctxAudio.close().catch(function () {}); }
         if (travaRec) { travaRec.release().catch(function () {}); travaRec = null; }
-        rec = stream = blob = ctxAudio = analisador = null; pedacos = []; segundos = 0;
+        rec = stream = blob = ctxAudio = analisador = aoParar = null; pedacos = []; segundos = 0; querPrevia = false;
         $('[data-rec-tempo]').textContent = '0:00';
         $('[data-rec-status]').textContent = 'Toque para começar a gravar.';
         $('[data-rec]').hidden = false;
         $('[data-rec]').innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>';
         $('[data-rec]').setAttribute('aria-label', 'Gravar');
-        $('[data-rec-parar]').hidden = true;
         var pv = $('[data-rec-previa]'); pv.hidden = true; if (pv.src) { URL.revokeObjectURL(pv.src); pv.removeAttribute('src'); }
         var c = $('[data-onda]'); c.getContext('2d').clearRect(0, 0, c.width, c.height);
     }
@@ -669,24 +731,43 @@
             quadro = requestAnimationFrame(passo);
         })();
     }
+    function mostrarPrevia() {
+        var pv = $('[data-rec-previa]');
+        if (pv.src) { URL.revokeObjectURL(pv.src); }
+        pv.src = URL.createObjectURL(new Blob(pedacos, { type: recMime || 'audio/webm' })); pv.hidden = false;
+    }
     $('[data-rec]').addEventListener('click', function () {
         var botao = this;
-        if (rec && rec.state === 'recording') { rec.pause(); clearInterval(relogio); $('[data-rec-status]').textContent = 'Pausado.'; botao.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="7"/></svg>'; botao.setAttribute('aria-label', 'Continuar'); return; }
-        if (rec && rec.state === 'paused') { rec.resume(); contar(); $('[data-rec-status]').innerHTML = '<span class="rec-luz"></span>Gravando…'; botao.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'; botao.setAttribute('aria-label', 'Pausar'); return; }
+        if (rec && rec.state === 'recording') {
+            // Pausar já mostra a prévia: dá para ouvir, gravar mais (● de novo) ou salvar.
+            rec.pause(); clearInterval(relogio);
+            querPrevia = true; try { rec.requestData(); } catch (e) {}
+            setTimeout(function () { if (querPrevia) { querPrevia = false; mostrarPrevia(); } }, 400);
+            $('[data-rec-status]').textContent = 'Pausado. Ouça a prévia e salve, ou toque ● para gravar mais.';
+            botao.innerHTML = ICONE_REC; botao.setAttribute('aria-label', 'Gravar mais'); return;
+        }
+        if (rec && rec.state === 'paused') {
+            var pv = $('[data-rec-previa]'); pv.pause(); pv.hidden = true;
+            rec.resume(); contar(); $('[data-rec-status]').innerHTML = '<span class="rec-luz"></span>Gravando…'; botao.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>'; botao.setAttribute('aria-label', 'Pausar'); return;
+        }
         if (!navigator.mediaDevices || !window.MediaRecorder) { $('[data-erro]').textContent = 'Este navegador não grava áudio. Abra pelo endereço https do app.'; return; }
         navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(function (s) {
             stream = s;
             recMime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(function (t) { return MediaRecorder.isTypeSupported(t); }) || '';
-            rec = new MediaRecorder(s, recMime ? { mimeType: recMime, audioBitsPerSecond: 64000 } : undefined);
+            var esteRec = rec = new MediaRecorder(s, recMime ? { mimeType: recMime, audioBitsPerSecond: 64000 } : undefined);
             recMime = rec.mimeType || recMime;
-            rec.ondataavailable = function (e) { if (e.data && e.data.size) { pedacos.push(e.data); } };
+            rec.ondataavailable = function (e) {
+                if (rec !== esteRec) { return; }
+                if (e.data && e.data.size) { pedacos.push(e.data); }
+                if (querPrevia) { querPrevia = false; mostrarPrevia(); }
+            };
             rec.onstop = function () {
+                if (rec !== esteRec) { return; } // descartada (resetGravador)
                 blob = new Blob(pedacos, { type: recMime || 'audio/webm' });
-                var pv = $('[data-rec-previa]'); pv.src = URL.createObjectURL(blob); pv.hidden = false;
-                $('[data-rec-status]').textContent = 'Pronto. Ouça a prévia, ligue ao assunto e salve.';
                 if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); }
                 cancelAnimationFrame(quadro);
                 if (travaRec) { travaRec.release().catch(function () {}); travaRec = null; }
+                if (aoParar) { var f = aoParar; aoParar = null; f(blob); }
             };
             rec.start(1000);
             try { ctxAudio = new (window.AudioContext || window.webkitAudioContext)(); analisador = ctxAudio.createAnalyser(); analisador.fftSize = 1024; ctxAudio.createMediaStreamSource(s).connect(analisador); onda(); } catch (e) {}
@@ -695,15 +776,14 @@
             $('[data-rec-status]').innerHTML = '<span class="rec-luz"></span>Gravando…';
             botao.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
             botao.setAttribute('aria-label', 'Pausar');
-            $('[data-rec-parar]').hidden = false;
         }).catch(function () { $('[data-erro]').textContent = 'Sem permissão para usar o microfone.'; });
     });
     function contar() { clearInterval(relogio); relogio = setInterval(function () { segundos++; $('[data-rec-tempo]').textContent = tempo(segundos); }, 1000); }
-    $('[data-rec-parar]').addEventListener('click', function () {
-        if (!gravando()) { return; }
-        clearInterval(relogio); rec.stop();
-        $('[data-rec]').hidden = true; this.hidden = true;
-    });
+    /** Encerra a gravação (se ainda aberta) e entrega o arquivo final. */
+    function finalizar() {
+        if (!rec || rec.state === 'inactive') { return Promise.resolve(blob); }
+        return new Promise(function (ok) { aoParar = ok; clearInterval(relogio); rec.stop(); });
+    }
 
     function enviarEmPartes(arquivo, aoProgresso) {
         var id = uuid(), total = Math.max(1, Math.ceil(arquivo.size / PARTE)), i = 0;
@@ -727,15 +807,36 @@
         e.preventDefault();
         if (ocupado) { return; }
         var erro = $('[data-erro]'); erro.textContent = '';
-        if (!form.titulo.value.trim()) { erro.textContent = 'Dê um título.'; form.titulo.focus(); return; }
+        if (modo !== 'trecho' && !form.titulo.value.trim()) { erro.textContent = 'Dê um título.'; form.titulo.focus(); return; }
         var dados = {
             titulo: form.titulo.value.trim(), descricao: form.descricao.value.trim() || null,
             material_id: selMat.value || null, capitulo_id: selCap.value || null, questao_id: selQ.value || null,
         };
         var envio = $('[data-envio]'), barraEnvio = envio.firstElementChild;
         var progresso = function (p) { envio.hidden = false; barraEnvio.style.width = (p * 100).toFixed(1) + '%'; };
-        var tarefa;
-        if (modo === 'editar') {
+        var tarefa, depois = null;
+        if (modo === 'trecho') {
+            if (!rec && !blob) { erro.textContent = 'Grave o trecho primeiro.'; return; }
+            var alvo = editando, posicao = null;
+            if (form.onde.value === 'ponto') {
+                posicao = lerTempo($('[data-posicao]').value);
+                if (posicao == null) { erro.textContent = 'Escreva o ponto como m:ss (ex.: 2:15).'; $('[data-posicao]').focus(); return; }
+            }
+            var ext = recMime.indexOf('mp4') >= 0 ? 'm4a' : recMime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+            tarefa = finalizar().then(function (b) {
+                if (!b || !b.size) { throw new Error('Grave o trecho primeiro.'); }
+                return enviarEmPartes(b, progresso);
+            }).then(function (p) {
+                $('[data-salvar]').textContent = 'Juntando…';
+                return req(URLS.base + '/' + alvo.id + '/trecho', 'POST', Object.assign(p, { nome: 'trecho.' + ext, posicao: posicao, duracao_seg: segundos || null }));
+            }).then(function (r) {
+                blob = null;
+                var tocandoEste = atual && atual.id === alvo.id, onde = tocandoEste ? audio.currentTime : 0;
+                Object.assign(alvo, r.midia);
+                if (tocandoEste) { audio.src = alvo.src; audio.addEventListener('loadedmetadata', function () { audio.currentTime = onde; }, { once: true }); }
+                depois = function () { abrirVerif(alvo, true); };
+            });
+        } else if (modo === 'editar') {
             tarefa = req(URLS.base + '/' + editando.id, 'PATCH', dados).then(function (r) { Object.assign(editando, r.midia); });
         } else if (modo === 'link') {
             if (!form.url.value.trim()) { erro.textContent = 'Cole o link.'; return; }
@@ -743,16 +844,18 @@
                 .then(function (r) { itens.unshift(r.midia); });
         } else {
             var arquivo, nome, dur;
+            var pegar;
             if (modo === 'gravacao') {
-                if (gravando()) { erro.textContent = 'Pare a gravação antes de salvar.'; return; }
-                if (!blob) { erro.textContent = 'Grave alguma coisa primeiro.'; return; }
-                arquivo = blob; nome = 'gravacao.' + (recMime.indexOf('mp4') >= 0 ? 'm4a' : recMime.indexOf('ogg') >= 0 ? 'ogg' : 'webm'); dur = segundos;
+                if (!rec && !blob) { erro.textContent = 'Grave alguma coisa primeiro.'; return; }
+                nome = 'gravacao.' + (recMime.indexOf('mp4') >= 0 ? 'm4a' : recMime.indexOf('ogg') >= 0 ? 'ogg' : 'webm'); dur = segundos;
+                pegar = finalizar().then(function (b) { if (!b || !b.size) { throw new Error('Grave alguma coisa primeiro.'); } return b; });
             } else {
                 arquivo = $('[data-arquivo]').files[0];
                 if (!arquivo) { erro.textContent = 'Escolha o arquivo.'; return; }
                 nome = arquivo.name; dur = arquivoDur;
+                pegar = Promise.resolve(arquivo);
             }
-            tarefa = enviarEmPartes(arquivo, progresso).then(function (p) {
+            tarefa = pegar.then(function (a) { return enviarEmPartes(a, progresso); }).then(function (p) {
                 return req(URLS.store, 'POST', Object.assign(dados, p, { tipo: TIPO, origem: modo, nome: nome, duracao_seg: dur || null }));
             }).then(function (r) { itens.unshift(r.midia); blob = null; });
         }
@@ -760,11 +863,67 @@
         tarefa.then(function () {
             ocupado = false; render(); resetGravador(); dlg.close();
             var vazio = $('.vazio'); if (vazio) { vazio.remove(); }
+            if (depois) { depois(); }
         }).catch(function (err) {
             ocupado = false; erro.textContent = err.message || 'Não deu para salvar.';
         }).then(function () { $('[data-salvar]').disabled = false; $('[data-salvar]').textContent = 'Salvar'; });
     });
-    window.addEventListener('beforeunload', function (e) { if (gravando() || ocupado || (blob && modo === 'gravacao')) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', function (e) { if (gravando() || ocupado || (blob && (modo === 'gravacao' || modo === 'trecho'))) { e.preventDefault(); e.returnValue = ''; } });
+
+    // ---------- verificar o raciocínio com o Gemini ----------
+    var dv = $('[data-verif]'), verificando = null, vOcupado = false;
+    function abrirVerif(it, recemGravado) {
+        verificando = it;
+        $('[data-v-titulo]').textContent = it.titulo;
+        $('[data-v-base]').textContent = it.questao || it.capitulo
+            ? 'Base da correção: ' + [it.questao && it.questao.rotulo, it.capitulo && it.capitulo.titulo].filter(Boolean).join(' · ') + '.'
+            : 'Sem questão ou assunto ligado: o Gemini corrige só pelo que sabe (ligue em Editar para uma correção mais segura).';
+        var bt = $('[data-v-escopo=trecho]');
+        bt.hidden = !it.trecho;
+        if (it.trecho) { bt.textContent = 'Só o trecho novo (' + tempo(it.trecho.ini) + '–' + tempo(it.trecho.ini + it.trecho.dur) + ')'; }
+        bt.classList.toggle('main', !!it.trecho); $('[data-v-escopo=tudo]').classList.toggle('main', !it.trecho);
+        $('[data-v-erro]').textContent = '';
+        pintarVerif(it, recemGravado);
+        dv.showModal();
+    }
+    function pintarVerif(it, recemGravado) {
+        var v = it.verificacao;
+        $('[data-v-resultado]').innerHTML = v && !recemGravado ? v.html : '';
+        $('[data-v-status]').textContent = recemGravado ? 'Trecho salvo. Quer que o Gemini confira o raciocínio?'
+            : v ? 'Verificação de ' + v.em + ' (' + (v.escopo === 'trecho' ? 'só o trecho' : 'gravação inteira') + ')' + (v.antiga ? ' · feita antes do último trecho gravado' : '') + '. Os tempos levam ao ponto do áudio.'
+            : 'O Gemini ouve o áudio e diz o que está certo, o que está errado e o que faltou.';
+    }
+    $$('[data-v-escopo]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (vOcupado || !verificando) { return; }
+            var it = verificando;
+            vOcupado = true;
+            $$('[data-v-escopo]').forEach(function (x) { x.disabled = true; });
+            b.classList.add('carregando');
+            $('[data-v-erro]').textContent = '';
+            $('[data-v-resultado]').innerHTML = '';
+            $('[data-v-status]').textContent = 'O Gemini está ouvindo… pode levar até um minuto.';
+            req(URLS.base + '/' + it.id + '/verificar', 'POST', { escopo: b.dataset.vEscopo }).then(function (r) {
+                Object.assign(it, r.midia); render();
+                if (verificando === it) { pintarVerif(it); }
+            }).catch(function (err) {
+                $('[data-v-erro]').textContent = err.message || 'Não deu para verificar.';
+                pintarVerif(it);
+            }).then(function () {
+                vOcupado = false; b.classList.remove('carregando');
+                $$('[data-v-escopo]').forEach(function (x) { x.disabled = false; });
+            });
+        });
+    });
+    $('[data-v-resultado]').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pular]');
+        if (!b || !verificando) { return; }
+        var s = +b.dataset.pular, it = verificando;
+        dv.close();
+        if (atual && atual.id === it.id) { audio.currentTime = s; audio.play().catch(function () {}); }
+        else { tocar(it); audio.addEventListener('loadedmetadata', function () { audio.currentTime = s; }, { once: true }); }
+    });
+    $('[data-v-fechar]').addEventListener('click', function () { dv.close(); });
 
     render();
     // Link vindo do resumo (?gravar=1): já abre o gravador ligado ao capítulo.

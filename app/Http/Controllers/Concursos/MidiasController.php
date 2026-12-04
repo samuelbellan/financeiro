@@ -7,6 +7,8 @@ use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\Midia;
+use App\Services\Concursos\EdicaoAudio;
+use App\Services\Concursos\RaciocinioGemini;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -185,6 +187,75 @@ class MidiasController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /**
+     * Grava mais numa mídia que já existe: o trecho novo (enviado em partes) entra no fim ou na
+     * posição pedida, e o arquivo é trocado pelo resultado. Guarda onde o trecho ficou, para a
+     * verificação poder ouvir só ele.
+     */
+    public function trecho(Request $request, Midia $midia, EdicaoAudio $edicao): JsonResponse
+    {
+        $this->doAluno($request, $midia);
+        abort_unless($midia->tipo === 'audio' && $midia->caminho, 422, 'Só dá para gravar mais em áudio guardado no app.');
+        $d = $request->validate([
+            'upload_id' => ['required', 'uuid'],
+            'partes' => ['required', 'integer', 'min:1', 'max:' . self::MAX_PARTES],
+            'nome' => ['nullable', 'string', 'max:200'],
+            'posicao' => ['nullable', 'numeric', 'min:0', 'max:86400'],
+            'duracao_seg' => ['nullable', 'integer', 'min:0', 'max:86400'],
+        ]);
+
+        $disco = Storage::disk('local');
+        abort_unless($disco->exists($midia->caminho), 404);
+        @set_time_limit(900);
+        $novo = $this->juntarPartes($request, $d['upload_id'], (int) $d['partes'], (string) ($d['nome'] ?? ''), 'audio');
+        $original = $disco->path($midia->caminho);
+        $durOriginal = $edicao->duracao($original) ?? (float) ($midia->duracao_seg ?? 0);
+        $posicao = isset($d['posicao']) ? ($durOriginal > 0 ? min((float) $d['posicao'], $durOriginal) : (float) $d['posicao']) : null;
+        if ($posicao !== null && $durOriginal > 0 && $posicao >= $durOriginal - 0.5) {
+            $posicao = null; // no finzinho é o mesmo que no fim
+        }
+
+        $ext = in_array(strtolower(pathinfo($midia->caminho, PATHINFO_EXTENSION)), ['m4a', 'mp4', 'aac'], true) ? 'm4a' : 'webm';
+        $destino = 'concursos/midias/' . $request->user()->id . '/' . Str::uuid() . '.' . $ext;
+        $ok = $edicao->juntar($original, $disco->path($novo['caminho']), $posicao, $disco->path($destino));
+        $durTrecho = $edicao->duracao($disco->path($novo['caminho'])) ?: (float) ($d['duracao_seg'] ?? 0);
+        $disco->delete($novo['caminho']);
+        if (!$ok) {
+            $disco->delete($destino);
+            abort(422, 'Não deu para juntar o trecho ao áudio (o ffmpeg falhou). A gravação original ficou como estava.');
+        }
+
+        $disco->delete($midia->caminho);
+        $durTotal = $edicao->duracao($disco->path($destino));
+        $midia->forceFill([
+            'caminho' => $destino,
+            'mime' => $ext === 'm4a' ? 'audio/mp4' : 'audio/webm',
+            'tamanho' => (int) $disco->size($destino),
+            'duracao_seg' => $durTotal ? (int) round($durTotal) : (int) round($durOriginal + $durTrecho),
+            'trecho_ini_seg' => (int) floor($posicao ?? $durOriginal),
+            'trecho_seg' => max(1, (int) round($durTrecho)),
+            'trecho_em' => now(),
+            'concluida' => false,
+        ])->save();
+
+        return response()->json(['midia' => $this->json($midia->load(['material', 'capitulo', 'questao']))]);
+    }
+
+    /** O Gemini ouve a gravação (inteira ou só o último trecho) e corrige o raciocínio. */
+    public function verificar(Request $request, Midia $midia, RaciocinioGemini $gemini): JsonResponse
+    {
+        $this->doAluno($request, $midia);
+        $d = $request->validate(['escopo' => ['required', Rule::in(['tudo', 'trecho'])]]);
+        abort_if($d['escopo'] === 'trecho' && !$midia->trecho_seg, 422, 'Esta gravação não tem trecho acrescentado.');
+
+        @set_time_limit(180);
+        $r = $gemini->verificar($midia->loadMissing(['material', 'capitulo', 'questao']), $d['escopo']);
+        abort_unless($r['ok'], 422, $r['erro'] ?? 'Não deu para verificar.');
+        $midia->forceFill(['verificacao' => $r['texto'], 'verificacao_escopo' => $d['escopo'], 'verificada_em' => now()])->save();
+
+        return response()->json(['midia' => $this->json($midia)]);
+    }
+
     public function arquivo(Request $request, Midia $midia): BinaryFileResponse
     {
         $this->doAluno($request, $midia);
@@ -221,7 +292,8 @@ class MidiasController extends Controller
             'origem' => $m->origem,
             'titulo' => $m->titulo,
             'descricao' => $m->descricao,
-            'src' => $m->caminho ? route('concursos.midias.arquivo', $m, false) : ($yt ? null : $m->url),
+            // ?v= muda quando o arquivo é trocado (gravar mais): o navegador guarda o antigo por um dia.
+            'src' => $m->caminho ? route('concursos.midias.arquivo', $m, false) . '?v=' . substr(md5($m->caminho), 0, 8) : ($yt ? null : $m->url),
             'youtube' => $yt,
             'url' => $m->url,
             'mime' => $m->mime,
@@ -231,6 +303,14 @@ class MidiasController extends Controller
             'concluida' => $m->concluida,
             'vezes' => $m->vezes,
             'criada' => $m->created_at?->format('d/m/Y'),
+            'editavel' => $m->tipo === 'audio' && (bool) $m->caminho,
+            'trecho' => $m->trecho_seg ? ['ini' => $m->trecho_ini_seg, 'dur' => $m->trecho_seg] : null,
+            'verificacao' => $m->verificacao ? [
+                'html' => RaciocinioGemini::html($m->verificacao, $m->verificacao_escopo === 'trecho' ? (int) $m->trecho_ini_seg : 0),
+                'escopo' => $m->verificacao_escopo,
+                'em' => $m->verificada_em?->format('d/m/Y H:i'),
+                'antiga' => $m->trecho_em && $m->verificada_em && $m->verificada_em->lt($m->trecho_em),
+            ] : null,
             'material_id' => $m->material_id,
             'capitulo_id' => $m->capitulo_id,
             'questao_id' => $m->questao_id,

@@ -104,4 +104,47 @@ class ConcursosNotaFaladaTest extends TestCase
             ->assertOk()->assertJson(['texto' => '', 'audios' => [['id' => 3, 'dur' => 5, 'txt' => 'falei']]]);
         $this->assertSame('falei', $n->fresh()->audios[0]['txt']);
     }
+
+    public function test_verificar_raciocinio_da_nota_usa_transcricao_e_questao_e_guarda(): void
+    {
+        $material = app(\App\Services\Concursos\MaterialImportador::class)->importar([
+            'slug' => 'inv', 'titulo' => 'Matéria Inventada', 'disciplina' => 'Disciplina Inventada',
+            'secoes' => [['chave' => 'c01', 'titulo' => 'C01 · Tema', 'pontos' => [['chave' => 'p1', 'titulo' => 'Ponto', 'regra' => 'Regra.']]]],
+        ], $this->user->id)['material'];
+        app(\App\Services\Concursos\MaterialQuestoesImportador::class)->importar([
+            'material' => 'inv',
+            'secoes' => [['secao' => 'c01', 'questoes' => [
+                ['chave' => 'q1', 'id' => '910001', 'tipo' => 'CE', 'enunciado' => 'Item inventado sobre revisão.', 'alternativas' => [], 'gabarito' => 'E'],
+            ]]],
+        ], $this->user->id);
+        $questao = \App\Models\Concursos\MaterialQuestao::where('material_id', $material->id)->firstOrFail();
+        $a = NotaAudio::create(['user_id' => $this->user->id, 'caminho' => 'x.webm', 'mime' => 'audio/webm', 'transcricao' => 'Aqui em REI, a revisão é sempre obrigatória.']);
+
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [
+            ['text' => "**Veredito:** Correto.\n\n<b>x</b> Nada errado."],
+        ]]]]])]);
+
+        $url = route('concursos.notas-audio.verificar', $a);
+        $r = $this->actingAs($this->user)->postJson($url, ['questao_id' => $questao->id, 'trecho' => 'Trecho marcado', 'onde' => '“trecho”'])->assertOk();
+        $this->assertStringContainsString('<strong>Veredito:</strong>', $r->json('html'));
+        $this->assertStringNotContainsString('<b>', $r->json('html'));
+        Http::assertSent(fn ($req) => str_contains($req['contents'][0]['parts'][0]['text'], 'Aqui em REI')
+            && str_contains($req['contents'][0]['parts'][0]['text'], 'GABARITO OFICIAL: ERRADO')
+            && str_contains($req['contents'][0]['parts'][0]['text'], 'Trecho marcado')
+            && str_contains($req['systemInstruction']['parts'][0]['text'], 'transcrição automática'));
+
+        // Mesma transcrição e contexto: devolve a guardada sem chamar o Gemini de novo; refazer chama.
+        $this->postJson($url, ['questao_id' => $questao->id, 'trecho' => 'Trecho marcado', 'onde' => '“trecho”'])->assertOk();
+        Http::assertSentCount(1);
+        $this->postJson($url, ['questao_id' => $questao->id, 'trecho' => 'Trecho marcado', 'onde' => '“trecho”', 'refazer' => 1])->assertOk();
+        Http::assertSentCount(2);
+    }
+
+    public function test_verificar_nota_de_outro_aluno_ou_sem_transcricao_e_recusado(): void
+    {
+        $a = NotaAudio::create(['user_id' => $this->user->id, 'caminho' => 'x.webm', 'mime' => 'audio/webm', 'transcricao' => null]);
+        $this->actingAs($this->user)->postJson(route('concursos.notas-audio.verificar', $a))->assertStatus(422);
+        $a->update(['transcricao' => 'algo']);
+        $this->actingAs(User::factory()->create())->postJson(route('concursos.notas-audio.verificar', $a))->assertNotFound();
+    }
 }

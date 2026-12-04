@@ -645,6 +645,8 @@
             </div>
             <article class="pagina" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo">
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
+                {{-- Para a nota falada: o Gemini corrige o raciocínio com o texto deste capítulo. --}}
+                <script type="application/json" id="nota-contexto">@json(['capitulo_id' => $capitulo->id])</script>
                 <p class="cap-tempo" data-tempo-leitura @if (!$tempoLeitura) hidden @endif title="Tempo médio estimado (200 palavras/min)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span data-tempo-texto>{{ $tempoLeitura ? \App\Services\Concursos\Livro\Documento::formatarDuracao($tempoLeitura) . ' de leitura' : '' }}</span>

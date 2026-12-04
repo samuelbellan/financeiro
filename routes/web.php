@@ -270,6 +270,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
             Route::post('/partes', [\App\Http\Controllers\Concursos\MidiasController::class, 'parte'])->name('partes');
             Route::post('/', [\App\Http\Controllers\Concursos\MidiasController::class, 'store'])->name('store');
             Route::patch('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'update'])->whereNumber('midia')->name('update');
+            Route::post('/{midia}/trecho', [\App\Http\Controllers\Concursos\MidiasController::class, 'trecho'])->whereNumber('midia')->middleware('throttle:20,1')->name('trecho');
+            Route::post('/{midia}/verificar', [\App\Http\Controllers\Concursos\MidiasController::class, 'verificar'])->whereNumber('midia')->middleware('throttle:10,1')->name('verificar');
             Route::post('/{midia}/progresso', [\App\Http\Controllers\Concursos\MidiasController::class, 'progresso'])->whereNumber('midia')->name('progresso');
             Route::get('/{midia}/arquivo', [\App\Http\Controllers\Concursos\MidiasController::class, 'arquivo'])->whereNumber('midia')->name('arquivo');
             Route::delete('/{midia}', [\App\Http\Controllers\Concursos\MidiasController::class, 'destroy'])->whereNumber('midia')->name('destroy');
@@ -277,6 +279,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         // Nota falada (livro e lei seca): áudio gravado no modal da nota + transcrição do Gemini.
         Route::post('/notas-audio', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'store'])->middleware('throttle:30,1')->name('notas-audio.store');
         Route::post('/notas-audio/{audio}/transcrever', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'transcrever'])->whereNumber('audio')->middleware('throttle:20,1')->name('notas-audio.transcrever');
+        Route::post('/notas-audio/{audio}/verificar', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificar'])->whereNumber('audio')->middleware('throttle:15,1')->name('notas-audio.verificar');
         Route::get('/notas-audio/{audio}', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'arquivo'])->whereNumber('audio')->name('notas-audio.arquivo');
         // Concursos abertos pelo Brasil, com mapa (raspados do PCI Concursos, em cache).
         Route::get('/buscar', [\App\Http\Controllers\Concursos\BuscaController::class, 'index'])->name('busca.index');

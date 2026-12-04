@@ -113,6 +113,8 @@ function abrirDoTexto(editor, id, nova = false) {
         dados: a.n.attrs,
         titulo: nova ? 'Nova nota' : 'Nota',
         onde: contexto(editor, a.pos),
+        // Parágrafo onde a nota está (o capítulo inteiro vai pelo capitulo_id da página).
+        contexto: { trecho: editor.state.doc.resolve(a.pos).parent.textContent.slice(0, 4000) },
         aoSalvar: async dados => gravar(dados),
         aoApagar: async () => {
             const b = achar(editor, id);
