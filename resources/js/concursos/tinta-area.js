@@ -244,8 +244,11 @@ export function montarTinta(cfg) {
         if (!a.moveu) {
             // Toque da caneta fora de botão/alternativa é um ponto (como o pingo do i); no resto,
             // e com mouse ou borracha, segue como clique normal.
+            // Com a caneta ligada, a caneta escreve também por cima das alternativas (o dedo e o mouse
+            // continuam escolhendo); o "cancelar" que o Android às vezes manda num toque rápido também vale.
             const interativo = a.primeiro.target.closest?.('a, button, input, select, textarea, label, summary, [role="button"]');
-            if (e.type !== 'pointerup' || a.apagar || a.primeiro.pointerType !== 'pen' || interativo || !podeDesenhar(a.primeiro)) return;
+            const daQuestao = ligado && interativo?.matches('.opt');
+            if (a.apagar || a.primeiro.pointerType !== 'pen' || (interativo && !daQuestao) || !podeDesenhar(a.primeiro)) return;
             const [x, y] = ponto(a.primeiro);
             a.traco = { ...tracoDa(ferramenta), p: [x, y, 0.5, x + 0.5, y + 0.5, 0.5] };
         }
@@ -254,7 +257,8 @@ export function montarTinta(cfg) {
             if (a.apagando.size) mudar({ tracos: dados().tracos.filter((_, i) => !a.apagando.has(i)) });
             return;
         }
-        if (a.traco.p.length < 6) return;
+        // Mexeu um tiquinho (passou do limite de toque, mas sem segundo ponto): vira ponto, não some.
+        if (a.traco.p.length < 6) { const [x, y] = a.traco.p; a.traco.p.push(x + 0.5, y + 0.5, 0.5); }
         // Escreveu perto do fim da área: abre mais espaço embaixo para continuar.
         const fundo = Math.max(...a.traco.p.filter((_, i) => i % 3 === 1));
         const altura = area.clientHeight * escala();
