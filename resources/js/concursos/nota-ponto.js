@@ -130,8 +130,10 @@ function montarDialogo() {
  * Abre a nota. dados = { texto, tracos, altura }; onde = texto curto do lugar (ex.: "art. 5º").
  * aoSalvar(dados) → Promise<bool>; aoApagar() → Promise<bool>. Fechar (✕, Esc, Concluir, fora) salva.
  * falar: já abre gravando a nota falada (🎤 da caixa de seleção do refazer questões).
+ * contexto: { trecho, questao_id, capitulo_id } do lugar da nota, para o Gemini verificar o raciocínio
+ * (somado ao da página: questão aberta e capítulo do livro).
  */
-export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApagar, falar = false }) {
+export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApagar, falar = false, contexto = null }) {
     dlg ??= montarDialogo();
     const d = dlg;
     const area = d.querySelector('.np-texto');
@@ -185,7 +187,8 @@ export function abrirNota({ dados, titulo = 'Nota', onde = '', aoSalvar, aoApaga
     if (!gravador.disponivel) gravador.botao.title = 'Gravação indisponível aqui (precisa do endereço https e do microfone liberado)';
     const esp = ferr.querySelector('.np-esp');
     gravador.elementos.forEach(e => ferr.insertBefore(e, esp));
-    function mostrarAudios() { pintarAudios(listaAudios, nota, area, status, () => mostrarAudios()); }
+    const ctxNota = contextoDaNota({ onde, ...(contexto ?? {}) });
+    function mostrarAudios() { pintarAudios(listaAudios, nota, area, status, () => mostrarAudios(), ctxNota); }
     mostrarAudios();
     function pintar() {
         estojo.pintar();
@@ -510,10 +513,32 @@ export function montarGravador({ status, nota, aoMudar }) {
 }
 
 /**
- * Lista dos áudios da nota: player, transcrição, "Pôr no texto", transcrever de novo e tirar.
- * area: o textarea da nota, ou uma função que recebe a transcrição (aba Minhas anotações).
+ * Contexto da página para a verificação: a questão aberta no refazer (window.questaoAtual) e o que
+ * a página declara em <script type="application/json" id="nota-contexto"> (ex.: capitulo_id do livro).
  */
-export function pintarAudios(caixa, nota, area, status, repintar) {
+export function contextoDaNota(extra = {}) {
+    let base = {};
+    try { base = JSON.parse(document.getElementById('nota-contexto')?.textContent || '{}'); } catch (e) { /* sem contexto */ }
+    if (window.questaoAtual?.id) base.questao_id = window.questaoAtual.id;
+    return { ...base, ...extra };
+}
+
+/** Correções já pedidas nesta página, por id do áudio (a lista é repintada a toda hora). */
+const verificacoes = new Map();
+
+function porNoTexto(area, txt) {
+    if (typeof area === 'function') { area(txt); return; }
+    area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
+    area.dispatchEvent(new Event('input'));
+}
+
+/**
+ * Lista dos áudios da nota: player, transcrição, "Pôr no texto", verificar o raciocínio com o
+ * Gemini, transcrever de novo e tirar.
+ * area: o textarea da nota, ou uma função que recebe a transcrição (aba Minhas anotações).
+ * contexto: o que vai junto na verificação (sem ele, o da página: contextoDaNota()).
+ */
+export function pintarAudios(caixa, nota, area, status, repintar, contexto = null) {
     caixa.hidden = !nota.audios.length;
     const c = cfgAudio();
     caixa.replaceChildren(...nota.audios.map((a, i) => {
@@ -522,13 +547,41 @@ export function pintarAudios(caixa, nota, area, status, repintar) {
         const corpo = el('p', { class: 'np-transcricao' + (txt ? '' : ' vazia') }, txt || (a.txt === '' ? 'Sem fala no áudio.' : 'Sem transcrição.'));
         const acoes = el('div', { class: 'np-audio-acoes' });
         const acao = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoes.append(b); return b; };
-        if (txt) {
-            acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => {
-                if (typeof area === 'function') { area(txt); return; }
-                area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
-                area.dispatchEvent(new Event('input'));
-            });
+        const caixaVerif = el('div', { class: 'np-verif' });
+        caixaVerif.hidden = true;
+        let bVerif = null;
+        const mostrarVerif = v => {
+            caixaVerif.hidden = false;
+            const corpoV = el('div', { class: 'np-verif-corpo' });
+            corpoV.innerHTML = v.html; // HTML limpo no servidor (Markdown sem HTML de entrada)
+            const acoesV = el('div', { class: 'np-audio-acoes' });
+            const bV = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoesV.append(b); };
+            bV('↧ Pôr no texto', 'Copiar a correção para o texto da nota', () => porNoTexto(area, 'Correção do Gemini:\n' + corpoV.innerText.trim()));
+            bV('↻ De novo', 'Pedir outra correção', () => verificar(true));
+            bV('✕', 'Esconder a correção', () => { verificacoes.delete(a.id); caixaVerif.hidden = true; });
+            caixaVerif.replaceChildren(el('div', { class: 'np-verif-topo' }, el('strong', {}, '🧠 Correção do Gemini'), v.em ? el('small', {}, v.em) : ''), corpoV, acoesV);
+        };
+        async function verificar(refazer = false) {
+            if (bVerif) bVerif.disabled = true;
+            caixaVerif.hidden = false;
+            caixaVerif.replaceChildren(el('div', { class: 'np-verif-carregando' }, 'O Gemini está conferindo o raciocínio…'));
+            const ctx = contexto ?? contextoDaNota();
+            const f = new FormData();
+            for (const k of ['questao_id', 'capitulo_id', 'trecho', 'onde']) {
+                if (ctx[k]) f.append(k, String(ctx[k]).slice(0, k === 'trecho' ? 20000 : 300));
+            }
+            if (refazer) f.append('refazer', '1');
+            const r = await enviarAudio(`${c.url}/${a.id}/verificar`, f);
+            if (bVerif) bVerif.disabled = false;
+            if (r.erro) { caixaVerif.replaceChildren(el('div', { class: 'np-verif-carregando erro' }, r.erro)); return; }
+            verificacoes.set(a.id, r);
+            mostrarVerif(r);
         }
+        if (txt) {
+            acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => porNoTexto(area, txt));
+            if (c) bVerif = acao('🧠 Verificar', 'O Gemini confere se o raciocínio está certo', () => verificar());
+        }
+        if (verificacoes.has(a.id)) mostrarVerif(verificacoes.get(a.id));
         if (a.txt == null && c) {
             const b = acao('↻ Transcrever', 'Pedir a transcrição de novo', async () => {
                 b.disabled = true;
@@ -547,6 +600,6 @@ export function pintarAudios(caixa, nota, area, status, repintar) {
         });
         return el('div', { class: 'np-audio' },
             el('div', { class: 'np-audio-topo' }, el('span', { class: 'np-audio-ico', 'aria-hidden': 'true' }, '🎤'), player, a.dur ? el('small', {}, tempo(a.dur)) : ''),
-            corpo, acoes);
+            corpo, acoes, caixaVerif);
     }));
 }

@@ -3,7 +3,11 @@
 namespace App\Http\Controllers\Concursos;
 
 use App\Http\Controllers\Controller;
+use App\Models\Concursos\Material;
+use App\Models\Concursos\MaterialCapitulo;
+use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\NotaAudio;
+use App\Services\Concursos\RaciocinioGemini;
 use App\Services\Concursos\TranscricaoGemini;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -73,6 +77,52 @@ class NotaAudioController extends Controller
         $audio->update(['transcricao' => $txt]);
 
         return response()->json($this->json($audio));
+    }
+
+    /**
+     * O Gemini corrige o raciocínio da nota falada pela transcrição. O lugar da nota dá o contexto:
+     * questão e/ou capítulo do aluno (conferidos aqui) e o texto em volta (lei, parágrafo, trecho).
+     * A correção fica guardada; mesma transcrição e mesmo contexto devolvem a guardada (refazer=1 pede outra).
+     */
+    public function verificar(Request $request, NotaAudio $audio, RaciocinioGemini $gemini): JsonResponse
+    {
+        $this->doAluno($request, $audio);
+        $d = $request->validate([
+            'questao_id' => ['nullable', 'integer'],
+            'capitulo_id' => ['nullable', 'integer'],
+            'trecho' => ['nullable', 'string', 'max:20000'],
+            'onde' => ['nullable', 'string', 'max:300'],
+            'refazer' => ['nullable', 'boolean'],
+        ]);
+        $txt = trim((string) $audio->transcricao);
+        abort_if($txt === '', 422, 'Este áudio ainda não tem transcrição para verificar.');
+
+        $materiais = Material::where('user_id', $request->user()->id)->pluck('id');
+        $questao = ($d['questao_id'] ?? null) ? MaterialQuestao::whereIn('material_id', $materiais)->find($d['questao_id']) : null;
+        $capitulo = ($d['capitulo_id'] ?? null) ? MaterialCapitulo::whereIn('material_id', $materiais)->find($d['capitulo_id']) : null;
+        $trecho = isset($d['trecho']) ? trim($d['trecho']) : null;
+        $onde = isset($d['onde']) ? trim($d['onde']) : null;
+
+        $chave = sha1(json_encode([$txt, $questao?->id, $capitulo?->id, $trecho, $onde]));
+        if ($audio->verificacao && $audio->verificacao_chave === $chave && !$request->boolean('refazer')) {
+            return response()->json($this->jsonVerificacao($audio));
+        }
+
+        set_time_limit(180);
+        $r = $gemini->verificarNota($txt, $questao, $capitulo, $trecho, $onde);
+        abort_unless($r['ok'], 503, $r['erro'] ?? 'Não deu para verificar.');
+        $audio->update(['verificacao' => $r['texto'], 'verificacao_chave' => $chave, 'verificada_em' => now()]);
+
+        return response()->json($this->jsonVerificacao($audio));
+    }
+
+    private function jsonVerificacao(NotaAudio $a): array
+    {
+        return [
+            'html' => RaciocinioGemini::html((string) $a->verificacao),
+            'texto' => (string) $a->verificacao,
+            'em' => $a->verificada_em?->format('d/m H:i'),
+        ];
     }
 
     public function arquivo(Request $request, NotaAudio $audio): BinaryFileResponse

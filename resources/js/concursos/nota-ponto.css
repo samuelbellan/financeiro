@@ -94,6 +94,15 @@ dialog.np-dlg[open] { opacity: 1; transform: none; }
 .np-audio-topo small { color: var(--muted); font-variant-numeric: tabular-nums; }
 .np-transcricao { margin: 6px 2px 4px; white-space: pre-wrap; color: var(--ink); }
 .np-transcricao.vazia { color: var(--muted); font-style: italic; }
+.np-verif { margin: 6px 0 2px; padding: 10px 12px 4px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); }
+.np-verif[hidden] { display: none; }
+.np-verif-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13px; }
+.np-verif-topo small { color: var(--muted); }
+.np-verif-corpo { font-size: 14px; line-height: 1.5; color: var(--ink); }
+.np-verif-corpo p { margin: 6px 0; }
+.np-verif-corpo ul, .np-verif-corpo ol { margin: 4px 0 6px; padding-left: 20px; }
+.np-verif-carregando { font-size: 13px; color: var(--muted); padding-bottom: 8px; }
+.np-verif-carregando.erro { color: var(--no); }
 .np-audio-acoes { display: flex; gap: 4px; justify-content: flex-end; }
 .np-audio-acoes button { border: 0; background: none; color: var(--muted); font: 600 12px/1 Inter, system-ui, sans-serif; padding: 6px 8px; border-radius: 8px; cursor: pointer; }
 .np-audio-acoes button:hover { background: var(--accent-soft); color: var(--ink); }

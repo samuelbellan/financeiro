@@ -12,6 +12,8 @@ class Midia extends ConcursosModel
     protected $casts = [
         'concluida' => 'boolean',
         'ouvida_em' => 'datetime',
+        'trecho_em' => 'datetime',
+        'verificada_em' => 'datetime',
     ];
 
     public function material(): BelongsTo

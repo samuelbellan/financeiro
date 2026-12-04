@@ -7,5 +7,5 @@ class NotaAudio extends ConcursosModel
 {
     protected $table = 'nota_audios';
 
-    protected $casts = ['duracao_seg' => 'integer', 'tamanho' => 'integer'];
+    protected $casts = ['duracao_seg' => 'integer', 'tamanho' => 'integer', 'verificada_em' => 'datetime'];
 }

@@ -861,6 +861,7 @@
         };
         window.notaQuestao.abrir({
             dados: q.notas?.[id] ?? {}, falar,
+            contexto: { questao_id: q.id, trecho: trecho ? 'Trecho marcado na questão: ' + trecho : '' },
             titulo: q.notas?.[id] ? 'Nota' : 'Nova nota',
             onde: trecho ? `“${trecho.length > 80 ? trecho.slice(0, 80) + '…' : trecho}”` : '',
             aoSalvar: async dados => {
