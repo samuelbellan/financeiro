@@ -940,6 +940,44 @@ MD;
         $this->actingAs(User::factory()->create())->putJson($url, ['texto' => 'x'])->assertNotFound();
     }
 
+    public function test_verificar_meus_comentarios_com_gemini_le_texto_audio_e_caneta(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $url = route('concursos.material.questoes.meu-verificar', $q1);
+
+        // Nada escrito: nem chama o Gemini.
+        config(['services.gemini.key' => 'chave-teste']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['candidates' => [['content' => ['parts' => [['text' => "**O que li na caneta:** prazo de 5 dias\n\n- ✅ O prazo é de 5 dias."]]]]]])]);
+        $this->actingAs($this->user)->postJson($url, [])->assertStatus(422);
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+
+        $q1->forceFill(['meu_comentario' => '<p>Errei pelo <b>prazo</b></p>', 'meu_audios' => [['id' => 3, 'dur' => 4, 'txt' => 'lembrar da exceção']]])->save();
+        $png = 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1a\nfalso");
+        $this->actingAs($this->user)->postJson($url, ['imagens' => [$png, 'data:image/png;base64,bmFvLWVoLXBuZw==']])
+            ->assertOk()->assertJsonPath('html', fn ($h) => str_contains($h, '<strong>O que li na caneta:</strong>') && str_contains($h, 'O prazo é de 5 dias.'));
+
+        \Illuminate\Support\Facades\Http::assertSent(function ($req) {
+            $parts = $req['contents'][0]['parts'];
+            $imgs = array_values(array_filter($parts, fn ($p) => isset($p['inline_data'])));
+
+            return count($imgs) === 1 // o que não é PNG cai fora
+                && str_contains($parts[0]['text'], 'Errei pelo prazo')
+                && str_contains($parts[0]['text'], 'lembrar da exceção')
+                && str_contains($parts[0]['text'], 'GABARITO OFICIAL');
+        });
+
+        // Fica guardada na questão e volta com ela na tela, até fechar no ✕.
+        $this->assertStringContainsString('O prazo é de 5 dias.', $q1->fresh()->meu_verificacao['html']);
+        $this->assertNotNull($q1->fresh()->meu_verificacao['em']);
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1]))
+            ->assertOk()->assertSee('meu_verificacao', false)->assertSee('de 5 dias.', false);
+        $this->actingAs($this->user)->deleteJson($url)->assertOk();
+        $this->assertNull($q1->fresh()->meu_verificacao);
+
+        $this->actingAs(User::factory()->create())->postJson($url, [])->assertNotFound();
+    }
+
     public function test_caneta_na_pagina_de_meus_comentarios(): void
     {
         $this->importarQuestoes();

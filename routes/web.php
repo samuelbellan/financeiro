@@ -255,6 +255,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
         Route::put('/material/questoes/{questao}/tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTinta'])->whereNumber('questao')->name('material.questoes.tinta');
         Route::put('/material/questoes/{questao}/meu-audios', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuAudios'])->whereNumber('questao')->name('material.questoes.meu-audios');
+        Route::post('/material/questoes/{questao}/meu-verificar', [\App\Http\Controllers\Concursos\RefazerController::class, 'verificarMeu'])->whereNumber('questao')->name('material.questoes.meu-verificar');
+        Route::delete('/material/questoes/{questao}/meu-verificar', [\App\Http\Controllers\Concursos\RefazerController::class, 'apagarVerificacaoMeu'])->whereNumber('questao')->name('material.questoes.meu-verificar.apagar');
         Route::put('/material/questoes/{questao}/meu-tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuTinta'])->whereNumber('questao')->name('material.questoes.meu-tinta');
         Route::put('/material/questoes/{questao}/notas/{nota}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarNota'])->whereNumber('questao')->where('nota', '[a-z0-9-]{1,40}')->name('material.questoes.nota');
         Route::post('/material/questoes/{questao}/favorita', [\App\Http\Controllers\Concursos\RefazerController::class, 'favoritar'])->whereNumber('questao')->name('material.questoes.favorita');

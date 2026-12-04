@@ -155,6 +155,17 @@
     .meu-ferr button:disabled { opacity: .4; cursor: default; }
     .meu-audios { max-width: 920px; margin: 0 auto 12px; }
     .meu-audios[hidden] { display: none; }
+    /* Resposta do "Verificar com o Gemini": em cima da folha, fecha no ✕. */
+    .meu-verif { position: relative; max-width: 920px; margin: 0 auto 12px; padding: 12px 40px 12px 16px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; background: var(--card); font-size: 15px; line-height: 1.55; }
+    .meu-verif[hidden] { display: none; }
+    .meu-verif.carregando { color: var(--muted); }
+    .meu-verif.erro { border-left-color: var(--no); }
+    .meu-verif .mv-tit { font-weight: 600; margin-bottom: 6px; }
+    .meu-verif .mv-tit small { font-weight: 400; color: var(--muted); margin-left: 6px; }
+    .meu-verif ul { margin: 6px 0; padding-left: 20px; }
+    .meu-verif p { margin: 6px 0; }
+    .meu-verif .mv-x { position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: var(--muted); font-size: 16px; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; }
+    .meu-verif .mv-x:hover { background: var(--bg); }
     .meu-ferr .tinta { display: inline-block; width: 18px; height: 18px; border-radius: 50%; vertical-align: middle; }
     .meu-ferr .tinta.preto { background: var(--ink); } .meu-ferr .tinta.azul { background: #2563eb; } .meu-ferr .tinta.vermelho { background: #dc2626; }
     .meu-ferr .tinta.verde { background: #16a34a; } .meu-ferr .tinta.marca { background: #facc15; border-radius: 3px; width: 22px; height: 13px; }
@@ -443,6 +454,7 @@
                 <button type="button" data-meu-img title="Inserir imagem (também dá para colar ou arrastar)">🖼</button>
                 <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" data-meu-arquivo hidden multiple>
                 <span data-meu-falar></span>
+                <button type="button" data-meu-verificar title="O Gemini lê o que você escreveu (texto, caneta e notas faladas) e diz o que está certo ou errado">✓ Verificar com Gemini</button>
             </div>
             <div class="meu-ferr meu-tintas" role="toolbar" aria-label="Caneta" data-meu-paleta>
                 <button type="button" data-meu-caneta aria-pressed="false" title="Mouse e dedo também desenham (a caneta já escreve sempre)">✍ Desenhar</button>
@@ -454,6 +466,7 @@
             <button type="button" class="meu-fechar" data-meu-fechar title="Fechar (Esc)" aria-label="Fechar">✕</button>
         </div>
         <div class="meu-rolo" data-meu-rolo>
+            <div class="meu-verif" data-meu-verif hidden role="status" aria-live="polite"><button type="button" class="mv-x" data-meu-verif-fechar title="Fechar" aria-label="Fechar a verificação">✕</button><div data-meu-verif-corpo></div></div>
             <div class="np-audios meu-audios" data-meu-audios hidden></div>
             <div class="meu-folha q-area" data-meu-folha>
                 <div class="meu-corpo" contenteditable="true" data-meu-corpo data-vazio="Digite aqui ou escreva com a caneta em qualquer lugar da página: por que errou, o que lembrar, a pegadinha… (salva sozinho)"></div>
@@ -1217,6 +1230,7 @@
         meu.q = q; meu.sujo = false;
         meu.corpo.innerHTML = q.meu_comentario ?? '';
         meu.status.textContent = ''; meu.status.classList.remove('erro');
+        mostrarVerifSalva(q);
         $('[data-meu-q]').textContent = `· questão ${i + 1} de ${fila.length}`;
         pintarPreviaMeu();
     }
@@ -1304,6 +1318,56 @@
     meu.corpo.addEventListener('blur', () => { if (meu.sujo) salvarMeu(); });
     addEventListener('pagehide', () => { if (meu.sujo) salvarMeu(meu.q, htmlMeu(), true); });
     ligarEditor(meu.corpo, () => true);
+    // "✓ Verificar com Gemini": salva o texto, desenha a caneta em PNG e pede a correção. A última
+    // verificação fica guardada na questão e volta ao abrir a página, até verificar de novo ou fechar no ✕.
+    const verif = { box: $('[data-meu-verif]'), corpo: $('[data-meu-verif-corpo]'), botao: $('[data-meu-verificar]'), q: null };
+    function mostrarVerif(estado, conteudo = '') {
+        verif.box.hidden = !estado;
+        verif.box.className = 'meu-verif' + (estado === 'carregando' ? ' carregando' : estado === 'erro' ? ' erro' : '');
+        if (!estado) { verif.corpo.replaceChildren(); return; }
+        if (estado === 'ok') {
+            const em = conteudo.em ? new Date(conteudo.em) : null;
+            const quando = em && !isNaN(em) ? `em ${em.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${em.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+            verif.corpo.innerHTML = `<div class="mv-tit">Verificação do Gemini<small>${quando}</small></div>` + conteudo.html; // limpo no servidor (HtmlComentario)
+        } else verif.corpo.textContent = conteudo;
+    }
+    function mostrarVerifSalva(q) {
+        if (q.meu_verificacao?.html) mostrarVerif('ok', q.meu_verificacao); else mostrarVerif(null);
+        verif.botao.textContent = q.meu_verificacao?.html ? '↻ Verificar de novo' : '✓ Verificar com Gemini';
+    }
+    $('[data-meu-verif-fechar]').addEventListener('click', async () => {
+        const q = meu.q;
+        mostrarVerif(null);
+        if (!q?.meu_verificacao) return;
+        const antes = q.meu_verificacao;
+        q.meu_verificacao = null; verif.botao.textContent = '✓ Verificar com Gemini';
+        try {
+            const resp = await fetch(q.meu_verificar_url, { method: 'DELETE', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token } });
+            if (!resp.ok) throw new Error(resp.status);
+        } catch (err) { q.meu_verificacao = antes; if (meu.q === q) mostrarVerifSalva(q); }
+    });
+    verif.botao.addEventListener('click', async () => {
+        const q = meu.q;
+        if (!q || verif.q === q) return;
+        verif.q = q; verif.botao.disabled = true;
+        mostrarVerif('carregando', 'O Gemini está lendo suas anotações…');
+        verif.box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        try {
+            if (meu.sujo) await salvarMeu();
+            const imagens = window.tintaEmPng?.(q.meu_tinta) ?? [];
+            const resp = await fetch(q.meu_verificar_url, {
+                method: 'POST', body: JSON.stringify({ imagens }),
+                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+            });
+            const d = await resp.json().catch(() => ({}));
+            if (resp.ok) q.meu_verificacao = d;
+            if (meu.q !== q) return; // trocou de questão enquanto esperava (a verificação já ficou guardada nela)
+            if (!resp.ok) mostrarVerif('erro', d.message || 'Não consegui verificar agora.');
+            else mostrarVerifSalva(q);
+        } catch (err) {
+            if (meu.q === q) mostrarVerif('erro', 'Sem conexão com o servidor.');
+        } finally { verif.q = null; verif.botao.disabled = false; }
+    });
     $('[data-meu-img]').addEventListener('click', () => $('[data-meu-arquivo]').click());
     $('[data-meu-arquivo]').addEventListener('change', e => { [...e.target.files].forEach(f => inserirImagem(f, meu.corpo)); e.target.value = ''; });
 
