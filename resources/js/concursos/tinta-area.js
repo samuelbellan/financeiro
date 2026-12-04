@@ -241,7 +241,14 @@ export function montarTinta(cfg) {
         atual = null;
         vivo.removeAttribute('d');
         a.reta?.fim();
-        if (!a.moveu) return; // toque: segue como clique normal
+        if (!a.moveu) {
+            // Toque da caneta fora de botão/alternativa é um ponto (como o pingo do i); no resto,
+            // e com mouse ou borracha, segue como clique normal.
+            const interativo = a.primeiro.target.closest?.('a, button, input, select, textarea, label, summary, [role="button"]');
+            if (e.type !== 'pointerup' || a.apagar || a.primeiro.pointerType !== 'pen' || interativo || !podeDesenhar(a.primeiro)) return;
+            const [x, y] = ponto(a.primeiro);
+            a.traco = { ...tracoDa(ferramenta), p: [x, y, 0.5, x + 0.5, y + 0.5, 0.5] };
+        }
         engolirClique();
         if (a.apagando) {
             if (a.apagando.size) mudar({ tracos: dados().tracos.filter((_, i) => !a.apagando.has(i)) });
