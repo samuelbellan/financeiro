@@ -19,7 +19,8 @@ if (dados.editor) {
 
 // ---------------------------------------------------------------------------------------------
 /**
- * Abas do capítulo: "Resumo", "PDF da aula" (só quando o capítulo tem PDF) e "Minhas anotações".
+ * Abas do capítulo: "Resumo", "PDF da aula" (só quando o capítulo tem PDF), "Onde erro" (flashcards
+ * das questões erradas; só quando o capítulo tem questões) e "Minhas anotações".
  * O PDF e a folha de anotações só são montados na primeira vez que a aba abre; "#pdf" e "#notas"
  * no endereço lembram a aba ao recarregar ou compartilhar o link.
  */
@@ -28,15 +29,19 @@ function montarAbasAula() {
     const pagina = document.querySelector('.livro-pagina');
     const abas = [...document.querySelectorAll('[data-aba]')];
     const painelNotas = document.querySelector('[data-minhas-notas]');
+    const painelErro = document.querySelector('[data-onde-erro]');
     if (!pagina || !abas.length) return () => {};
     let pdfCarregado = false;
     let notasMontadas = null;
-    const atual = () => pagina.classList.contains('aba-pdf') ? 'pdf' : pagina.classList.contains('aba-notas') ? 'notas' : 'resumo';
+    let erroMontado = false;
+    const atual = () => pagina.classList.contains('aba-pdf') ? 'pdf' : pagina.classList.contains('aba-notas') ? 'notas'
+        : pagina.classList.contains('aba-onde-erro') ? 'onde-erro' : 'resumo';
     const trocar = (aba, { endereco = true, rolar = true } = {}) => {
         if (!abas.some(b => b.dataset.aba === aba)) aba = 'resumo';
         const mudou = atual() !== aba;
         pagina.classList.toggle('aba-pdf', aba === 'pdf');
         pagina.classList.toggle('aba-notas', aba === 'notas');
+        pagina.classList.toggle('aba-onde-erro', aba === 'onde-erro');
         abas.forEach(b => {
             b.setAttribute('aria-selected', String(b.dataset.aba === aba));
             b.tabIndex = b.dataset.aba === aba ? 0 : -1;
@@ -54,6 +59,14 @@ function montarAbasAula() {
                 csrf: dados.csrf,
                 marca: document.querySelector('[data-notas-marca]'),
                 salvo: document.querySelector('[data-salvo]'),
+            }));
+        }
+        if (aba === 'onde-erro' && painelErro && !erroMontado) {
+            erroMontado = true;
+            painelErro.hidden = false;
+            import('./livro/onde-erro.js').then(m => m.montarOndeErro(painelErro, {
+                urls: dados.editor?.urls ?? {},
+                conta: document.querySelector('[data-onde-erro-conta]'),
             }));
         }
         if (endereco) {
@@ -79,6 +92,7 @@ function montarAbasAula() {
     const params = new URLSearchParams(location.search);
     const inicial = location.hash.startsWith('#pdf') ? 'pdf'
         : location.hash === '#notas' ? 'notas'
+        : location.hash === '#onde-erro' ? 'onde-erro'
         : (location.hash || params.has('q') || params.has('editar')) ? 'resumo'
         : atual();
     trocar(inicial, { endereco: false, rolar: false });
@@ -152,6 +166,8 @@ async function montarCapitulo() {
     document.addEventListener('keydown', e => {
         if (e.target.closest('input, textarea, select, [contenteditable=true], [contenteditable=plaintext-only]') || e.ctrlKey || e.metaKey || e.altKey) return;
         if (document.body.classList.contains('editando')) return;
+        // Na aba "Onde erro" as teclas são do treino (C/E responde, 1–4 avalia).
+        if (document.querySelector('.livro-pagina.aba-onde-erro')) return;
         if (e.key === 'e') { e.preventDefault(); btn.click(); }
         if (e.key === 'ArrowLeft') document.querySelector('[data-anterior]')?.click();
         if (e.key === 'ArrowRight') document.querySelector('[data-proximo]')?.click();

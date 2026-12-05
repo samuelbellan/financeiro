@@ -116,6 +116,6 @@ e o Claude revisa antes do merge.
 
 - [x] E1.2 `OndeErroGemini` (prompt, schema e validação) + `tests/Unit/OndeErroGeminiTest.php`. Testado em 5 questões reais (DTRIB, contabilidade): ~3 s por questão.
   O código força a "armadilha" a ser a alternativa marcada e aplica o limite por prioridade.
-- [ ] E1.1 / E1.3 / E1.4 / E1.5: com o Gemini (`docs/brief-gemini-onde-erro-backend.md`).
-- [ ] E2 aba no capítulo.
+- [x] E1.1 / E1.3 / E1.4 / E1.5: feito pelo Gemini (PR #77), revisado.
+- [x] E2 aba no capítulo (`OndeErroController`, `livro/onde-erro.js`): lista, gerar, editar/suspender/excluir e treino C/E com FSRS. Na aba, os atalhos do livro (e, ← →) ficam desligados.
 - [ ] E3 automação.

@@ -224,6 +224,10 @@
     .livro-pagina.aba-pdf .pagina, .livro-pagina.aba-pdf .questoes-cap, .livro-pagina.aba-pdf ~ .margem { display: none; }
     .livro-pagina:not(.aba-notas) .minhas-notas { display: none; }
     .livro-pagina.aba-notas .pagina, .livro-pagina.aba-notas .questoes-cap, .livro-pagina.aba-notas ~ .margem { display: none; }
+    .livro-pagina:not(.aba-onde-erro) .onde-erro { display: none; }
+    .livro-pagina.aba-onde-erro .pagina, .livro-pagina.aba-onde-erro .questoes-cap, .livro-pagina.aba-onde-erro ~ .margem { display: none; }
+    .aba-conta { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; text-align: center; vertical-align: middle; }
+    .aba-conta[hidden] { display: none; }
     .abas-aula { overflow-x: auto; scrollbar-width: none; }
     .abas-aula button { white-space: nowrap; flex: none; }
     .aba-marca { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
@@ -641,6 +645,9 @@
                 @if ($pdf)
                     <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
                 @endif
+                @if (count($dadosEditor['doCapitulo']) || $ondeErro['total'])
+                    <button type="button" role="tab" id="aba-onde-erro" data-aba="onde-erro" aria-controls="painel-onde-erro" aria-selected="false" title="Flashcards das questões que você errou neste assunto">✗ Onde erro<span class="aba-conta" data-onde-erro-conta @if (!$ondeErro['hoje']) hidden @endif aria-label="cards para hoje">{{ $ondeErro['hoje'] }}</span></button>
+                @endif
                 <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (empty($capitulo->minhas_notas)) hidden @endif aria-label="(com anotações)"></span></button>
             </div>
             <article class="pagina" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo">
@@ -689,6 +696,7 @@
                 </div>
             @endif
 
+            <section class="onde-erro" id="painel-onde-erro" role="tabpanel" aria-labelledby="aba-onde-erro" data-onde-erro hidden></section>
             <section class="minhas-notas" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" data-minhas-notas hidden></section>
 
             @if (count($dadosEditor['doCapitulo']))

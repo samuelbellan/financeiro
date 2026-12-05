@@ -67,6 +67,7 @@ class LivroController extends Controller
             'anterior' => $i > 0 ? $plano[$i - 1] : null,
             'proximo' => $i !== false && $i < $plano->count() - 1 ? $plano[$i + 1] : null,
             'tempoLeitura' => $this->documento->tempoLeitura($doc, $soTeoria),
+            'ondeErro' => OndeErroController::resumo($capitulo->id, (int) $request->user()->id),
             'midiasCap' => Midia::where('user_id', $request->user()->id)->where('capitulo_id', $capitulo->id)
                 ->selectRaw('tipo, count(*) as n')->groupBy('tipo')->pluck('n', 'tipo'),
             // Capítulo de teoria: lê-se só a teoria (os pontos ficam na área de Questões e no editor).
@@ -97,6 +98,12 @@ class LivroController extends Controller
                     'citacao' => route('concursos.material.citacao'),
                     'questoes' => route('concursos.material.questoes', $material),
                     'refazer' => $refazer,
+                    'ondeErro' => route('concursos.material.onde-erro', $capitulo),
+                    'ondeErroGerar' => route('concursos.material.onde-erro.gerar', $capitulo),
+                    'ondeErroCard' => route('concursos.material.onde-erro.card', 0, false),
+                    'fcFila' => route('concursos.flashcards.queue'),
+                    'fcRevisar' => route('concursos.flashcards.review'),
+                    'fcSuspender' => route('concursos.flashcards.suspend'),
                 ],
             ],
         ]);
