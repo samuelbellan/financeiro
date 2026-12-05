@@ -252,7 +252,7 @@ class ConcursosOndeErroTest extends TestCase
 
         $res = app(OndeErroCartoes::class)->gerarPendentes($this->capitulo->id);
 
-        $this->assertSame(['criados' => 0, 'questoes' => 0, 'falhas' => 1], $res);
+        $this->assertSame(['criados' => 0, 'questoes' => 0, 'falhas' => 1, 'ocupadas' => 0], $res);
         $this->assertSame(0, DB::table('study_flashcards')->count());
         $this->assertNull($q->fresh()->cards_gerados_em);
     }
@@ -520,5 +520,87 @@ class ConcursosOndeErroTest extends TestCase
             ->assertOk()
             ->assertSee('data-aba="onde-erro"', false)
             ->assertSee('data-onde-erro-conta', false);
+    }
+
+    // ------------------------------------------------------------------ etapa 3: automação, filtro, impressão
+
+    protected function tearDown(): void
+    {
+        OndeErroCartoes::$lancador = null;
+        parent::tearDown();
+    }
+
+    public function test_errar_no_app_dispara_geracao_em_segundo_plano(): void
+    {
+        config(['services.gemini.key' => 'teste']);
+        $lancados = [];
+        OndeErroCartoes::$lancador = function (array $ids) use (&$lancados) { $lancados[] = $ids; };
+        $q = $this->criarQuestao();
+        $semCap = $this->criarQuestao(['capitulo_id' => null]);
+
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q), ['resposta' => 'B'])->assertOk();
+        $this->assertSame([], $lancados, 'acertou: nada a gerar');
+
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q), ['resposta' => 'A'])->assertOk();
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $semCap), ['resposta' => 'A'])->assertOk();
+        $this->assertSame([[$q->id]], $lancados, 'só a questão com capítulo e sem cards');
+
+        $q->forceFill(['cards_gerados_em' => now()])->save();
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q), ['resposta' => 'A'])->assertOk();
+        $this->assertCount(1, $lancados, 'já tem cards: não gera de novo');
+    }
+
+    public function test_comando_com_ids_gera_so_as_pendentes_que_ja_erraram(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso()]);
+        $a = $this->criarQuestao();
+        $this->registrarErro($a);
+        $nuncaErrou = $this->criarQuestao();
+        $jaTem = $this->criarQuestao(['cards_gerados_em' => now()]);
+        $this->registrarErro($jaTem);
+
+        $this->artisan('concursos:onde-erro', ['--ids' => "{$a->id},{$nuncaErrou->id},{$jaTem->id}", '--pausa' => 0])->assertSuccessful();
+
+        $this->assertSame([$a->id], DB::table('study_flashcards')->pluck('material_questao_id')->map(fn ($v) => (int) $v)->all());
+    }
+
+    public function test_questao_travada_conta_como_ocupada(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso()]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        $trava = \Illuminate\Support\Facades\Cache::lock("onde-erro-questao-{$q->id}", 60);
+        $trava->get();
+
+        $r = app(OndeErroCartoes::class)->gerarPendentes($this->capitulo->id);
+        $trava->release();
+
+        $this->assertSame(['criados' => 0, 'questoes' => 0, 'falhas' => 0, 'ocupadas' => 1], $r);
+        $this->assertNull($q->fresh()->cards_gerados_em);
+    }
+
+    public function test_fila_de_flashcards_filtra_onde_erro_e_traz_o_papel(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso('Um', 'armadilha')]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q->fresh());
+
+        $r = $this->actingAs($this->user)->getJson(route('concursos.flashcards.queue', ['origem' => 'onde_erro']))->assertOk();
+        $this->assertSame(1, $r->json('count'));
+        $this->assertSame(['armadilha', $q->id, 'onde_erro'], [$r->json('cards.0.papel'), $r->json('cards.0.questao_id'), $r->json('cards.0.origem')]);
+    }
+
+    public function test_impressao_inclui_os_cards_so_quando_pedido(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso('Frente do **card** impresso')]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q->fresh());
+
+        $this->actingAs($this->user)->get(route('concursos.material.imprimir', $this->material))
+            ->assertOk()->assertDontSee('Frente do card impresso')->assertSee('Incluir os cards do Onde erro');
+        $this->actingAs($this->user)->get(route('concursos.material.imprimir', [$this->material, 'onde_erro' => 1]))
+            ->assertOk()->assertSee('Frente do card impresso');
     }
 }

@@ -223,6 +223,7 @@
     .fc-src-badge.src-esquematizaai { background: var(--accent-soft); color: var(--accent); }
     .fc-src-badge.src-x_resumos { background: color-mix(in srgb, #9b5de5 18%, transparent); color: #9b5de5; }
     .fc-src-badge.src-manual { background: var(--ok-soft); color: var(--ok); }
+    .fc-src-badge.src-onde_erro { background: var(--no-soft); color: var(--no); }
     .btn.fc-sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
 
     /* Player Anki */

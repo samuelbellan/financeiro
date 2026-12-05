@@ -63,6 +63,12 @@
         .notas h4 { font: 700 12px system-ui, sans-serif; text-transform: uppercase; color: var(--muted); margin: 0 0 4px; }
         .notas p { margin: 2px 0; }
         .notas q { color: var(--muted); }
+        .onde-erro { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 6px; font-size: 13px; }
+        .onde-erro h4 { font: 700 12px system-ui, sans-serif; text-transform: uppercase; color: var(--no); margin: 0 0 6px; }
+        .onde-erro .card { break-inside: avoid; margin: 0 0 8px; padding-left: 8px; border-left: 3px solid var(--line); }
+        .onde-erro .card.armadilha { border-color: var(--no); }
+        .onde-erro .card p { margin: 1px 0; }
+        .onde-erro .resp { color: var(--muted); }
         @media print { .acoes { display: none; } .folha { padding: 0; } }
     </style>
 </head>
@@ -70,6 +76,11 @@
 <div class="folha">
     <div class="acoes">
         <a href="{{ route('concursos.material.show', $material) }}">← Voltar ao livro</a>
+        @if ($ondeErro)
+            <a href="{{ route('concursos.material.imprimir', $material) }}">Tirar os cards do Onde erro</a>
+        @else
+            <a href="{{ route('concursos.material.imprimir', [$material, 'onde_erro' => 1]) }}" title="Os flashcards das questões erradas no fim de cada capítulo">Incluir os cards do Onde erro</a>
+        @endif
         <button type="button" onclick="window.print()">Imprimir / salvar PDF</button>
     </div>
 
@@ -99,6 +110,17 @@
                     <h4>Minhas notas</h4>
                     @foreach ($c['notas'] as $n)
                         <p>@if ($n->trecho)<q>{{ \Illuminate\Support\Str::limit($n->trecho, 120) }}</q> — @endif{{ $n->nota }}</p>
+                    @endforeach
+                </div>
+            @endif
+            @if ($c['cards']->isNotEmpty())
+                <div class="onde-erro">
+                    <h4>Onde erro</h4>
+                    @foreach ($c['cards'] as $k)
+                        <div class="card {{ $k->papel }}">
+                            <p>{{ str_replace('**', '', $k->frente) }}</p>
+                            <p class="resp"><b>{{ $k->resposta }}</b> — {{ str_replace('**', '', $k->verso) }}</p>
+                        </div>
                     @endforeach
                 </div>
             @endif
