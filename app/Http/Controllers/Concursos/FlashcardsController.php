@@ -171,6 +171,8 @@ class FlashcardsController extends Controller
         $userId = (int) Auth::id();
         $materia = trim((string) $request->query('materia', ''));
         $deckId = (int) $request->query('deck_id', 0);
+        // Vários decks de uma vez (aba "Onde erro" de um capítulo de teoria com capítulos do diário vinculados).
+        $deckIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->query('deck_ids', '')))));
         $origem = trim((string) $request->query('origem', ''));
         $mode = (string) $request->query('mode', 'mixed');
         $limit = max(1, min(100, (int) $request->query('limit', 15)));
@@ -179,7 +181,7 @@ class FlashcardsController extends Controller
         $nowDb = $now->format('Y-m-d H:i:s');
         $soonDb = $now->addMinutes(15)->format('Y-m-d H:i:s');
 
-        $base = function () use ($userId, $materia, $deckId, $origem) {
+        $base = function () use ($userId, $materia, $deckId, $deckIds, $origem) {
             $q = DB::table('study_flashcards as c')
                 ->join('study_flashcard_decks as d', 'd.id', '=', 'c.deck_id')
                 ->leftJoin('study_flashcard_states as s', function ($join) use ($userId) {
@@ -197,7 +199,9 @@ class FlashcardsController extends Controller
                     $w->whereNull('s.suspended')->orWhere('s.suspended', false);
                 });
 
-            if ($deckId > 0) {
+            if ($deckIds) {
+                $q->whereIn('c.deck_id', $deckIds);
+            } elseif ($deckId > 0) {
                 $q->where('c.deck_id', $deckId);
             } elseif ($materia !== '') {
                 $q->where('d.materia', $materia);
@@ -244,7 +248,7 @@ class FlashcardsController extends Controller
             if ($mode !== 'due' && $cards->count() < $limit) {
                 $rem = $limit - $cards->count();
                 $newQ = $base()->whereNull('s.id');
-                if ($deckId === 0 && $materia === '') {
+                if ($deckId === 0 && !$deckIds && $materia === '') {
                     $newQ->inRandomOrder();
                 } else {
                     $newQ->orderBy('c.ordem')->orderBy('c.id');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Concursos;
 use App\Http\Controllers\Controller;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Services\Concursos\OndeErroCartoes;
+use App\Services\Concursos\OndeErroVinculos;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class OndeErroController extends Controller
     /** Questões por pedido de "Gerar": ~3 s cada no Gemini, o navegador repete até acabar. */
     public const LOTE = 6;
 
-    public function __construct(protected OndeErroCartoes $cartoes) {}
+    public function __construct(protected OndeErroCartoes $cartoes, protected OndeErroVinculos $vinculos) {}
 
     public function dados(Request $request, MaterialCapitulo $capitulo): JsonResponse
     {
@@ -33,9 +34,36 @@ class OndeErroController extends Controller
     {
         $this->doAluno($request, $capitulo);
         @set_time_limit(180);
-        $r = $this->cartoes->gerarPendentes($capitulo->id, self::LOTE);
+        // O capítulo e os do diário vinculados a ele, até completar o lote.
+        $r = ['criados' => 0, 'questoes' => 0, 'falhas' => 0, 'ocupadas' => 0];
+        foreach ($this->vinculos->capitulosDaAba($capitulo) as $capId) {
+            $resta = self::LOTE - $r['questoes'] - $r['falhas'] - $r['ocupadas'];
+            if ($resta <= 0) {
+                break;
+            }
+            foreach ($this->cartoes->gerarPendentes($capId, $resta) as $k => $v) {
+                $r[$k] += $v;
+            }
+        }
 
         return response()->json(['resultado' => $r] + $this->montar($request, $capitulo));
+    }
+
+    /** Capítulos do diário que podem ser vinculados a este (com a sugestão). */
+    public function vinculos(Request $request, MaterialCapitulo $capitulo): JsonResponse
+    {
+        $this->doAluno($request, $capitulo);
+
+        return response()->json(['candidatos' => $this->vinculos->candidatos($capitulo)]);
+    }
+
+    public function vincular(Request $request, MaterialCapitulo $capitulo): JsonResponse
+    {
+        $this->doAluno($request, $capitulo);
+        $d = $request->validate(['ids' => ['present', 'array'], 'ids.*' => ['integer']]);
+        $this->vinculos->vincular($capitulo, array_map('intval', $d['ids']));
+
+        return response()->json($this->montar($request, $capitulo));
     }
 
     public function atualizar(Request $request, int $card): JsonResponse
@@ -77,42 +105,56 @@ class OndeErroController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    /** Contagem para a aba (servidor, ao abrir o capítulo): cards para hoje e total. */
-    public static function resumo(int $capituloId, int $userId): array
+    /** Contagem para a aba (servidor, ao abrir o capítulo): cards para hoje, total e vinculados. */
+    public static function resumo(MaterialCapitulo $capitulo, int $userId): array
     {
-        $deckId = DB::table('study_flashcard_decks')->where('slug', "onde-erro-cap-{$capituloId}")->value('id');
-        if (!$deckId) {
-            return ['total' => 0, 'hoje' => 0];
+        $caps = app(OndeErroVinculos::class)->capitulosDaAba($capitulo);
+        $deckIds = self::decks($caps);
+        if (!$deckIds) {
+            return ['total' => 0, 'hoje' => 0, 'vinculados' => count($caps) - 1];
         }
         $agora = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s');
         $linhas = DB::table('study_flashcards as c')
             ->leftJoin('study_flashcard_states as s', fn ($j) => $j->on('s.card_id', '=', 'c.id')->where('s.user_id', '=', $userId))
-            ->where('c.deck_id', $deckId)
+            ->whereIn('c.deck_id', $deckIds)
             ->get(['s.id as sid', 's.due_at', 's.suspended']);
 
         return [
+            'vinculados' => count($caps) - 1,
             'total' => $linhas->count(),
             'hoje' => $linhas->filter(fn ($l) => !$l->suspended && ($l->sid === null || ($l->due_at !== null && $l->due_at <= $agora)))->count(),
         ];
     }
 
+    /** @param list<int> $capIds @return list<int> ids dos decks "Onde erro" desses capítulos */
+    private static function decks(array $capIds): array
+    {
+        return DB::table('study_flashcard_decks')->whereIn('slug', array_map(fn ($id) => "onde-erro-cap-{$id}", $capIds))
+            ->pluck('id')->map(fn ($v) => (int) $v)->all();
+    }
+
     private function montar(Request $request, MaterialCapitulo $capitulo): array
     {
         $userId = (int) $request->user()->id;
-        $deckId = DB::table('study_flashcard_decks')->where('slug', "onde-erro-cap-{$capitulo->id}")->value('id');
-        $entram = $this->cartoes->questoesQueEntram($capitulo->id);
+        $caps = $this->vinculos->capitulosDaAba($capitulo);
+        $deckIds = self::decks($caps);
+        $titulos = MaterialCapitulo::whereIn('id', $caps)->pluck('titulo', 'id');
+        $entram = collect($caps)->flatMap(fn ($id) => $this->cartoes->questoesQueEntram($id));
         $pendentes = $entram->whereNull('cards_gerados_em')->count();
         $agora = CarbonImmutable::now('UTC')->format('Y-m-d H:i:s');
 
-        $cards = $deckId ? DB::table('study_flashcards as c')
+        $cards = $deckIds ? DB::table('study_flashcards as c')
+            ->join('study_flashcard_decks as d', 'd.id', '=', 'c.deck_id')
             ->leftJoin('study_flashcard_states as s', fn ($j) => $j->on('s.card_id', '=', 'c.id')->where('s.user_id', '=', $userId))
-            ->where('c.deck_id', $deckId)
-            ->orderBy('c.ordem')->orderBy('c.id')
-            ->get(['c.*', 's.id as sid', 's.state', 's.due_at', 's.suspended'])
-            ->map(fn ($c) => $this->formatar($c, $agora))->values() : collect();
+            ->whereIn('c.deck_id', $deckIds)
+            ->orderByRaw('case when d.material_capitulo_id = ? then 0 else 1 end', [$capitulo->id])
+            ->orderBy('d.material_capitulo_id')->orderBy('c.ordem')->orderBy('c.id')
+            ->get(['c.*', 'd.material_capitulo_id', 's.id as sid', 's.state', 's.due_at', 's.suspended'])
+            ->map(fn ($c) => $this->formatar($c, $agora) + ['capitulo' => $titulos[$c->material_capitulo_id] ?? null])->values() : collect();
 
         return [
-            'deck_id' => $deckId ? (int) $deckId : null,
+            'deck_ids' => $deckIds,
+            'vinculados' => collect($caps)->slice(1)->map(fn ($id) => ['id' => $id, 'titulo' => $titulos[$id] ?? ''])->values(),
             'questoes' => $entram->count(),
             'pendentes' => $pendentes,
             'total' => $cards->count(),

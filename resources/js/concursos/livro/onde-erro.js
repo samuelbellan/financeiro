@@ -94,7 +94,25 @@ export function montarOndeErro(painel, opc) {
             partes.push(aviso);
         }
 
-        if (!d.total && !d.pendentes && !progresso) {
+        // Capítulos do diário de erros vinculados a este (teoria): as questões deles entram aqui.
+        const vinc = el('div', { class: 'oe-vinculos' });
+        const bV = el('button', { type: 'button', class: 'btn mini' + (d.vinculados.length || d.questoes ? ' fantasma' : ' main') }, '🔗 Vincular capítulos do diário');
+        bV.addEventListener('click', abrirVinculos);
+        if (d.vinculados.length) {
+            vinc.append(el('span', {}, `Junta ${d.vinculados.length} ${d.vinculados.length === 1 ? 'capítulo' : 'capítulos'} do diário de erros: `),
+                el('span', { class: 'oe-vinc-nomes' }, d.vinculados.map(v => v.titulo).join(' · ')));
+            bV.textContent = '🔗 Vínculos';
+        } else if (!d.questoes) {
+            vinc.append(el('span', {}, 'As questões deste assunto estão nos capítulos do diário de erros. Vincule-os a este capítulo para treinar aqui.'));
+        }
+        vinc.append(bV);
+        partes.push(vinc);
+
+        if (!d.total && !d.pendentes && !progresso && d.questoes === 0 && d.vinculados.length) {
+            partes.push(el('p', { class: 'oe-vazio' }, 'Nenhuma questão errada nos capítulos vinculados ainda.'));
+        } else if (!d.total && !d.pendentes && !progresso && d.questoes === 0) {
+            // só o aviso dos vínculos
+        } else if (!d.total && !d.pendentes && !progresso) {
             partes.push(el('p', { class: 'oe-vazio' }, 'Nenhuma questão errada neste assunto ainda. Quando você errar uma, ela vira card aqui.'));
         }
 
@@ -108,7 +126,8 @@ export function montarOndeErro(painel, opc) {
         for (const [qid, cards] of grupos) {
             n++;
             const g = el('section', { class: 'oe-grupo' });
-            const cab = el('div', { class: 'oe-grupo-cab' }, el('span', {}, `Questão ${n}`));
+            const deOutro = cards[0].capitulo && d.vinculados.some(v => v.titulo === cards[0].capitulo);
+            const cab = el('div', { class: 'oe-grupo-cab' }, el('span', {}, `Questão ${n}` + (deOutro ? ` · ${cards[0].capitulo}` : '')));
             if (qid && urls.refazer) {
                 cab.append(el('a', { href: `${urls.refazer}?ids=${qid}&situacao=todas&iniciar=1`, title: 'Abrir a questão original' }, 'ver questão ↗'));
             }
@@ -182,13 +201,60 @@ export function montarOndeErro(painel, opc) {
         return f;
     }
 
+    // ---------------------------------------------------------------- vínculos
+    async function abrirVinculos() {
+        const r = await api(urls.ondeErroVinculos);
+        if (!r) return;
+        const lista = r.candidatos;
+        const caixa = el('div', { class: 'oe-vinc-caixa' });
+        const topo = el('div', { class: 'oe-topo' }, el('p', { class: 'oe-info' },
+            'Marque os capítulos do diário de erros que são deste assunto. As questões deles passam a virar cards aqui.'));
+        const busca = el('input', { type: 'search', class: 'oe-vinc-busca', placeholder: 'Filtrar por nome…' });
+        const ul = el('ul', { class: 'oe-vinc-lista' });
+        const linhas = lista.map(c => {
+            const cb = el('input', { type: 'checkbox', value: c.id });
+            cb.checked = c.vinculado;
+            const info = el('small', {}, `${c.questoes} ${c.questoes === 1 ? 'questão' : 'questões'} · ${c.erradas} erradas no TEC`);
+            const li = el('li', { class: c.sugerido ? 'sugerido' : '' }, el('label', {}, cb, el('span', {}, c.titulo, ' ',
+                c.sugerido ? el('em', { class: 'oe-chip hoje' }, 'sugerido') : '',
+                c.vinculado_a ? el('em', { class: 'oe-chip leve', title: 'Marcar aqui tira de lá' }, `em: ${c.vinculado_a}`) : '', el('br'), info)));
+            ul.append(li);
+            return { c, cb, li };
+        });
+        busca.addEventListener('input', () => {
+            const t = busca.value.trim().toLowerCase();
+            linhas.forEach(({ c, li }) => { li.hidden = !!t && !c.titulo.toLowerCase().includes(t); });
+        });
+        const nSug = lista.filter(c => c.sugerido).length;
+        const bSug = el('button', { type: 'button', class: 'btn mini' }, `Marcar os ${nSug} sugeridos`);
+        bSug.disabled = !nSug;
+        bSug.addEventListener('click', () => linhas.forEach(({ c, cb }) => { if (c.sugerido) cb.checked = true; }));
+        const salvar = el('button', { type: 'button', class: 'btn main mini' }, 'Salvar vínculos');
+        const cancelar = el('button', { type: 'button', class: 'btn mini fantasma' }, 'Cancelar');
+        cancelar.addEventListener('click', () => desenhar());
+        salvar.addEventListener('click', async () => {
+            salvar.disabled = true;
+            const ids = linhas.filter(({ cb }) => cb.checked).map(({ c }) => c.id);
+            const novo = await api(urls.ondeErroVinculos, { method: 'PUT', body: { ids } });
+            salvar.disabled = false;
+            if (!novo) return;
+            d = novo;
+            contar();
+            desenhar();
+            avisar(`${d.vinculados.length} ${d.vinculados.length === 1 ? 'capítulo vinculado' : 'capítulos vinculados'}.`, 'ok');
+        });
+        caixa.append(topo, el('div', { class: 'oe-acoes' }, busca, bSug), lista.length ? ul : el('p', { class: 'oe-vazio' }, 'Nenhum capítulo do diário com questões neste livro.'),
+            el('div', { class: 'oe-acoes' }, salvar, cancelar));
+        painel.replaceChildren(caixa);
+    }
+
     // ---------------------------------------------------------------- treino
     async function treinar(todos) {
         let fila;
         if (todos) {
             fila = d.cards.filter(c => !c.suspenso).map(c => ({ ...c, previews: null }));
         } else {
-            const r = await api(`${urls.fcFila}?deck_id=${d.deck_id}&limit=100`);
+            const r = await api(`${urls.fcFila}?deck_ids=${d.deck_ids.join(',')}&limit=100`);
             if (!r) return;
             fila = r.cards;
         }

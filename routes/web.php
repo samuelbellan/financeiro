@@ -244,6 +244,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         // Aba "Onde erro": flashcards das questões erradas do capítulo (treino pela fila de flashcards).
         Route::get('/material/capitulos/{capitulo}/onde-erro', [\App\Http\Controllers\Concursos\OndeErroController::class, 'dados'])->whereNumber('capitulo')->name('material.onde-erro');
         Route::post('/material/capitulos/{capitulo}/onde-erro/gerar', [\App\Http\Controllers\Concursos\OndeErroController::class, 'gerar'])->whereNumber('capitulo')->name('material.onde-erro.gerar');
+        Route::get('/material/capitulos/{capitulo}/onde-erro/vinculos', [\App\Http\Controllers\Concursos\OndeErroController::class, 'vinculos'])->whereNumber('capitulo')->name('material.onde-erro.vinculos');
+        Route::put('/material/capitulos/{capitulo}/onde-erro/vinculos', [\App\Http\Controllers\Concursos\OndeErroController::class, 'vincular'])->whereNumber('capitulo')->name('material.onde-erro.vincular');
         Route::patch('/material/onde-erro/cards/{card}', [\App\Http\Controllers\Concursos\OndeErroController::class, 'atualizar'])->whereNumber('card')->name('material.onde-erro.card');
         Route::delete('/material/onde-erro/cards/{card}', [\App\Http\Controllers\Concursos\OndeErroController::class, 'apagar'])->whereNumber('card')->name('material.onde-erro.card.destroy');
         Route::get('/material/{material}/refazer', [\App\Http\Controllers\Concursos\RefazerController::class, 'index'])->whereNumber('material')->name('material.refazer');
