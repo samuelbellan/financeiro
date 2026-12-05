@@ -21,9 +21,10 @@ function session(subjectId, inicioLocal, fimLocal, extra = {}) {
 const at = (local) => Date.parse(local + '-03:00');
 
 describe('widgetView', () => {
-    it('sessão rodando: matéria, tempo da sessão e total do dia', () => {
+    it('sessão rodando: matéria, tempo da sessão, total da matéria e total do dia', () => {
         const sessions = [
             session('dir', '2026-10-31T08:00:00', '2026-10-31T09:00:00'),
+            session('cont', '2026-10-31T10:00:00', '2026-10-31T10:20:00'),
             session('cont', '2026-10-31T14:00:00', null),
         ];
         const view = widgetView({ sessions, subjects, settings }, at('2026-10-31T14:30:00'));
@@ -31,9 +32,41 @@ describe('widgetView', () => {
         expect(view.mode).toBe('running');
         expect(view.subject.nome).toBe('Contabilidade');
         expect(view.subjectId).toBe('cont');
+        expect(view.studyType).toBeNull();
         expect(view.sessionMs).toBe(30 * M);
-        expect(view.todayMs).toBe(H + 30 * M);
+        expect(view.subjectTodayMs).toBe(50 * M);
+        expect(view.todayMs).toBe(H + 50 * M);
         expect(view.isReforco).toBe(false);
+    });
+
+    it('sessão rodando com tipo de estudo: soma só o tempo de hoje daquela matéria e tipo', () => {
+        const sessions = [
+            session('dir', '2026-10-31T08:00:00', '2026-10-31T09:00:00', { tipo: 'teoria' }),
+            session('dir', '2026-10-31T09:30:00', '2026-10-31T10:00:00', { tipo: 'revisao' }),
+            session('cont', '2026-10-31T10:00:00', '2026-10-31T10:15:00', { tipo: 'revisao' }),
+            session('dir', '2026-10-31T14:00:00', null, { tipo: 'revisao' }),
+        ];
+        const view = widgetView({ sessions, subjects, settings }, at('2026-10-31T14:25:00'));
+
+        expect(view.mode).toBe('running');
+        expect(view.studyType).toBe('Revisão');
+        expect(view.sessionMs).toBe(25 * M);
+        expect(view.subjectTodayMs).toBe(55 * M);
+        expect(view.todayMs).toBe(2 * H + 10 * M);
+    });
+
+    it('descanso com tipo de estudo: expõe total da matéria/tipo e nome do tipo', () => {
+        const sessions = [
+            session('dir', '2026-10-31T08:00:00', '2026-10-31T08:30:00', { tipo: 'x:Mapeamento' }),
+            session('dir', '2026-10-31T08:40:00', '2026-10-31T09:00:00', { tipo: 'x:Mapeamento' }),
+            session('dir', '2026-10-31T07:00:00', '2026-10-31T07:45:00', { tipo: 'questoes' }),
+        ];
+        const view = widgetView({ sessions, subjects, settings }, at('2026-10-31T09:10:00'));
+
+        expect(view.mode).toBe('rest');
+        expect(view.studyType).toBe('Mapeamento');
+        expect(view.subjectTodayMs).toBe(50 * M);
+        expect(view.todayMs).toBe(95 * M);
     });
 
     it('sessão de reforço rodando: identifica reforço, grau, limite e alerta', () => {
@@ -79,6 +112,8 @@ describe('widgetView', () => {
 
         expect(view.mode).toBe('idle');
         expect(view.restMs).toBeNull();
+        expect(view.subjectTodayMs).toBeNull();
+        expect(view.studyType).toBeNull();
         expect(view.resumeId).toBe('dir');
     });
 
