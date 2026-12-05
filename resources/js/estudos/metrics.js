@@ -220,6 +220,24 @@ export function dayStats(daily, day) {
     return daily.get(day) ?? emptyDay(day);
 }
 
+/**
+ * Tempo do dia por matéria e, dentro dela, por tipo de estudo, do maior para o menor.
+ * Retorna [{ subjectId, totalMs, types: [{ type, ms }] }].
+ */
+export function subjectTypeBreakdown(stats) {
+    return Object.entries(stats.bySubject)
+        .filter(([, ms]) => ms > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([subjectId, totalMs]) => ({
+            subjectId,
+            totalMs,
+            types: Object.entries(stats.bySubjectType[subjectId] ?? {})
+                .filter(([, ms]) => ms > 0)
+                .sort((a, b) => b[1] - a[1])
+                .map(([type, ms]) => ({ type, ms })),
+        }));
+}
+
 /** Dias consecutivos com estudo. Hoje ainda sem estudo não quebra a sequência de ontem. */
 export function streak(daily, today) {
     let day = (daily.get(today)?.totalMs ?? 0) > 0 ? today : addDays(today, -1);

@@ -23,7 +23,7 @@ import {
     addDays, allTimeStats, buildDaily, compareWithPrevious, comparisonSeries, dayBounds, dayGaps, dayStats, daysUntil, findOverlaps,
     formatClock, formatDuration, heatLevel, monthsBetween, hourProfile, isSuspicious, lastStopped, lastTypeFor, localInputToMs, customTypes, CUSTOM_TYPE_MAX, typeIdFromName, NO_TYPE, STUDY_TYPES, studyTypeName, monthRange, msToLocalInput,
     quarterWeeks, rangeStats, restAlertStage, restMaxGapMs, streak, studyDayOf, studyVsOther, timelineBlocks, toMs, trendBuckets, weekdayAverages,
-    weekRange, yearMonths, detectGurujaReforcoGrau, isReforcoSession, reforcoLimitMinutes, reforcoAlertStage, REFORCO_GRAUS,
+    weekRange, yearMonths, subjectTypeBreakdown, detectGurujaReforcoGrau, isReforcoSession, reforcoLimitMinutes, reforcoAlertStage, REFORCO_GRAUS,
 } from './metrics.js';
 
 Chart.register(
@@ -281,7 +281,7 @@ function render() {
     renderFocus();
     renderWidgetButton();
     widget.refresh();
-    if (!state.focusOpen) state.jornadaFx = null; // golpe durante o foco: anima ao fechar
+    if (state.tab === 'jornada' && !state.focusOpen) state.jornadaFx = null; // o golpe anima ao abrir a Jornada
     if (state.tab === 'stats') mountStatsCharts();
     tick();
 }
@@ -804,6 +804,36 @@ function ddayChips() {
         .join('');
 }
 
+// Cor de cada tipo de estudo no gráfico do dia; tipos criados pela pessoa pegam uma cor fixa pelo nome.
+const TYPE_COLORS = {
+    teoria: '#4F86F7', questoes: '#43AA8B', revisao: '#9B5DE5', lei_seca: '#00BBF9', videoaula: '#F15BB5',
+    resumo: '#F9A03F', simulado: '#F25F5C', outro: '#C9B458', [NO_TYPE]: '#8A8F98',
+};
+const CUSTOM_TYPE_COLORS = ['#8AC926', '#FF924C', '#6A7FDB', '#2EC4B6', '#D65DB1', '#B08968'];
+
+function typeColor(id) {
+    return TYPE_COLORS[id] ?? CUSTOM_TYPE_COLORS[[...id].reduce((sum, c) => sum + c.charCodeAt(0), 0) % CUSTOM_TYPE_COLORS.length];
+}
+
+/** Estudado no dia: uma barra por matéria (comprimento = tempo), dividida por tipo de estudo. */
+function dayChart(stats) {
+    const rows = subjectTypeBreakdown(stats);
+    if (!rows.length) return '';
+    const max = rows[0].totalMs;
+    const typeName = (id) => esc(studyTypeName(id === NO_TYPE ? null : id));
+    const items = rows.map(({ subjectId, totalMs, types }) => {
+        const s = subjectById(subjectId);
+        return `<li style="--c:${esc(s?.cor ?? '#888')}">
+            <div class="day-chart-head"><span class="dot"></span><span class="name">${esc(s?.nome ?? 'Removida')}</span><b>${formatDuration(totalMs)}</b></div>
+            <div class="day-chart-track" aria-hidden="true"><div class="day-chart-bar" style="width:${((totalMs / max) * 100).toFixed(1)}%">${types
+                .map((t) => `<i style="flex-grow:${Math.round(t.ms / 1000)};background:${typeColor(t.type)}"></i>`).join('')}</div></div>
+            <ul class="day-chart-types">${types
+                .map((t) => `<li><i style="background:${typeColor(t.type)}"></i>${typeName(t.type)} <b>${formatDuration(t.ms)}</b></li>`).join('')}</ul>
+        </li>`;
+    }).join('');
+    return `<div class="day-chart"><h3>Estudado no dia</h3><ul class="day-chart-list">${items}</ul></div>`;
+}
+
 function renderTimer() {
     const day = today();
     const stats = dayStats(daily(), day);
@@ -817,7 +847,7 @@ function renderTimer() {
             <p class="day-label">${formatDay(day, { weekday: 'long', day: '2-digit', month: 'long' })}</p>
             <p class="total" data-live="total">${formatDuration(stats.totalMs, { seconds: true })}</p>
             ${metaBar(stats)}
-            ${bossCard()}
+            <div data-live="day-chart">${dayChart(stats)}</div>
             <div class="mini-stats">
                 <div><small>Máx. foco</small><b data-live="maxfocus">${formatDuration(stats.maxFocusMs)}</b></div>
                 <div><small>Início</small><b>${stats.startMs ? formatClock(stats.startMs, day, state.settings) : '--:--'}</b></div>
@@ -2465,6 +2495,14 @@ function tick() {
             el.classList.remove('reforco-overdue');
         });
     }
+    const chart = root.querySelector('[data-live="day-chart"]');
+    if (chart) {
+        const html = dayChart(stats);
+        if (chart.dataset.html !== html) {
+            chart.dataset.html = html;
+            chart.innerHTML = html;
+        }
+    }
     tickJornada(stats);
     const meta = state.settings.meta_diaria_min;
     if (meta) {
@@ -2513,29 +2551,6 @@ function chargeBar(j) {
 }
 
 const bossLabel = (current) => `Boss ${current.index + 1}/${BOSSES.length}${cycleMark(current.cycle)}`;
-
-function bossCard() {
-    const j = jornadaState(daily(), state.settings.jornada, today());
-    if (!j) {
-        return `<button type="button" class="boss-card invite" data-action="goto-jornada">
-            <span class="boss-mini">${bossSvg(BOSSES.length - 1, { size: 64, locked: true })}</span>
-            <span class="boss-info"><b>⚔ Jornada dos Bosses</b>
-            <small>Cumpra um objetivo por dia (ex.: 5h de estudo) e derrote ${BOSSES.length} chefões.</small></span></button>`;
-    }
-    state.jornadaMet = j.today.met;
-    const { current } = j;
-    const boss = BOSSES[current.index];
-    const fx = state.jornadaFx ? `fx-${state.jornadaFx}` : '';
-    const badge3d = boss.is3D ? '<span class="pill-3d">3D</span>' : '';
-    return `<button type="button" class="boss-card ${fx}" data-action="goto-jornada" style="--boss:${boss.cor}">
-        <span class="boss-mini">${bossSvg(current.index, { size: 72, hp: current.hp, maxHp: current.maxHp })}</span>
-        <span class="boss-info">
-            <small>${bossLabel(current)} · ${esc(objectiveLabel(j.jornada.objetivo))} ${formatDuration(j.today.goalMs)}/dia ${badge3d}</small>
-            <b>${esc(boss.nome)}</b>
-            ${hpBar(current)}
-            ${chargeBar(j)}
-        </span></button>`;
-}
 
 function jornadaForm(j) {
     const minutos = j?.minutos ?? JORNADA_PADRAO.minutos;
@@ -2654,8 +2669,8 @@ function tickJornada(stats) {
     const ko = after.defeated.at(-1)?.day === today();
     state.jornadaFx = ko ? 'ko' : 'hit';
     if (state.settings.retro_sound) playBossHitSound(ko);
-    // No modo foco a animação espera: toca no próximo render, ao fechar o foco.
-    if (!state.focusOpen && (state.tab === 'timer' || state.tab === 'jornada') && !dialog.open) render();
+    // A animação toca na aba Jornada; no modo foco, espera o foco fechar.
+    if (!state.focusOpen && state.tab === 'jornada' && !dialog.open) render();
 }
 
 // ── Diálogos ─────────────────────────────────────────────────────────────────
@@ -3450,7 +3465,6 @@ root.addEventListener('click', async (event) => {
             const dday = state.ddays.find((d) => d.id === id);
             if (confirm(`Excluir "${dday.titulo}"?`)) { await persist('ddays', { ...dday, deleted_at: iso(nowMs()) }); render(); }
         },
-        'goto-jornada': () => { state.tab = 'jornada'; render(); window.scrollTo(0, 0); },
         'inspect-boss': () => {
             const idx = Number(button.dataset.index);
             const b = BOSSES[idx];
