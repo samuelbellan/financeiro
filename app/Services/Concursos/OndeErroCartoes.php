@@ -121,7 +121,8 @@ class OndeErroCartoes
             return 0;
         }
 
-        $existentes = $this->cardsExistentesDeOutrasQuestoes($cap->id, $q->id);
+        // Ao refazer, os cards desta questão que já têm revisão ficam: o Gemini precisa vê-los para não repetir.
+        $existentes = $this->cardsExistentesDeOutrasQuestoes($cap->id, $q->id, $refazer);
         $cards = $this->gemini->gerar($q, $existentes);
 
         if ($cards === null) {
@@ -266,7 +267,7 @@ class OndeErroCartoes
     /**
      * @return list<array{id:int,frente:string}>
      */
-    public function cardsExistentesDeOutrasQuestoes(int $capituloId, int $questaoId): array
+    public function cardsExistentesDeOutrasQuestoes(int $capituloId, int $questaoId, bool $comRevisadosDaQuestao = false): array
     {
         $deck = DB::table('study_flashcard_decks')
             ->where('slug', "onde-erro-cap-{$capituloId}")
@@ -278,9 +279,14 @@ class OndeErroCartoes
 
         return DB::table('study_flashcards')
             ->where('deck_id', $deck->id)
-            ->where(function ($query) use ($questaoId) {
+            ->where(function ($query) use ($questaoId, $comRevisadosDaQuestao) {
                 $query->whereNull('material_questao_id')
                     ->orWhere('material_questao_id', '!=', $questaoId);
+                if ($comRevisadosDaQuestao) {
+                    $query->orWhereExists(fn ($sub) => $sub->selectRaw('1')
+                        ->from('study_flashcard_reviews')
+                        ->whereColumn('study_flashcard_reviews.card_id', 'study_flashcards.id'));
+                }
             })
             ->orderBy('id')
             ->get(['id', 'frente'])
