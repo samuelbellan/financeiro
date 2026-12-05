@@ -5,11 +5,11 @@
 
 import {
     buildDaily, dayBounds, dayStats, formatDuration, isReforcoSession, lastStopped,
-    reforcoAlertStage, reforcoLimitMinutes, restAlertStage, restMaxGapMs, studyDayOf, toMs,
+    reforcoAlertStage, reforcoLimitMinutes, restAlertStage, restMaxGapMs, studyDayOf, studyTypeName, toMs,
 } from './metrics.js';
 
 // Altura útil do conteúdo; o Chrome desconta ~56 px da altura pedida para a própria barra da janela.
-const SIZE = { width: 260, height: 100 };
+const SIZE = { width: 260, height: 112 };
 const WINDOW_CHROME_HEIGHT = 56;
 const HINT_EXTRA_HEIGHT = 34;
 
@@ -26,8 +26,14 @@ export function widgetView({ sessions, subjects, settings }, nowMs) {
     const live = sessions.filter((s) => !s.deleted_at);
     const day = studyDayOf(nowMs, settings);
     const [dayStart] = dayBounds(day, settings);
-    const todayMs = dayStats(buildDaily(live.filter((s) => !s.fim || toMs(s.fim) > dayStart), settings, nowMs), day).totalMs;
+    const stats = dayStats(buildDaily(live.filter((s) => !s.fim || toMs(s.fim) > dayStart), settings, nowMs), day);
+    const todayMs = stats.totalMs;
     const subjectOf = (id) => subjects.find((x) => x.id === id) ?? null;
+    const subjectTodayOf = (session) => {
+        if (!session) return null;
+        if (session.tipo) return stats.bySubjectType[session.subject_id]?.[session.tipo] ?? 0;
+        return stats.bySubject[session.subject_id] ?? 0;
+    };
 
     const running = live.find((s) => !s.fim);
     if (running) {
@@ -36,11 +42,14 @@ export function widgetView({ sessions, subjects, settings }, nowMs) {
         const reforcoLimitMin = isRef ? (running.reforco_limite_min ?? reforcoLimitMinutes(settings, reforcoGrau)) : null;
         const sessionMs = nowMs - toMs(running.inicio);
         const reforcoAlert = reforcoLimitMin ? reforcoAlertStage(sessionMs, reforcoLimitMin) : 'none';
+        const studyType = running.tipo ? studyTypeName(running.tipo) : null;
         return {
             mode: 'running',
             subject: subjectOf(running.subject_id),
             subjectId: running.subject_id,
+            studyType,
             sessionMs,
+            subjectTodayMs: subjectTodayOf(running),
             todayMs,
             isReforco: isRef,
             reforcoGrau,
@@ -57,13 +66,17 @@ export function widgetView({ sessions, subjects, settings }, nowMs) {
     const resumeId = subject && !subject.deleted_at && !subject.arquivada_em ? subject.id : null;
     const rest = lastStopped(live, nowMs, restMaxGapMs(settings));
     const restMs = rest?.sinceMs ?? null;
+    const restSession = rest?.session ?? null;
+    const studyType = restSession?.tipo ? studyTypeName(restSession.tipo) : null;
     return {
         mode: rest ? 'rest' : 'idle',
         subject,
         subjectId: last?.subject_id ?? null,
+        studyType,
         restMs,
         restLimitMs: settings.descanso_min ? settings.descanso_min * 60_000 : null,
         alert: rest ? restAlertStage(restMs, settings.descanso_min) : 'none',
+        subjectTodayMs: subjectTodayOf(restSession),
         todayMs,
         resumeId,
     };
@@ -89,6 +102,17 @@ export function createWidget({ getState, onToggle, onClose, onTick, onInteract }
             : (view.mode === 'rest' ? `Descanso${view.restLimitMs ? ` · ${view.restLimitMs / 60_000} min` : ''}` : 'Pronto para estudar');
         if (view.mode === 'running' && view.isReforco && view.reforcoLimitMin) {
             name = `${name} · Reforço (${view.reforcoLimitMin}m)`;
+        } else if (view.mode === 'running' && view.studyType) {
+            name = `${name} · ${view.studyType}`;
+        }
+        let subjectStat = '';
+        if (view.subjectTodayMs !== null) {
+            const subjectName = view.subject?.nome ?? 'Matéria';
+            const label = view.mode === 'running'
+                ? (view.studyType ?? 'Matéria')
+                : (view.studyType ? `${subjectName} · ${view.studyType}` : subjectName);
+            const fullLabel = view.studyType ? `${subjectName} · ${view.studyType}` : subjectName;
+            subjectStat = `<span class="w-stat" title="${esc(fullLabel)} (hoje)"><span class="w-stat-label">${esc(label)}</span> <b data-w-subject>--</b></span>`;
         }
         let button;
         if (view.mode === 'running') {
@@ -102,7 +126,7 @@ export function createWidget({ getState, onToggle, onClose, onTick, onInteract }
             <div class="w-top"><span class="w-name">${esc(name)}</span>
                 <button type="button" class="w-app" data-w="app" title="Voltar ao app" aria-label="Voltar ao app">↗</button></div>
             <div class="w-time ${view.mode === 'running' ? '' : 'rest'}" data-w-time>--</div>
-            <div class="w-bottom"><span class="w-today">Hoje <b data-w-today>--</b></span>${button}</div>
+            <div class="w-bottom"><div class="w-stats">${subjectStat}<span class="w-today">Hoje <b data-w-today>--</b></span></div>${button}</div>
             ${hint ? '<p class="w-hint">Minimize o app em vez de fechar: fechar o app fecha o widget.</p>' : ''}
         </div>`;
     }
@@ -113,7 +137,7 @@ export function createWidget({ getState, onToggle, onClose, onTick, onInteract }
         const view = widgetView(getState(), Date.now());
         const key = [
             view.mode, view.subjectId, view.resumeId, view.subject?.nome, view.subject?.cor,
-            view.restLimitMs, view.isReforco, view.reforcoLimitMin,
+            view.studyType, view.restLimitMs, view.isReforco, view.reforcoLimitMin,
         ].join('|');
         if (key !== shapeKey) {
             shapeKey = key;
@@ -125,6 +149,10 @@ export function createWidget({ getState, onToggle, onClose, onTick, onInteract }
             const isOver = Boolean(view.isReforco && view.reforcoLimitMin && view.sessionMs >= view.reforcoLimitMin * 60_000);
             timeEl.classList.toggle('reforco-overdue', isOver);
             timeEl.textContent = time === null ? '--:--:--' : formatDuration(time, { seconds: true });
+        }
+        const subjectEl = win.document.querySelector('[data-w-subject]');
+        if (subjectEl && view.subjectTodayMs !== null) {
+            subjectEl.textContent = formatDuration(view.subjectTodayMs);
         }
         win.document.querySelector('[data-w-today]').textContent = formatDuration(view.todayMs);
     }

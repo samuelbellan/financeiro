@@ -397,16 +397,19 @@ dialog p { margin: 0; }
 .widget-body .w-app { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: .9rem; padding: 0 2px; }
 .widget-body .w-time { font-size: 1.9rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--text); }
 .widget-body .w-time.rest { color: var(--muted); }
-.widget-body .w-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--muted); }
-.widget-body .w-today b { color: var(--text); font-variant-numeric: tabular-nums; }
+.widget-body .w-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .78rem; color: var(--muted); }
+.widget-body .w-stats { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.2; }
+.widget-body .w-stat { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.widget-body .w-stat-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-body .w-stat b, .widget-body .w-today b { color: var(--text); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .widget-body .w-btn {
     border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 99px;
-    padding: 3px 10px; font: inherit; font-size: .78rem; cursor: pointer;
+    padding: 3px 10px; font: inherit; font-size: .78rem; cursor: pointer; flex-shrink: 0;
 }
 .widget-body .w-hint { margin: 4px 0 0; font-size: .7rem; color: var(--muted); line-height: 1.25; }
 /* Janela redimensionada para baixo: some primeiro a dica, depois o relógio encolhe. */
-@media (max-height: 125px) { .widget-body .w-hint { display: none; } }
-@media (max-height: 90px) { .widget-body .w-time { font-size: 1.4rem; } .widget-body .w { padding-top: 4px; padding-bottom: 4px; } }
+@media (max-height: 135px) { .widget-body .w-hint { display: none; } }
+@media (max-height: 98px) { .widget-body .w-time { font-size: 1.4rem; } .widget-body .w { padding-top: 4px; padding-bottom: 4px; } }
 
 /* Descanso na aba Cronômetro */
 .rest-banner {
