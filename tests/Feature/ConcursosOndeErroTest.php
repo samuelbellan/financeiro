@@ -442,4 +442,83 @@ class ConcursosOndeErroTest extends TestCase
         $this->assertSame(0, $chamadas);
         $this->assertNull($q->fresh()->cards_gerados_em);
     }
+
+    // ------------------------------------------------------------------ aba "Onde erro" (rotas)
+
+    private function cardFalso(string $frente = 'Afirmativa', string $papel = 'armadilha'): array
+    {
+        return ['tipo' => 'certo_errado', 'papel' => $papel, 'letra' => null, 'frente' => $frente, 'resposta' => 'Errado', 'verso' => 'Porque.', 'dica' => null, 'duplicado_de' => null];
+    }
+
+    public function test_aba_lista_cards_e_pendentes(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso('Um'), $this->cardFalso('Dois', 'nucleo')]);
+        $q1 = $this->criarQuestao();
+        $this->registrarErro($q1);
+        $q2 = $this->criarQuestao();
+        $this->registrarErro($q2);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q1->fresh());
+
+        $r = $this->actingAs($this->user)->getJson(route('concursos.material.onde-erro', $this->capitulo))->assertOk();
+        $r->assertJson(['questoes' => 2, 'pendentes' => 1, 'total' => 2, 'hoje' => 2]);
+        $this->assertSame(['Um', 'Dois'], array_column($r->json('cards'), 'frente'));
+        $this->assertSame($q1->id, $r->json('cards.0.questao_id'));
+    }
+
+    public function test_gerar_pela_aba_processa_pendentes(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso()]);
+        foreach (range(1, 2) as $_) {
+            $this->registrarErro($this->criarQuestao());
+        }
+
+        $this->actingAs($this->user)->postJson(route('concursos.material.onde-erro.gerar', $this->capitulo))
+            ->assertOk()
+            ->assertJson(['resultado' => ['criados' => 2, 'questoes' => 2, 'falhas' => 0], 'pendentes' => 0, 'total' => 2]);
+    }
+
+    public function test_editar_e_excluir_card(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso(), $this->cardFalso('Outro', 'nucleo')]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q->fresh());
+        [$a, $b] = DB::table('study_flashcards')->orderBy('id')->pluck('id')->all();
+
+        $this->actingAs($this->user)->patchJson(route('concursos.material.onde-erro.card', $a), [
+            'frente' => ' Pergunta nova ', 'resposta' => 'lei ordinária', 'verso' => 'Explicação', 'dica' => '',
+        ])->assertOk()->assertJson(['card' => ['frente' => 'Pergunta nova', 'tipo' => 'basico', 'dica' => null]]);
+
+        $this->actingAs($this->user)->deleteJson(route('concursos.material.onde-erro.card.destroy', $b))->assertOk();
+        $this->assertSame([$a], DB::table('study_flashcards')->pluck('id')->all());
+        $this->assertSame(1, (int) DB::table('study_flashcard_decks')->value('cards_count'));
+    }
+
+    public function test_outro_aluno_nao_ve_nem_edita(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso()]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q->fresh());
+        $card = DB::table('study_flashcards')->value('id');
+        $outro = User::factory()->create();
+
+        $this->actingAs($outro)->getJson(route('concursos.material.onde-erro', $this->capitulo))->assertNotFound();
+        $this->actingAs($outro)->postJson(route('concursos.material.onde-erro.gerar', $this->capitulo))->assertNotFound();
+        $this->actingAs($outro)->patchJson(route('concursos.material.onde-erro.card', $card), ['frente' => 'x', 'resposta' => 'x', 'verso' => 'x'])->assertNotFound();
+        $this->actingAs($outro)->deleteJson(route('concursos.material.onde-erro.card.destroy', $card))->assertNotFound();
+    }
+
+    public function test_capitulo_mostra_a_aba_com_a_contagem(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso(), $this->cardFalso('Dois', 'nucleo')]);
+        $q = $this->criarQuestao();
+        $this->registrarErro($q);
+        app(OndeErroCartoes::class)->gerarParaQuestao($q->fresh());
+
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$this->material, $this->capitulo]))
+            ->assertOk()
+            ->assertSee('data-aba="onde-erro"', false)
+            ->assertSee('data-onde-erro-conta', false);
+    }
 }

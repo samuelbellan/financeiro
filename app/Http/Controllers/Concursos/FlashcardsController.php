@@ -188,7 +188,7 @@ class FlashcardsController extends Controller
                 })
                 ->select(
                     'c.id', 'c.deck_id', 'c.tipo', 'c.topico', 'c.frente', 'c.resposta',
-                    'c.verso', 'c.dica', 'c.saiba_mais', 'c.tags',
+                    'c.verso', 'c.dica', 'c.saiba_mais', 'c.tags', 'c.papel', 'c.material_questao_id',
                     'd.materia', 'd.assunto', 'd.origem',
                     's.state', 's.due_at', 's.interval_days', 's.ease_factor',
                     's.stability', 's.difficulty', 's.reps', 's.lapses', 's.step_index', 's.suspended'
@@ -279,6 +279,8 @@ class FlashcardsController extends Controller
                 'dica' => $row->dica,
                 'saiba_mais' => $row->saiba_mais,
                 'tags' => $row->tags,
+                'papel' => $row->papel,
+                'questao_id' => $row->material_questao_id !== null ? (int) $row->material_questao_id : null,
                 'srs' => $current,
                 'previews' => $this->srs->previewIntervals($current, $now),
             ];

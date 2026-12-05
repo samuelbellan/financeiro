@@ -1,0 +1,48 @@
+/* Aba "Onde erro" do capítulo (onde-erro.js). */
+.onde-erro { max-width: 760px; }
+.oe-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.oe-info { margin: 0; flex: 1; min-width: 200px; color: var(--muted); }
+.oe-info b { color: var(--ink); }
+.oe-vazio, .oe-gerando { color: var(--muted); padding: 18px 0; }
+.oe-gerando::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; vertical-align: -1px; animation: oe-gira .8s linear infinite; }
+@keyframes oe-gira { to { transform: rotate(360deg); } }
+.oe-pendentes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); }
+.oe-pendentes span { flex: 1; min-width: 180px; }
+
+.oe-grupo { margin-bottom: 14px; }
+.oe-grupo-cab { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 600; margin: 0 2px 6px; }
+.oe-grupo-cab a { font-weight: 500; }
+.oe-card { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+.oe-card[data-papel=armadilha], .oe-treino[data-papel=armadilha] { border-left-color: var(--no); }
+.oe-card[data-papel=nucleo], .oe-treino[data-papel=nucleo] { border-left-color: var(--accent); }
+.oe-card.suspenso { opacity: .55; }
+.oe-card summary { cursor: pointer; line-height: 1.45; list-style-position: outside; }
+.oe-chips { display: flex; gap: 6px; margin-bottom: 4px; }
+.oe-chip { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; padding: 1px 7px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+[data-papel=armadilha] > .oe-chips .oe-chip:first-child, .oe-treino[data-papel=armadilha] > .oe-chip { background: var(--no-soft); color: var(--no); }
+.oe-chip.leve { background: var(--bg); color: var(--muted); }
+.oe-chip.hoje { background: var(--ok-soft); color: var(--ok); }
+.oe-resp { margin: 8px 0 4px; }
+.oe-verso { margin: 4px 0; line-height: 1.5; }
+.oe-dica { margin: 6px 0; color: var(--muted); font-size: 14px; }
+.oe-acoes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.oe-acoes .perigo { color: var(--no); }
+.oe-form label { display: block; margin-bottom: 8px; }
+.oe-form label span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+.oe-form textarea { width: 100%; box-sizing: border-box; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+
+/* treino: largura fixa e alvos grandes (tablet) */
+.oe-treino { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--line); border-radius: 14px; padding: 18px 20px; max-width: 680px; }
+.oe-frente { font-size: 19px; line-height: 1.5; margin: 10px 0 14px; }
+.oe-respostas, .oe-notas { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.oe-respostas .btn.grande { flex: 1; min-width: 130px; min-height: 52px; font-size: 17px; }
+.oe-resultado { padding: 8px 12px; border-radius: 10px; background: var(--bg); }
+.oe-resultado.certo { background: var(--ok-soft); color: var(--ok); }
+.oe-resultado.errado { background: var(--no-soft); color: var(--no); }
+.oe-nota { flex: 1; min-width: 100px; min-height: 52px; flex-direction: column; gap: 0; }
+.oe-nota small { font-size: 11px; color: var(--muted); font-weight: 500; }
+.oe-nota.sugerida { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.oe-nota.n1 span { color: var(--no); }
+.oe-nota.n4 span { color: var(--ok); }
+.oe-ver { display: inline-block; margin-top: 12px; font-size: 13px; }
+.oe-fim p { font-size: 17px; margin: 0 0 12px; }
