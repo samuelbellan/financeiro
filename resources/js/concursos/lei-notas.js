@@ -3,6 +3,7 @@
 // Posições em caracteres (code points) do texto puro de .corpo, igual ao servidor e aos grifos.
 import { abrirNota, instalarMenuNota, dicaDaNota, fimDaPalavra } from './nota-ponto.js';
 import { paragrafosDoDispositivo } from './livro/dispositivo.js';
+import { iniciarReferenciasLei } from './lei-refs.js';
 
 const cfg = JSON.parse(document.getElementById('lei-notas-dados')?.textContent ?? '{}');
 const lei = document.getElementById('lei');
@@ -181,3 +182,8 @@ lei?.querySelectorAll('section.art[data-citados]').forEach((s) => {
         }
     }
 });
+
+// Referências cruzadas (links no texto + popover no hover + modal no clique).
+if (lei && cfg.refs) {
+    iniciarReferenciasLei({ leiEl: lei, ...cfg.refs });
+}

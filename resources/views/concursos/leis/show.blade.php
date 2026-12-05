@@ -11,18 +11,44 @@
 
 @section('css')
     /* Cabeçalho com a busca fica preso no topo; colado, some a ementa e o título encolhe. */
-    .cab { position: sticky; top: 0; z-index: 20; transition: padding .15s; }
-    .cab h1 { font-size: 22px; margin: 0 0 4px; transition: font-size .15s; }
-    .cab .titulo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .cab { position: sticky; top: 0; z-index: 20; transition: padding .15s; overflow: hidden; }
+    .cab h1 { font-size: 22px; margin: 0 0 4px; transition: font-size .15s; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+    .cab .titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cab .titulo-esq { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cab .titulo-dir { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .cab-acao { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--bg); color: var(--muted); cursor: pointer;
+        border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap;
+        transition: color .15s, border-color .15s, background-color .15s; }
+    .cab-acao:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--card); }
+    .cab-acao.destaque { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--accent-soft); }
+    .cab-acao[hidden] { display: none; }
+    .cab-art-atual { display: none; border: 0; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 1px 8px;
+        font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .cab-art-atual:hover { filter: brightness(.95); }
+    .cab.colado .cab-art-atual:not([hidden]) { display: inline-flex; align-items: center; }
+    .cab .so-colado { display: none; }
+    .cab.colado .so-colado { display: inline-flex; }
+    .cab.colado .cab-acao { padding: 2px 9px; font-size: 12px; }
     .fav-lei { border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; border-radius: 99px;
         padding: 4px 12px; font: inherit; font-size: 13px; white-space: nowrap; transition: color .15s, border-color .15s; }
     .fav-lei:hover, .fav-lei.ativo { color: var(--warn); border-color: var(--warn); }
     .fav-lei.ativo { background: var(--warn-soft); }
-    .cab.colado .fav-lei { padding: 2px 10px; }
-    .cab .ementa { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
-    .cab.colado { padding-top: 10px; padding-bottom: 10px; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 6px 16px rgba(0,0,0,.08); }
-    .cab.colado h1 { font-size: 16px; }
-    .cab.colado .ementa { display: none; }
+    .cab.colado .fav-lei { padding: 2px 10px; font-size: 12px; }
+    .cab .ementa { font-size: 14px; color: var(--muted); margin: 4px 0 10px; }
+    .cab.colado { padding-top: 8px; padding-bottom: 10px; border-top-left-radius: 0; border-top-right-radius: 0; box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .cab.colado h1 { font-size: 16px; margin-bottom: 0; }
+    .cab.colado .titulo { margin-bottom: 6px; }
+    .cab.colado .ementa, .cab.colado .dica { display: none; }
+    .cab-progresso { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; pointer-events: none; }
+    .cab-progresso > span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .12s linear; }
+    .cab:not(.colado) .cab-progresso { opacity: 0; }
+    .btn-topo-flutuante { position: fixed; right: 18px; bottom: 18px; z-index: 25; width: 40px; height: 40px; border-radius: 999px;
+        border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 0 6px 18px rgba(0,0,0,.14);
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600;
+        opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .18s, transform .18s, border-color .15s, color .15s; }
+    .btn-topo-flutuante.visivel { opacity: 1; pointer-events: auto; transform: translateY(0); }
+    .btn-topo-flutuante:hover { border-color: var(--accent); color: var(--accent); }
+    @media (pointer: coarse) { .btn-topo-flutuante { bottom: 68px; right: 14px; } }
     .ferr { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 14px; }
     .ferr input[type=text], .ferr select { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; }
     .ferr input[type=text] { width: 120px; }
@@ -102,9 +128,18 @@
 @section('content')
 <header class="card cab">
     <div class="titulo">
-        <h1>{{ $lei['nome'] }}</h1>
-        <button type="button" class="fav-lei @if ($favorita) ativo @endif" id="favLei" aria-pressed="{{ $favorita ? 'true' : 'false' }}"
-                data-url="{{ route('concursos.leis.favoritar', $chave) }}">{{ $favorita ? '★ Favorita' : '☆ Favoritar' }}</button>
+        <div class="titulo-esq">
+            <a class="cab-acao" id="btnVoltar" href="{{ route('concursos.leis.index') }}" title="Voltar para a página anterior ou lista de leis">← Voltar</a>
+            <h1>
+                <span>{{ $lei['nome'] }}</span>
+                <button type="button" class="cab-art-atual" id="artAtual" title="Ir ao início deste artigo" hidden></button>
+            </h1>
+        </div>
+        <div class="titulo-dir">
+            <button type="button" class="cab-acao so-colado" id="btnTopo" title="Voltar ao topo da lei" aria-label="Voltar ao topo">↑ Topo</button>
+            <button type="button" class="fav-lei @if ($favorita) ativo @endif" id="favLei" aria-pressed="{{ $favorita ? 'true' : 'false' }}"
+                    data-url="{{ route('concursos.leis.favoritar', $chave) }}">{{ $favorita ? '★ Favorita' : '☆ Favoritar' }}</button>
+        </div>
     </div>
     @if (!empty($meta['ementa']))<p class="ementa">{{ $meta['ementa'] }}</p>@endif
     <div class="ferr">
@@ -120,10 +155,13 @@
             <option value="grifo" data-n="grifo">Com grifo ({{ count($grifos) }})</option>
             <option value="citado" @disabled($citados->isEmpty())>Do meu resumo ({{ $citados->count() }})</option>
         </select>
+        <button type="button" class="cab-acao destaque" id="btnVoltarSalto" hidden title="Retornar ao ponto de leitura anterior"></button>
         <button type="button" class="btn so-toque" id="modo-grifar" aria-pressed="false">Modo grifar</button>
         <span class="dica so-mouse">Selecione um trecho para grifar.</span>
     </div>
+    <div class="cab-progresso" aria-hidden="true"><span id="barraProgresso"></span></div>
 </header>
+<button type="button" class="btn-topo-flutuante" id="btnTopoFlut" title="Voltar ao topo" aria-label="Voltar ao topo">↑</button>
 
 <div class="card" id="lei">
     <div class="texto">
@@ -225,12 +263,23 @@
 
 @section('js')
 @php
-    $leiNotasDados = ['csrf' => csrf_token(), 'criar' => route('concursos.leis.notas.store', [$chave, '__A__']), 'nota' => route('concursos.leis.notas.update', '__N__')];
+    $leiNotasDados = [
+        'csrf' => csrf_token(),
+        'criar' => route('concursos.leis.notas.store', [$chave, '__A__']),
+        'nota' => route('concursos.leis.notas.update', '__N__'),
+        'refs' => ($favorita || in_array($chave, ['lei14133', 'ctn', 'cf'], true)) ? [
+            'chave' => $chave,
+            'sigla' => $lei['sigla'],
+            'prefixo' => $lei['prefixo'] ?? '',
+            'urlArtigo' => route('concursos.leis.artigo', ['__L__', '__A__']),
+            'urlLei' => route('concursos.leis.show', '__L__'),
+        ] : null,
+    ];
 @endphp
 <script type="application/json" id="lei-notas-dados">{!! json_encode($leiNotasDados, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) !!}</script>
 @vite('resources/js/concursos/lei-notas.js')
 <script>
-// Cabeçalho preso: marca quando colou no topo e guarda a altura para o "Ir ao art." não esconder o artigo.
+// Cabeçalho preso + ergonomia de leitura: voltar à página anterior, voltar ao topo, progresso, artigo atual e histórico de saltos.
 (() => {
     const cab = document.querySelector('.cab');
     if (!cab) return;
@@ -241,6 +290,101 @@
     const medir = () => document.documentElement.style.setProperty('--cab-h', cab.offsetHeight + 'px');
     new ResizeObserver(medir).observe(cab);
     medir();
+
+    // Voltar: se veio de outra página do mesmo app, usa history.back(); senão segue o href (lista de leis).
+    const btnVoltar = document.getElementById('btnVoltar');
+    const mesmoSite = document.referrer && (() => {
+        try { const u = new URL(document.referrer); return u.origin === location.origin && u.pathname !== location.pathname; } catch { return false; }
+    })();
+    if (btnVoltar && !mesmoSite) {
+        btnVoltar.textContent = '← Leis';
+        btnVoltar.title = 'Voltar para a lista de leis';
+    }
+    btnVoltar?.addEventListener('click', (ev) => {
+        if (mesmoSite && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && ev.button === 0) {
+            ev.preventDefault();
+            history.back();
+        }
+    });
+
+    // Ir ao topo (botão no cabeçalho + botão flutuante)
+    const irTopo = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('btnTopo')?.addEventListener('click', irTopo);
+    const btnTopoFlut = document.getElementById('btnTopoFlut');
+    btnTopoFlut?.addEventListener('click', irTopo);
+
+    // Progresso de leitura + artigo atual visível
+    const barra = document.getElementById('barraProgresso');
+    const artAtualEl = document.getElementById('artAtual');
+    const artigos = [...document.querySelectorAll('section.art')];
+    let secaoAtual = null;
+
+    const detectarSecaoAtual = () => {
+        const corte = (cab.offsetHeight || 80) + 28;
+        let achada = null;
+        for (let i = 0; i < artigos.length; i++) {
+            const s = artigos[i];
+            if (s.offsetParent === null) continue;
+            const top = s.getBoundingClientRect().top;
+            if (top <= corte) achada = s;
+            else break;
+        }
+        return achada;
+    };
+
+    let rafScroll = 0;
+    const aoRolar = () => {
+        if (rafScroll) return;
+        rafScroll = requestAnimationFrame(() => {
+            rafScroll = 0;
+            const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.max(0, Math.min(100, (window.scrollY / max) * 100));
+            if (barra) barra.style.width = pct.toFixed(1) + '%';
+            btnTopoFlut?.classList.toggle('visivel', window.scrollY > 420);
+
+            const atual = detectarSecaoAtual();
+            if (atual !== secaoAtual) {
+                secaoAtual = atual;
+                if (artAtualEl) {
+                    if (atual) {
+                        artAtualEl.textContent = atual.dataset.rotulo || atual.id;
+                        artAtualEl.hidden = false;
+                    } else {
+                        artAtualEl.hidden = true;
+                    }
+                }
+            }
+        });
+    };
+    window.addEventListener('scroll', aoRolar, { passive: true });
+    aoRolar();
+
+    artAtualEl?.addEventListener('click', () => {
+        secaoAtual?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+
+    // Histórico de saltos dentro da lei (ex.: "Ir ao art." ou "Ir para Art. X →" no modal de referências)
+    const btnVoltarSalto = document.getElementById('btnVoltarSalto');
+    const pilhaSaltos = [];
+    const atualizarBtnSalto = () => {
+        if (!btnVoltarSalto) return;
+        const topo = pilhaSaltos[pilhaSaltos.length - 1];
+        if (!topo) { btnVoltarSalto.hidden = true; return; }
+        btnVoltarSalto.textContent = `↩ ${topo.rotulo}`;
+        btnVoltarSalto.hidden = false;
+    };
+    window.__leiRegistrarSalto = () => {
+        const atual = secaoAtual || detectarSecaoAtual();
+        const rotulo = atual?.dataset?.rotulo || 'Topo';
+        pilhaSaltos.push({ y: window.scrollY, rotulo });
+        if (pilhaSaltos.length > 15) pilhaSaltos.shift();
+        atualizarBtnSalto();
+    };
+    btnVoltarSalto?.addEventListener('click', () => {
+        const anterior = pilhaSaltos.pop();
+        atualizarBtnSalto();
+        if (anterior) window.scrollTo({ top: anterior.y, behavior: 'smooth' });
+    });
 })();
 </script>
 <script>
@@ -271,7 +415,7 @@
     document.getElementById('ir').addEventListener('submit', () => {
         const v = document.querySelector('#ir input').value.trim().toLowerCase().replace(/[^0-9a-z-]/g, '');
         const el = v && document.getElementById(`${prefixo}art-${v}`);
-        if (el) { location.hash = el.id; } else { alert('Artigo não encontrado nesta lei.'); }
+        if (el) { window.__leiRegistrarSalto?.(); location.hash = el.id; } else { alert('Artigo não encontrado nesta lei.'); }
     });
 
     // Filtro: todos, caem na prova, marcados, com nota, do meu resumo.

@@ -1,0 +1,197 @@
+/* Referências cruzadas na lei seca: links sutis no texto, popover no hover e modal no clique. */
+
+a.ref-lei {
+    color: inherit;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    border-radius: 4px;
+    transition: background-color .14s, color .14s, text-decoration-color .14s;
+    cursor: pointer;
+}
+a.ref-lei:hover,
+a.ref-lei:focus-visible {
+    color: var(--accent);
+    background: var(--accent-soft);
+    text-decoration-style: solid;
+    text-decoration-color: var(--accent);
+    outline: none;
+}
+
+/* Popover flutuante no hover */
+.ref-pop {
+    position: fixed;
+    z-index: 60;
+    width: min(480px, calc(100vw - 24px));
+    max-height: min(320px, 46vh);
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+    overflow: hidden;
+    animation: surgir .14s ease-out;
+}
+:root[data-theme=dark] .ref-pop {
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .5);
+}
+.ref-pop[hidden] {
+    display: none;
+}
+.ref-pop-cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+}
+.ref-pop-cab strong {
+    color: var(--accent);
+    font-weight: 600;
+}
+.ref-pop-cab span {
+    color: var(--muted);
+    white-space: nowrap;
+}
+.ref-pop-corpo {
+    padding: 10px 12px;
+    overflow-y: auto;
+    font-size: 14px;
+    line-height: 1.55;
+}
+.ref-pop-corpo p {
+    margin: 0 0 8px;
+}
+.ref-pop-corpo p:last-child {
+    margin-bottom: 0;
+}
+.ref-pop-corpo .ref-ctx,
+.ref-modal-corpo .ref-ctx {
+    color: var(--muted);
+    font-size: .92em;
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
+    margin-bottom: 8px;
+}
+.ref-pop-corpo .ref-sep,
+.ref-modal-corpo .ref-sep {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 10px 0 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+}
+.ref-pop-corpo .ref-sep:first-child,
+.ref-modal-corpo .ref-sep:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+.ref-pop-erro,
+.ref-modal-erro {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 0;
+}
+
+/* Modal no clique (<dialog>) */
+dialog.ref-modal {
+    width: min(680px, calc(100vw - 24px));
+    max-height: min(82vh, 720px);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: 0 20px 56px rgba(0, 0, 0, .28);
+    overflow: hidden;
+}
+dialog.ref-modal[open] {
+    display: flex;
+    flex-direction: column;
+    animation: surgir .16s ease-out;
+}
+dialog.ref-modal::backdrop {
+    background: rgba(15, 19, 28, .48);
+    backdrop-filter: blur(2px);
+}
+.ref-modal-cab {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+}
+.ref-modal-cab h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    flex: 1;
+    color: var(--ink);
+}
+.ref-modal-btn-ico {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+.ref-modal-btn-ico:hover {
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.ref-modal-corpo {
+    padding: 16px 18px;
+    overflow-y: auto;
+    font-size: 15px;
+    line-height: 1.65;
+    flex: 1;
+}
+.ref-modal-corpo p {
+    margin: 0 0 10px;
+}
+.ref-modal-corpo p:last-child {
+    margin-bottom: 0;
+}
+.ref-modal-corpo p.ref-destaque {
+    background: var(--accent-soft);
+    border-radius: 6px;
+    padding: 4px 8px;
+    margin-left: -8px;
+    margin-right: -8px;
+}
+.ref-modal-rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+}
+.ref-modal-rodape .btn {
+    padding: 7px 12px;
+    font-size: 13px;
+}
+
+/* Destaque breve ao pular para o artigo na mesma lei */
+@keyframes ref-pulso {
+    0% { background: var(--accent-soft); box-shadow: 0 0 0 8px var(--accent-soft); }
+    100% { background: transparent; box-shadow: 0 0 0 0 transparent; }
+}
+section.art.ref-pulso {
+    border-radius: 8px;
+    animation: ref-pulso 1.6s ease-out;
+}
