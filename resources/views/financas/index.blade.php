@@ -397,24 +397,10 @@
                     <span>Dashboard</span>
                 </a>
                 <div class="nav-section">
-                    <p class="nav-section-title">Sistemas</p>
+                    <p class="nav-section-title">Financeiro</p>
                     <a href="{{ route('financas.index') }}" class="nav-item active">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
                         <span>Finanças de Casa</span>
-                    </a>
-                    <a href="{{ route('estudos.index') }}" class="nav-item">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <polyline points="12 6 12 12 16 14"></polyline>
-                        </svg>
-                        <span>Horas de Estudo</span>
-                    </a>
-                    <a href="{{ route('concursos.index') }}" class="nav-item">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                        </svg>
-                        <span>Estudo Concursos</span>
                     </a>
                     <a href="{{ route('categorias.index') }}" class="nav-item">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
@@ -427,13 +413,6 @@
                     <a href="{{ route('cartoes.index') }}" class="nav-item">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>
                         <span>Meus Cartões</span>
-                    </a>
-                    <a href="{{ route('celular') }}" class="nav-item" style="color: #34d399;">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-                            <line x1="12" y1="18" x2="12.01" y2="18"/>
-                        </svg>
-                        <span>Acessar no Celular</span>
                     </a>
                 </div>
             </nav>
@@ -634,7 +613,14 @@
                             <div style="text-align: right; font-weight: 700;">
                                 <span title="Saldo planejado" style="color: {{ $p->tipo == 'receita' ? 'var(--success)' : 'var(--primary)' }}">R$ {{ number_format($p->restante, 2, ',', '.') }}</span>
                             </div>
-                            <div style="text-align: right; display: flex; gap: 5px; justify-content: flex-end;">
+                            <div style="text-align: right; display: flex; gap: 5px; justify-content: flex-end; align-items: center;">
+                                <button type="button"
+                                        onclick='pagarPrevisao(@json($p))'
+                                        class="action-btn-small"
+                                        title="{{ $p->tipo === 'receita' ? 'Registrar Recebimento' : 'Registrar Pagamento' }}"
+                                        style="color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 6px;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                </button>
                                 <button onclick="editPrevisao({{ json_encode($p) }})" class="action-btn-small" title="Editar Previsão">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4L18.5 2.5z"></path></svg>
                                 </button>
@@ -706,6 +692,13 @@
                                     @endif
                                 </div>
                                 <div style="text-align: right; display: flex; gap: 4px; justify-content: flex-end; align-items: center;">
+                                    <button type="button"
+                                            onclick='pagarFaturaPlanejamento({{ $cartao->id }}, @json($cartao->nome), {{ (float) $valorFatura }}, {{ (int) $mes }}, {{ (int) $ano }})'
+                                            class="action-btn-small"
+                                            title="Pagar Fatura"
+                                            style="color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 6px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </button>
                                     <button type="button" 
                                             onclick="toggleFaturaFechamentoManual({{ $cartao->id }}, {{ $mes }}, {{ $ano }}, {{ $isFechada ? 'false' : 'true' }})" 
                                             class="action-btn-small" 
@@ -747,7 +740,14 @@
                                 <div style="text-align: right; font-weight: 700;">
                                     <span style="color: var(--danger)">R$ {{ number_format($valorFatura, 2, ',', '.') }}</span>
                                 </div>
-                                <div style="text-align: right;">
+                                <div style="text-align: right; display: flex; gap: 4px; justify-content: flex-end; align-items: center;">
+                                    <button type="button"
+                                            onclick='pagarFaturaPlanejamento({{ $cartao->id }}, @json($cartao->nome), {{ (float) $valorFatura }}, {{ (int) $mes }}, {{ (int) $ano }})'
+                                            class="action-btn-small"
+                                            title="Pagar Fatura"
+                                            style="color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 6px; padding: 4px 6px;">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                    </button>
                                     <a href="{{ route('cartoes.index') }}" class="action-btn-small" style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;" title="Ver Detalhes">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                                     </a>
@@ -1096,6 +1096,7 @@
         function openConsolidadoModal() { document.getElementById('modalConsolidado').style.display = 'flex'; }
         function openConsolidadoAnoModal() { document.getElementById('modalConsolidadoAno').style.display = 'flex'; }
         function openModal() { 
+            window.closeModalAfterSubmit = false;
             document.getElementById('modalTitle').innerText = 'Novo Lançamento'; 
             document.getElementById('transactionForm').action = "{{ route('financas.store') }}";
             document.getElementById('methodField').innerHTML = '';
@@ -1122,6 +1123,91 @@
             }
         }
         
+        function getPlanningDefaultDate(mes, ano) {
+            const hoje = new Date();
+            if ((hoje.getMonth() + 1) === Number(mes) && hoje.getFullYear() === Number(ano)) {
+                return "{{ date('Y-m-d') }}";
+            }
+            const mm = String(mes).padStart(2, '0');
+            return `${ano}-${mm}-01`;
+        }
+
+        function setSelectByNormalizedValue(selectEl, targetValue) {
+            if (!selectEl || !targetValue) return '';
+            const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+            const targetNorm = norm(targetValue);
+            for (let opt of selectEl.options) {
+                if (norm(opt.value) === targetNorm) {
+                    selectEl.value = opt.value;
+                    return opt.value;
+                }
+            }
+            return '';
+        }
+
+        function pagarPrevisao(p) {
+            window.closeModalAfterSubmit = true;
+            const isReceita = p.tipo === 'receita';
+            document.getElementById('modalTitle').innerText = isReceita ? 'Registrar Recebimento' : 'Registrar Pagamento';
+            document.getElementById('transactionForm').action = "{{ route('financas.store') }}";
+            document.getElementById('methodField').innerHTML = '';
+
+            const desc = (p.observacao && p.observacao.trim()) || (p.subcategoria && p.subcategoria.trim()) || p.categoria || '';
+            document.getElementById('inputDescricao').value = desc;
+
+            const restante = parseFloat(p.restante);
+            const previsto = parseFloat(p.valor_previsto) || 0;
+            const valorInicial = (!isNaN(restante) && restante > 0) ? restante : previsto;
+            document.getElementById('inputValor').value = valorInicial.toFixed(2);
+            document.getElementById('inputValorDisplay').value = valorInicial.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            document.getElementById('inputTipo').value = p.tipo;
+            filterCategoriesByTipo(p.tipo);
+
+            document.getElementById('inputData').value = getPlanningDefaultDate({{ (int) $mes }}, {{ (int) $ano }});
+
+            const catSelect = document.getElementById('selectCategoria');
+            catSelect.value = '';
+            const matchedCat = setSelectByNormalizedValue(catSelect, p.categoria);
+            updateSubcategories(matchedCat || p.categoria, 'selectSubcategoria');
+            if (p.subcategoria) {
+                setSelectByNormalizedValue(document.getElementById('selectSubcategoria'), p.subcategoria);
+            }
+
+            document.getElementById('checkPagarFatura').checked = false;
+            toggleFaturaFields(false);
+
+            document.getElementById('modalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('inputValorDisplay').focus(), 50);
+        }
+
+        function pagarFaturaPlanejamento(cartaoId, cartaoNome, valorFatura, mes, ano) {
+            window.closeModalAfterSubmit = true;
+            document.getElementById('modalTitle').innerText = `Pagar Fatura: ${cartaoNome}`;
+            document.getElementById('transactionForm').action = "{{ route('financas.store') }}";
+            document.getElementById('methodField').innerHTML = '';
+
+            document.getElementById('inputDescricao').value = `Fatura ${cartaoNome}`;
+            const val = parseFloat(valorFatura) || 0;
+            document.getElementById('inputValor').value = val.toFixed(2);
+            document.getElementById('inputValorDisplay').value = val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+            document.getElementById('inputTipo').value = 'despesa';
+            filterCategoriesByTipo('despesa');
+            document.getElementById('inputData').value = getPlanningDefaultDate(mes, ano);
+
+            document.getElementById('selectCategoria').value = '';
+            document.getElementById('selectSubcategoria').innerHTML = '<option value="">Selecione...</option>';
+
+            document.getElementById('checkPagarFatura').checked = true;
+            toggleFaturaFields(true);
+            document.getElementById('selectCartaoFatura').value = cartaoId;
+            document.getElementById('inputMesAnoFatura').value = `${ano}-${String(mes).padStart(2, '0')}`;
+
+            document.getElementById('modalOverlay').style.display = 'flex';
+            setTimeout(() => document.getElementById('inputValorDisplay').focus(), 50);
+        }
+
         function openPrevisaoModal() { 
             document.getElementById('previsaoModalTitle').innerText = 'Nova Previsão';
             document.getElementById('previsaoForm').action = "{{ route('financas.previsoes.store') }}";
@@ -1153,6 +1239,7 @@
         }
 
         function editTransacao(t) {
+            window.closeModalAfterSubmit = false;
             document.getElementById('modalTitle').innerText = 'Editar Lançamento';
             document.getElementById('transactionForm').action = `/financas/${t.id}`;
             document.getElementById('methodField').innerHTML = '@method("PUT")';
@@ -1522,6 +1609,13 @@
                     })
                     .then(data => {
                         if (data.success) {
+                            if (window.closeModalAfterSubmit) {
+                                window.closeModalAfterSubmit = false;
+                                saveScrollPosition();
+                                window.location.reload();
+                                return;
+                            }
+
                             showToast(data.transacao);
                             hasAddedTransactions = true;
                             notifyDataUpdated();
@@ -1745,139 +1839,9 @@
         </div>
     </div>
 
-    {{-- ── Painel Telegram Bot ─────────────────────────────────────────────── --}}
-    @php
-        $telegramLogs = \App\Models\WhatsappLog::where('numero', 'like', 'tg:%')->latest()->limit(5)->get();
-        $telegramOk   = config('telegram.bot_token') && config('telegram.allowed_chat_id');
-    @endphp
-    <div style="
-        position: fixed; bottom: 2rem; left: 2rem; z-index: 900;
-        background: white; border-radius: 1rem; border: 1px solid #e5e7eb;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.12); width: 280px;
-        font-family: inherit; font-size: 0.78rem; overflow: hidden;
-    " id="telegramBotPanel">
-        <div style="
-            background: #0088cc; color: white; padding: 0.65rem 1rem;
-            display: flex; align-items: center; justify-content: space-between;
-            cursor: pointer;
-        " onclick="toggleTelegramPanel()">
-            <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.82rem;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-1-.65-.35-1 .22-1.6 1.48-1.52 2.72-2.92 2.72-2.92.08-.07.03-.22-.1-.23-.1-.01-.32.07-.32.07l-3.32 2.1c-.26.17-.5.2-.67.19-.24-.01-.7-.14-1.04-.25-.42-.14-.76-.22-.73-.46.02-.13.2-.26.54-.4 2.11-.92 3.52-1.53 4.22-1.83 2-.85 2.42-1 .27-1.03h.02c.48.01 1.07.13 1.07.7z"/></svg>
-                Telegram Bot
-            </div>
-            <div style="display: flex; align-items: center; gap: 0.4rem;">
-                <span style="width:8px;height:8px;border-radius:50%;background:{{ $telegramOk ? '#86efac' : '#fca5a5' }};display:inline-block;"></span>
-                <span style="font-size:0.7rem;opacity:0.9;">{{ $telegramOk ? 'Ativo' : 'Não configurado' }}</span>
-                <svg id="telegramChevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><polyline points="6 9 12 15 18 9"/></svg>
-            </div>
-        </div>
-        <div id="telegramBody" style="padding:0.75rem 1rem;">
-            @if(!$telegramOk)
-                <p style="color:#6b7280;font-size:0.75rem;margin:0;line-height:1.5;">
-                    Configure <code>TELEGRAM_BOT_TOKEN</code> e <code>TELEGRAM_ALLOWED_CHAT_ID</code> no <code>.env</code>.
-                </p>
-            @elseif($telegramLogs->isEmpty())
-                <p style="color:#6b7280;margin:0;padding:0.5rem 0;">Nenhuma mensagem recebida ainda.</p>
-            @else
-                <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid #f1f5f9;">
-                    <span style="font-weight: 700; color: var(--text-muted); font-size: 0.72rem;">LOG DE MENSAGENS</span>
-                    <button onclick="clearTelegramLogs()" style="background: none; border: none; color: #ef4444; font-size: 0.68rem; font-weight: 600; cursor: pointer; padding: 0;">Limpar Tudo</button>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:0.5rem; max-height: 220px; overflow-y: auto;">
-                    @foreach($telegramLogs as $log)
-                        <div style="
-                            padding:0.4rem 0.6rem;border-radius:0.5rem;
-                            border-left:3px solid {{ $log->status==='ok' ? '#10b981' : ($log->status==='erro' ? '#ef4444' : '#f59e0b') }};
-                            background:{{ $log->status==='ok' ? '#f0fdf4' : ($log->status==='erro' ? '#fef2f2' : '#fffbeb') }};
-                            position: relative;
-                            transition: opacity 0.3s ease;
-                        " id="log-item-{{ $log->id }}">
-                            <button onclick="deleteTelegramLog({{ $log->id }})" style="
-                                position: absolute; top: 2px; right: 4px;
-                                background: none; border: none; color: #9ca3af;
-                                font-size: 0.75rem; cursor: pointer; padding: 2px;
-                            " title="Excluir mensagem">×</button>
-                            <div style="font-weight:600;color:#1f2937;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; padding-right: 12px;" title="{{ $log->mensagem_original }}">
-                                {{ Str::limit($log->mensagem_original, 30) }}
-                            </div>
-                            <div style="color:#6b7280;font-size:0.7rem;margin-top:1px;">
-                                {{ $log->created_at->diffForHumans() }}
-                                @if($log->transacao_id) · <span style="color:#10b981;">✓ Lançado</span>
-                                @elseif($log->status==='erro') · <span style="color:#ef4444;">Erro</span>
-                                @endif
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            @endif
-            <div style="margin-top:0.75rem;padding-top:0.5rem;border-top:1px solid #f1f5f9;color:#9ca3af;font-size:0.68rem;line-height:1.5;">
-                💬 Envie mensagens livres para a IA:<br>
-                💡 <code>despesa de 15 reais no cartao visa</code><br>
-                📊 <code>saldo</code> · <code>listar</code> · <code>ajuda</code>
-            </div>
-        </div>
-    </div>
-
     <script>
         function toggleFab() {
             document.getElementById('fabMenu').classList.toggle('active');
-        }
-        function toggleTelegramPanel() {
-            const body = document.getElementById('telegramBody');
-            const chevron = document.getElementById('telegramChevron');
-            const collapsed = body.style.display === 'none';
-            body.style.display = collapsed ? 'block' : 'none';
-            chevron.style.transform = collapsed ? '' : 'rotate(180deg)';
-        }
-
-        function deleteTelegramLog(logId) {
-            if(!confirm('Excluir esta mensagem do log?')) return;
-            
-            const formData = new FormData();
-            formData.append('_method', 'DELETE');
-            formData.append('_token', '{{ csrf_token() }}');
-            
-            fetch(`/financas/telegram-logs/${logId}`, {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'Accept': 'application/json'
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if(data.success) {
-                    const item = document.getElementById(`log-item-${logId}`);
-                    if(item) {
-                        item.style.opacity = '0';
-                        setTimeout(() => item.remove(), 300);
-                    }
-                }
-            })
-            .catch(err => alert('Erro ao excluir log.'));
-        }
-
-        function clearTelegramLogs() {
-            if(!confirm('Deseja limpar todas as mensagens do log?')) return;
-            
-            const formData = new FormData();
-            formData.append('_method', 'DELETE');
-            formData.append('_token', '{{ csrf_token() }}');
-            
-            fetch('/financas/telegram-logs', {
-                method: 'POST',
-                body: formData,
-                headers: {
-                    'Accept': 'application/json'
-                }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if(data.success) {
-                    window.location.reload();
-                }
-            })
-            .catch(err => alert('Erro ao limpar logs.'));
         }
 
         // ── Funções para tabelas interativas (Busca e Ordenação super rápidas) ─────
