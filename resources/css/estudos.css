@@ -787,16 +787,22 @@ body.rest-over [data-live="rest"], body.rest-over [data-w-time] { color: var(--d
 .boss-art .b-ko { animation: b-ko 1.6s linear infinite; transform-box: view-box; transform-origin: 0 0; }
 @keyframes b-ko { to { transform: rotate(360deg); } }
 
-/* Card no cronômetro */
-.boss-card { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 420px; margin: 4px auto 12px; padding: 10px 12px; text-align: left;
-    color: inherit; font: inherit; background: linear-gradient(120deg, color-mix(in srgb, var(--boss, var(--primary)) 18%, var(--card)), var(--card) 70%);
-    border: 1px solid color-mix(in srgb, var(--boss, var(--primary)) 45%, var(--border)); border-radius: 16px; cursor: pointer; }
-.boss-card .boss-mini { flex: none; display: grid; place-items: center; }
-.boss-card .boss-info { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.boss-card .boss-info > small { color: var(--muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.boss-card .boss-info > b { font-size: .98rem; }
-.boss-card.invite .boss-info small { white-space: normal; font-size: .8rem; }
-.boss-card.fx-hit .boss-mini, .boss-card.fx-ko .boss-mini { animation: boss-hit .6s ease-out 2; }
+/* Cronômetro: estudado no dia, por matéria e tipo */
+.day-chart { max-width: 420px; margin: 12px auto 0; padding: 12px; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 16px; }
+.day-chart h3 { margin: 0 0 8px; font-size: .85rem; }
+.day-chart ul { list-style: none; margin: 0; padding: 0; }
+.day-chart-list { display: grid; gap: 12px; }
+.day-chart-head { display: flex; align-items: center; gap: 8px; font-size: .86rem; }
+.day-chart-head .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.day-chart-head .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-chart-head b, .day-chart-types b { font-variant-numeric: tabular-nums; }
+.day-chart-track { height: 12px; margin: 5px 0; background: var(--border); border-radius: 6px; overflow: hidden; }
+.day-chart-bar { display: flex; gap: 2px; height: 100%; min-width: 4px; border-radius: 6px; overflow: hidden; }
+.day-chart-bar i { flex-basis: 0; }
+.day-chart .day-chart-types { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: .75rem; color: var(--muted); }
+.day-chart-types li { display: flex; align-items: center; gap: 5px; }
+.day-chart-types i { width: 8px; height: 8px; border-radius: 2px; }
+.day-chart-types b { color: var(--text); font-weight: 600; }
 
 .hp { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 2px; height: 10px; padding: 2px; border-radius: 6px; background: #1E1A22; flex: 1; }
 .hp i { border-radius: 2px; background: #3A3340; }
@@ -1017,7 +1023,7 @@ body.rest-over [data-live="rest"], body.rest-over [data-w-time] { color: var(--d
 .form .hm input { width: 5.5em; }
 
 @media (prefers-reduced-motion: reduce) {
-    .boss-art *, .arena *, .arena::after, .boss-card *, .victory { animation: none !important; }
+    .boss-art *, .arena *, .arena::after, .victory { animation: none !important; }
 }
 
 /* ── Meta atual da Guruja (cronômetro) ── */

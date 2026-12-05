@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_SETTINGS, buildDaily, dayBounds, dayStats, findOverlaps, formatClock, isSuspicious,
     monthRange, rangeStats, streak, studyDayOf, timelineBlocks, timelineSlots, weekRange,
-    detectGurujaReforcoGrau, reforcoLimitMinutes, isReforcoSession, reforcoAlertStage,
+    detectGurujaReforcoGrau, reforcoLimitMinutes, isReforcoSession, reforcoAlertStage, subjectTypeBreakdown,
 } from '../../../resources/js/estudos/metrics.js';
 
 const H = 3_600_000;
@@ -300,5 +300,18 @@ describe('reforço (graus, detecção e alertas)', () => {
         expect(reforcoAlertStage(20 * M + 30_000, 20)).toBe('over');
         expect(reforcoAlertStage(25 * M, 20)).toBe('over');
         expect(reforcoAlertStage(10 * M, null)).toBe('none');
+    });
+});
+
+describe('subjectTypeBreakdown', () => {
+    it('ordena matérias e tipos pelo tempo', () => {
+        const stats = {
+            bySubject: { a: 1000, b: 3000 },
+            bySubjectType: { a: { teoria: 1000 }, b: { teoria: 1000, questoes: 2000 } },
+        };
+        expect(subjectTypeBreakdown(stats)).toEqual([
+            { subjectId: 'b', totalMs: 3000, types: [{ type: 'questoes', ms: 2000 }, { type: 'teoria', ms: 1000 }] },
+            { subjectId: 'a', totalMs: 1000, types: [{ type: 'teoria', ms: 1000 }] },
+        ]);
     });
 });
