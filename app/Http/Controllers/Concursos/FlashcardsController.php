@@ -42,7 +42,7 @@ class FlashcardsController extends Controller
             ->orderBy('d.materia')
             ->orderBy('d.assunto');
 
-        if ($origem !== '' && in_array($origem, ['esquematizaai', 'x_resumos', 'manual'], true)) {
+        if ($origem !== '' && in_array($origem, ['esquematizaai', 'x_resumos', 'manual', 'onde_erro'], true)) {
             $decksQuery->where('d.origem', $origem);
         }
 
@@ -203,7 +203,7 @@ class FlashcardsController extends Controller
                 $q->where('d.materia', $materia);
             }
 
-            if ($origem !== '' && in_array($origem, ['esquematizaai', 'x_resumos', 'manual'], true)) {
+            if ($origem !== '' && in_array($origem, ['esquematizaai', 'x_resumos', 'manual', 'onde_erro'], true)) {
                 $q->where('d.origem', $origem);
             }
 

@@ -47,7 +47,12 @@ export function montarOndeErro(painel, opc) {
                 d = r;
                 contar();
                 if (!d.pendentes) break;
-                if (!r.resultado.questoes) { avisar('O Gemini não respondeu agora. Tente de novo em alguns minutos.'); break; }
+                if (!r.resultado.questoes) {
+                    // Já estão sendo geradas em segundo plano (questão errada agora há pouco): espera e confere.
+                    if (r.resultado.ocupadas) { await new Promise(ok => setTimeout(ok, 3000)); continue; }
+                    avisar('O Gemini não respondeu agora. Tente de novo em alguns minutos.');
+                    break;
+                }
                 desenhar(`Gerando cards com o Gemini… ${criados} criados, faltam ${d.pendentes} ${d.pendentes === 1 ? 'questão' : 'questões'}`);
             }
         } finally {

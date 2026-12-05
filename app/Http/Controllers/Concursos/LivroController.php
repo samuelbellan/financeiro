@@ -434,12 +434,21 @@ class LivroController extends Controller
         ];
         $notas = MaterialAnotacao::whereIn('capitulo_id', $capitulos->pluck('id'))->get()->groupBy('capitulo_id');
 
+        // ?onde_erro=1: os flashcards da aba "Onde erro" no fim de cada capítulo.
+        $ondeErro = $request->boolean('onde_erro');
+        $cards = $ondeErro ? DB::table('study_flashcards as c')->join('study_flashcard_decks as d', 'd.id', '=', 'c.deck_id')
+            ->where('d.origem', 'onde_erro')->whereIn('d.material_capitulo_id', $capitulos->pluck('id'))
+            ->orderBy('c.ordem')->orderBy('c.id')
+            ->get(['d.material_capitulo_id', 'c.papel', 'c.frente', 'c.resposta', 'c.verso'])
+            ->groupBy('material_capitulo_id') : collect();
+
         $plano = $this->plano($capitulos)->map(fn ($c) => $c + [
             'html' => $this->documento->html($docs[$c['id']], $citacoes, $ctx),
             'notas' => $notas->get($c['id'], collect()),
+            'cards' => $cards->get($c['id'], collect()),
         ]);
 
-        return view('concursos.material.imprimir', compact('material', 'plano'));
+        return view('concursos.material.imprimir', compact('material', 'plano', 'ondeErro'));
     }
 
     private function converterSePreciso(Material $material, ConversorLivro $conversor): void

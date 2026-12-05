@@ -220,6 +220,7 @@ class RefazerController extends Controller
         $rodada?->fecharSeCompleta();
         if (!$acertou) {
             $this->erroNosPontos($questao);
+            app(\App\Services\Concursos\OndeErroCartoes::class)->gerarEmSegundoPlano([$questao->id]); // aba "Onde erro"
         }
 
         $retorno = $this->retorno($questao, $acertou, $this->textoCaixa($caixaAntes, $questao->fresh()), $tentativa);
@@ -479,7 +480,8 @@ class RefazerController extends Controller
     /** As respostas do teste viram tentativas (na ordem da rodada), mexem nas caixas e fecham a rodada. */
     private function corrigirTeste(MaterialRodada $rodada): void
     {
-        DB::connection(config('concursos.connection'))->transaction(function () use ($rodada) {
+        $erradas = [];
+        DB::connection(config('concursos.connection'))->transaction(function () use ($rodada, &$erradas) {
             $qs = MaterialQuestao::whereKey($rodada->questoes)->get()->keyBy('id');
             $respostas = $rodada->respostas ?? [];
             foreach ($rodada->questoes as $id) {
@@ -502,10 +504,12 @@ class RefazerController extends Controller
                 $q->registrarResposta($acertou, $r['certeza'] ?? null);
                 if (!$acertou) {
                     $this->erroNosPontos($q);
+                    $erradas[] = $q->id;
                 }
             }
             $rodada->forceFill(['terminada_em' => now()])->save();
         });
+        app(\App\Services\Concursos\OndeErroCartoes::class)->gerarEmSegundoPlano($erradas); // aba "Onde erro"
     }
 
     private function erroNosPontos(MaterialQuestao $questao): void

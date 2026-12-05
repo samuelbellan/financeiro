@@ -118,4 +118,4 @@ e o Claude revisa antes do merge.
   O código força a "armadilha" a ser a alternativa marcada e aplica o limite por prioridade.
 - [x] E1.1 / E1.3 / E1.4 / E1.5: feito pelo Gemini (PR #77), revisado.
 - [x] E2 aba no capítulo (`OndeErroController`, `livro/onde-erro.js`): lista, gerar, editar/suspender/excluir e treino C/E com FSRS. Na aba, os atalhos do livro (e, ← →) ficam desligados.
-- [ ] E3 automação.
+- [x] E3: ao errar no app (Refazer e entrega de teste) os cards saem em segundo plano (`php artisan concursos:onde-erro --ids=…`, log em storage/logs/onde-erro.log; até 15 por vez, trava por questão); filtro "Onde erro" em /concursos/flashcards; cards opcionais na impressão (`?onde_erro=1`). Questões erradas só no TEC continuam pelo botão "Gerar cards" da aba (são ~2.456).

@@ -16,6 +16,7 @@ class OndeErroCommand extends Command
         {--material= : ID ou slug do material}
         {--capitulo= : ID do capítulo}
         {--questao= : ID da questão}
+        {--ids= : IDs de questões separados por vírgula (usado pelo segundo plano ao errar)}
         {--refazer : Processa também questões que já tiveram cards gerados}
         {--dry-run : Lista as questões e o que seria enviado, sem chamar o Gemini}
         {--limite= : Máximo de questões a processar}
@@ -90,6 +91,22 @@ class OndeErroCommand extends Command
         $questaoOpt = $this->option('questao');
         $capituloOpt = $this->option('capitulo');
         $materialOpt = $this->option('material');
+        $idsOpt = (string) $this->option('ids');
+
+        if ($idsOpt !== '') {
+            $ids = array_values(array_filter(array_map('intval', explode(',', $idsOpt))));
+
+            return MaterialQuestao::query()
+                ->with(['ultimaTentativa', 'capitulo'])
+                ->withExists(['tentativas as teve_erro_app' => fn ($t) => $t->where('acertou', false)])
+                ->whereKey($ids)
+                ->whereNotNull('capitulo_id')
+                ->when(!$refazer, fn ($q) => $q->whereNull('cards_gerados_em'))
+                ->orderBy('id')
+                ->get()
+                ->filter(fn (MaterialQuestao $q) => $cartoes->jaTeveErro($q))
+                ->values();
+        }
 
         if ($questaoOpt !== null && $questaoOpt !== '') {
             $q = MaterialQuestao::query()

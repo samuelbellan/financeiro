@@ -4,8 +4,11 @@ namespace App\Services\Concursos;
 
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialQuestao;
+use Closure;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Persiste os flashcards do "Onde erro" no motor de flashcards (conexão padrão),
@@ -14,6 +17,15 @@ use Illuminate\Support\Facades\DB;
 class OndeErroCartoes
 {
     private bool $ultimaFalhou = false;
+
+    /** A última questão estava sendo gerada por outro processo (trava ocupada). */
+    private bool $ultimaOcupada = false;
+
+    /** Nos testes: recebe a lista de ids em vez de abrir o processo. */
+    public static ?Closure $lancador = null;
+
+    /** Mais que isso por vez fica para a aba (botão "Gerar cards"). */
+    public const MAX_SEGUNDO_PLANO = 15;
 
     public function __construct(
         protected OndeErroGemini $gemini
@@ -109,11 +121,68 @@ class OndeErroCartoes
     public function gerarParaQuestao(MaterialQuestao $q, bool $refazer = false): int
     {
         $this->ultimaFalhou = false;
+        $this->ultimaOcupada = false;
 
-        if (!$refazer && $q->cards_gerados_em !== null) {
+        // Dois pedidos para a mesma questão (errou duas vezes seguidas, aba + segundo plano): só um gera.
+        $trava = Cache::lock("onde-erro-questao-{$q->id}", 180);
+        if (!$trava->get()) {
+            $this->ultimaOcupada = true;
+
             return 0;
         }
+        try {
+            if (!$refazer && ($q->cards_gerados_em !== null || MaterialQuestao::whereKey($q->id)->whereNotNull('cards_gerados_em')->exists())) {
+                return 0;
+            }
 
+            return $this->gerarComTrava($q, $refazer);
+        } finally {
+            $trava->release();
+        }
+    }
+
+    /**
+     * Gera os cards fora do pedido (o Gemini leva ~3 s por questão e o servidor é o artisan serve,
+     * que seguraria a resposta): abre "php artisan concursos:onde-erro --ids=…" em outro processo.
+     * Só questões com capítulo e ainda sem cards; o resto fica pendente na aba.
+     *
+     * @param  list<int>  $ids
+     */
+    public function gerarEmSegundoPlano(array $ids): void
+    {
+        if (!$ids || !config('services.gemini.key')) {
+            return;
+        }
+        $ids = MaterialQuestao::whereKey($ids)->whereNotNull('capitulo_id')->whereNull('cards_gerados_em')
+            ->orderBy('id')->limit(self::MAX_SEGUNDO_PLANO)->pluck('id')->all();
+        if (!$ids) {
+            return;
+        }
+        if (self::$lancador) {
+            (self::$lancador)($ids);
+
+            return;
+        }
+        if (app()->runningUnitTests()) {
+            return;
+        }
+
+        $php = PHP_OS_FAMILY === 'Windows' ? preg_replace('/php-cgi\.exe$/i', 'php.exe', PHP_BINARY) : PHP_BINARY;
+        $artisan = base_path('artisan');
+        $log = storage_path('logs/onde-erro.log');
+        $args = 'concursos:onde-erro --ids=' . implode(',', $ids) . ' --pausa=1';
+        $cmd = PHP_OS_FAMILY === 'Windows'
+            ? 'start "" /B ' . escapeshellarg($php) . ' ' . escapeshellarg($artisan) . " {$args} >> " . escapeshellarg($log) . ' 2>&1'
+            : 'nohup ' . escapeshellarg($php) . ' ' . escapeshellarg($artisan) . " {$args} >> " . escapeshellarg($log) . ' 2>&1 &';
+        try {
+            pclose(popen($cmd, 'r'));
+        } catch (\Throwable $e) {
+            Log::warning('Onde erro: não consegui abrir o processo em segundo plano: ' . $e->getMessage());
+        }
+    }
+
+    private function gerarComTrava(MaterialQuestao $q, bool $refazer): int
+    {
         $cap = $q->capitulo;
         if (!$cap) {
             $this->ultimaFalhou = true;
@@ -229,7 +298,7 @@ class OndeErroCartoes
     }
 
     /**
-     * @return array{criados:int, questoes:int, falhas:int}
+     * @return array{criados:int, questoes:int, falhas:int, ocupadas:int}
      */
     public function gerarPendentes(int $capituloId, ?int $limite = null): array
     {
@@ -241,10 +310,13 @@ class OndeErroCartoes
         $criados = 0;
         $questoes = 0;
         $falhas = 0;
+        $ocupadas = 0;
 
         foreach ($pendentes as $q) {
             $n = $this->gerarParaQuestao($q, false);
-            if ($this->ultimaFalhou) {
+            if ($this->ultimaOcupada) {
+                $ocupadas++;
+            } elseif ($this->ultimaFalhou) {
                 $falhas++;
             } else {
                 $questoes++;
@@ -256,6 +328,7 @@ class OndeErroCartoes
             'criados' => $criados,
             'questoes' => $questoes,
             'falhas' => $falhas,
+            'ocupadas' => $ocupadas,
         ];
     }
 

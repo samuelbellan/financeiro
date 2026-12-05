@@ -19,12 +19,17 @@ const ORIGEM_LABELS = {
     esquematizaai: 'Esquematiza Aí',
     x_resumos: 'X Resumos',
     manual: 'Meus Cards',
+    onde_erro: 'Onde erro',
 };
+
+// Cards da aba "Onde erro" do livro: o tópico é o papel do card.
+const PAPEIS_ONDE_ERRO = { armadilha: 'Onde errei', nucleo: 'Núcleo', distratora: 'Pegadinha', ideia: 'Regra' };
 
 const ORIGEM_BADGE = {
     esquematizaai: 'Esq',
     x_resumos: 'X-Res',
     manual: 'Manual',
+    onde_erro: 'Onde erro',
 };
 
 function renderClozeHtml(html, revealed) {
@@ -460,7 +465,7 @@ if (root) {
                         </div>
                     </header>
 
-                    ${card.topico && card.topico !== card.assunto ? `<div class="fc-topico">${esc(card.topico)}</div>` : ''}
+                    ${card.topico && card.topico !== card.assunto ? `<div class="fc-topico">${esc(PAPEIS_ONDE_ERRO[card.papel] || card.topico)}</div>` : ''}
 
                     <div class="fc-front">${frontHtml}</div>
 
