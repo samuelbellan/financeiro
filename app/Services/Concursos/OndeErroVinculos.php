@@ -144,7 +144,8 @@ class OndeErroVinculos
     /**
      * Grava os vínculos da teoria: os ids passam a apontar para ela; os que apontavam e saíram da
      * lista ficam sem vínculo. Só capítulos com questões do mesmo livro, que não sejam ela, outra
-     * teoria nem teoria de outros.
+     * teoria nem teoria de outros. Vínculos vindos de outro livro (feitos por script, ex.: os livros
+     * de TI apontando para a teoria do livro "TI") não aparecem no seletor e por isso ficam intactos.
      *
      * @param  list<int>  $ids
      * @return list<int>
@@ -152,7 +153,8 @@ class OndeErroVinculos
     public function vincular(MaterialCapitulo $teoria, array $ids): array
     {
         $validos = $this->candidatos($teoria)->pluck('id')->intersect($ids)->values()->all();
-        MaterialCapitulo::where('teoria_id', $teoria->id)->whereNotIn('id', $validos)->update(['teoria_id' => null]);
+        MaterialCapitulo::where('teoria_id', $teoria->id)->where('material_id', $teoria->material_id)
+            ->whereNotIn('id', $validos)->update(['teoria_id' => null]);
         if ($validos) {
             MaterialCapitulo::whereIn('id', $validos)->update(['teoria_id' => $teoria->id]);
         }

@@ -674,4 +674,23 @@ class ConcursosOndeErroTest extends TestCase
         $this->actingAs(User::factory()->create())->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => []])->assertNotFound();
         $this->actingAs(User::factory()->create())->getJson(route('concursos.material.onde-erro.vinculos', $teoria))->assertNotFound();
     }
+
+    public function test_vinculo_de_outro_livro_aparece_na_aba_e_sobrevive_ao_seletor(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso('De outro livro')]);
+        $teoria = $this->teoria('Princípios', 'Os princípios tributários', 10);
+        $outroLivro = Material::create(['user_id' => $this->user->id, 'slug' => 'outro', 'titulo' => 'Outro']);
+        $deFora = MaterialCapitulo::create(['material_id' => $outroLivro->id, 'chave' => 'x', 'titulo' => 'Caderno de fora', 'ordem' => 1, 'teoria_id' => $teoria->id]);
+        $this->registrarErro($this->criarQuestao(['material_id' => $outroLivro->id, 'capitulo_id' => $deFora->id]));
+
+        $r = $this->actingAs($this->user)->postJson(route('concursos.material.onde-erro.gerar', $teoria))->assertOk();
+        $r->assertJson(['total' => 1, 'vinculados' => [['id' => $deFora->id]]]);
+        $this->assertSame('Caderno de fora', $r->json('cards.0.capitulo'));
+
+        // salvar o seletor (que só lista o mesmo livro) não desfaz o vínculo de fora
+        $this->criarQuestao(); // o capítulo do diário (setUp) passa a ser candidato
+        $this->actingAs($this->user)->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => [$this->capitulo->id]])->assertOk();
+        $this->assertSame($teoria->id, $deFora->fresh()->teoria_id);
+        $this->assertSame($teoria->id, $this->capitulo->fresh()->teoria_id);
+    }
 }
