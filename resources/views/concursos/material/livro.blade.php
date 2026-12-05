@@ -645,7 +645,7 @@
                 @if ($pdf)
                     <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
                 @endif
-                @if (count($dadosEditor['doCapitulo']) || $ondeErro['total'])
+                @if ($ondeErro['mostrar'] || $ondeErro['total'] || $ondeErro['vinculados'])
                     <button type="button" role="tab" id="aba-onde-erro" data-aba="onde-erro" aria-controls="painel-onde-erro" aria-selected="false" title="Flashcards das questões que você errou neste assunto">✗ Onde erro<span class="aba-conta" data-onde-erro-conta @if (!$ondeErro['hoje']) hidden @endif aria-label="cards para hoje">{{ $ondeErro['hoje'] }}</span></button>
                 @endif
                 <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (empty($capitulo->minhas_notas)) hidden @endif aria-label="(com anotações)"></span></button>

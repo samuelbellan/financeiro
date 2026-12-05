@@ -46,3 +46,17 @@
 .oe-nota.n4 span { color: var(--ok); }
 .oe-ver { display: inline-block; margin-top: 12px; font-size: 13px; }
 .oe-fim p { font-size: 17px; margin: 0 0 12px; }
+
+/* vínculos com os capítulos do diário de erros */
+.oe-vinculos { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: -4px 0 12px; }
+.oe-vinc-nomes { color: var(--ink); }
+.oe-vinc-caixa { max-width: 760px; }
+.oe-vinc-busca { flex: 1; min-width: 180px; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.oe-vinc-lista { list-style: none; margin: 10px 0; padding: 0; max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+.oe-vinc-lista li { border-bottom: 1px solid var(--line); }
+.oe-vinc-lista li:last-child { border-bottom: 0; }
+.oe-vinc-lista li.sugerido { background: color-mix(in srgb, var(--ok-soft) 50%, transparent); }
+.oe-vinc-lista label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer; min-height: 44px; }
+.oe-vinc-lista input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.oe-vinc-lista small { color: var(--muted); }
+.oe-vinc-lista em { font-style: normal; margin-left: 4px; }

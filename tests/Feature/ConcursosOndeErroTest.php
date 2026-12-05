@@ -603,4 +603,75 @@ class ConcursosOndeErroTest extends TestCase
         $this->actingAs($this->user)->get(route('concursos.material.imprimir', [$this->material, 'onde_erro' => 1]))
             ->assertOk()->assertSee('Frente do card impresso');
     }
+
+    // ------------------------------------------------------------------ vínculo diário → teoria
+
+    private function teoria(string $titulo, string $assunto, int $ordem = 10): MaterialCapitulo
+    {
+        $texto = str_repeat("{$assunto} é tratado aqui com regras e exceções. ", 40);
+
+        return MaterialCapitulo::create([
+            'material_id' => $this->material->id, 'chave' => 't' . $ordem, 'titulo' => $titulo, 'ordem' => $ordem,
+            'texto' => $texto,
+            'conteudo' => ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $texto]]]]],
+        ]);
+    }
+
+    public function test_sugere_o_capitulo_do_diario_para_a_teoria_certa(): void
+    {
+        $simples = $this->teoria('Simples Nacional', 'O Simples Nacional da microempresa pela LC 123/2006', 10);
+        $this->teoria('Imunidades', 'A imunidade recíproca e dos templos', 11);
+        $diario = MaterialCapitulo::create(['material_id' => $this->material->id, 'chave' => 'd1', 'titulo' => 'Da Definição de Microempresa (arts. 3º da LC nº 123/2006)', 'ordem' => 50]);
+        $this->criarQuestao(['capitulo_id' => $diario->id]);
+
+        $c = $this->actingAs($this->user)->getJson(route('concursos.material.onde-erro.vinculos', $simples))->assertOk()->json('candidatos');
+        $doDiario = collect($c)->firstWhere('id', $diario->id);
+        $this->assertTrue($doDiario['sugerido']);
+        $this->assertSame([$diario->id], collect($c)->where('sugerido', true)->pluck('id')->all());
+
+        // Para a teoria de Imunidades, o mesmo capítulo não é sugerido (a melhor teoria dele é Simples).
+        $imun = MaterialCapitulo::where('titulo', 'Imunidades')->first();
+        $c2 = $this->actingAs($this->user)->getJson(route('concursos.material.onde-erro.vinculos', $imun))->assertOk()->json('candidatos');
+        $this->assertFalse(collect($c2)->firstWhere('id', $diario->id)['sugerido']);
+    }
+
+    public function test_aba_da_teoria_junta_os_vinculados_e_treina_todos(): void
+    {
+        $this->fakeGemini(fn () => [$this->cardFalso('Do diário')]);
+        $teoria = $this->teoria('Princípios', 'Os princípios tributários', 10);
+        $q = $this->criarQuestao(); // no capítulo do diário (setUp)
+        $this->registrarErro($q);
+
+        $r = $this->actingAs($this->user)->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => [$this->capitulo->id]])->assertOk();
+        $r->assertJson(['questoes' => 1, 'pendentes' => 1, 'vinculados' => [['id' => $this->capitulo->id]]]);
+        $this->assertSame($teoria->id, $this->capitulo->fresh()->teoria_id);
+
+        $r = $this->actingAs($this->user)->postJson(route('concursos.material.onde-erro.gerar', $teoria))->assertOk();
+        $r->assertJson(['resultado' => ['criados' => 1], 'total' => 1, 'pendentes' => 0]);
+        $this->assertSame('Princípios Tributários', $r->json('cards.0.capitulo'));
+
+        $fila = $this->actingAs($this->user)->getJson(route('concursos.flashcards.queue', ['deck_ids' => implode(',', $r->json('deck_ids'))]))->assertOk();
+        $this->assertSame(['Do diário'], array_column($fila->json('cards'), 'frente'));
+
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$this->material, $teoria]))
+            ->assertOk()->assertSee('data-aba="onde-erro"', false);
+
+        // desvincular
+        $this->actingAs($this->user)->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => []])->assertOk()->assertJson(['total' => 0]);
+        $this->assertNull($this->capitulo->fresh()->teoria_id);
+    }
+
+    public function test_vinculo_ignora_capitulo_de_outro_livro_e_de_outro_aluno(): void
+    {
+        $teoria = $this->teoria('Princípios', 'Os princípios tributários', 10);
+        $outroLivro = Material::create(['user_id' => $this->user->id, 'slug' => 'outro', 'titulo' => 'Outro']);
+        $alheio = MaterialCapitulo::create(['material_id' => $outroLivro->id, 'chave' => 'x', 'titulo' => 'Alheio', 'ordem' => 1]);
+
+        $this->actingAs($this->user)->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => [$alheio->id, $teoria->id]])->assertOk();
+        $this->assertNull($alheio->fresh()->teoria_id);
+        $this->assertNull($teoria->fresh()->teoria_id);
+
+        $this->actingAs(User::factory()->create())->putJson(route('concursos.material.onde-erro.vincular', $teoria), ['ids' => []])->assertNotFound();
+        $this->actingAs(User::factory()->create())->getJson(route('concursos.material.onde-erro.vinculos', $teoria))->assertNotFound();
+    }
 }
