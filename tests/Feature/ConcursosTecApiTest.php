@@ -84,20 +84,31 @@ class ConcursosTecApiTest extends TestCase
         $this->assertStringContainsString('veja no TEC', $ce->enunciado);
     }
 
-    public function test_comentario_do_professor_vira_resolucao_e_sem_comentario_fica_o_gabarito(): void
+    public function test_comentario_do_professor_nao_e_guardado_fica_so_o_gabarito(): void
     {
         $r = $this->gravar($this->caderno());
 
         $res = QuestaoResolucao::whereHas('questao', fn ($q) => $q->where('id_externo', '1001'))->firstOrFail();
         $this->assertSame('tec', $res->fonte);
-        $this->assertSame('Prof. Fictício', $res->autor);
-        $this->assertSame("Linha um.\n\nLinha dois.", $res->resumo);
+        $this->assertNull($res->autor);
+        $this->assertStringContainsString('gabarito oficial B', $res->resumo);
+        $this->assertStringNotContainsString('Linha um', $res->resumo);
         $this->assertSame([], $res->alternativas);
 
         $min = QuestaoResolucao::whereHas('questao', fn ($q) => $q->where('id_externo', '1002'))->firstOrFail();
         $this->assertStringContainsString('gabarito oficial Errado', $min->resumo);
-        $this->assertSame(1, $r['resumo']['resolucoes_tec']);
-        $this->assertSame(1, $r['resumo']['resolucoes_minimas']);
+        $this->assertSame(2, $r['resumo']['resolucoes_minimas']);
+    }
+
+    public function test_gabarito_do_comentario_sem_a_forma_gabarito_x(): void
+    {
+        $tec = app(TecApiImportador::class);
+        $this->assertSame(5, $tec->gabaritoDoComentario('São compatíveis os regimes I, II e III, letra "E", gabarito da questão.', false, 5));
+        $this->assertSame(2, $tec->gabaritoDoComentario("Explicação.\n\nLogo, item incorreto.\n\nArt. 1º ...", true, 2));
+        $this->assertSame(1, $tec->gabaritoDoComentario("Explicação.\nPortanto, a assertiva está correta.", true, 2));
+        $this->assertSame(2, $tec->gabaritoDoComentario("Art. 6º ...\nCorrigindo o item:\nO anteprojeto deve...", true, 2));
+        $this->assertSame(2, $tec->gabaritoDoComentario('Gabarito: ERRADA', true, 2));
+        $this->assertNull($tec->gabaritoDoComentario('Sem veredito nenhum aqui.', true, 2));
     }
 
     public function test_reimportar_atualiza_sem_duplicar_e_mantem_resolucao_da_ia(): void
