@@ -226,6 +226,55 @@
     .livro-pagina.aba-notas .pagina, .livro-pagina.aba-notas .questoes-cap, .livro-pagina.aba-notas ~ .margem { display: none; }
     .livro-pagina:not(.aba-onde-erro) .onde-erro { display: none; }
     .livro-pagina.aba-onde-erro .pagina, .livro-pagina.aba-onde-erro .questoes-cap, .livro-pagina.aba-onde-erro ~ .margem { display: none; }
+    .livro-pagina:not(.aba-cai) .o-que-cai { display: none; }
+    .livro-pagina.aba-cai .pagina, .livro-pagina.aba-cai .questoes-cap, .livro-pagina.aba-cai ~ .margem { display: none; }
+    /* aba "O que realmente cai" */
+    .o-que-cai { max-width: 860px; }
+    .oqc-topo h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -.01em; }
+    .oqc-topo > p { margin: 0 0 12px; font-size: 14px; }
+    .oqc-indice { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+    .oqc-parte { padding-top: 18px; scroll-margin-top: 80px; }
+    .oqc-parte + .oqc-parte { border-top: 1px solid var(--line); margin-top: 26px; }
+    .oqc-parte h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 21px; margin: 0 0 8px; }
+    .oqc-parte h3 { font-size: 16px; margin: 26px 0 10px; }
+    .oqc-parte h3 small { font-weight: 500; font-size: 13px; }
+    .oqc-frase { font-size: 16px; line-height: 1.55; margin: 0 0 6px; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 10px 10px 0; }
+    .oqc-ranking { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .oqc-ranking li { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto auto; align-items: center; gap: 10px; font-size: 14px; }
+    .oqc-ranking a { color: var(--ink); text-decoration: none; }
+    .oqc-ranking a:hover { text-decoration: underline; }
+    .oqc-barra { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+    .oqc-barra i { display: block; height: 100%; border-radius: 99px; }
+    .oqc-barra .muito { background: var(--no); } .oqc-barra .bem { background: var(--warn); } .oqc-barra .vezes { background: var(--muted); }
+    .oqc-num { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+    .oqc-nivel { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 9px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .oqc-nivel.muito { background: var(--no-soft); color: var(--no); } .oqc-nivel.bem { background: var(--warn-soft); color: var(--warn); } .oqc-nivel.vezes { background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+    .oqc-tema { margin: 14px 0 0; scroll-margin-top: 80px; }
+    .oqc-tema h4 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+    .oqc-regra { font-size: 15px; line-height: 1.6; }
+    .oqc-macete { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--ok-soft); font-size: 14px; }
+    .oqc-rot { margin: 12px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .oqc-como { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+    .oqc-exemplos { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 0; }
+    .oqc-pegadinhas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .oqc-pegadinhas li { padding: 12px 14px; }
+    .oqc-pegadinhas p { margin: 0; font-size: 14.5px; line-height: 1.5; display: flex; gap: 8px; }
+    .oqc-pegadinhas p > span:first-child { flex: none; font-weight: 700; width: 1em; }
+    .oqc-errado { color: var(--muted); } .oqc-errado > span:first-child { color: var(--no); }
+    .oqc-errado { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--no) 55%, transparent); }
+    .oqc-certo { margin-top: 6px !important; } .oqc-certo > span:first-child { color: var(--ok); }
+    .oqc-fonte { margin-top: 6px !important; padding-left: calc(1em + 8px); font-size: 12px !important; color: var(--muted); }
+    .oqc-bancas { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 14px; margin: 0; }
+    .oqc-bancas dt { font-weight: 700; } .oqc-bancas dd { margin: 0; }
+    .oqc-velhas { margin: 22px 0 0; font-size: 14px; }
+    .oqc-velhas summary { cursor: pointer; color: var(--muted); font-weight: 600; min-height: 32px; }
+    .oqc-velhas ul { padding-left: 20px; line-height: 1.5; }
+    @media (max-width: 640px) {
+        .oqc-ranking li { grid-template-columns: minmax(0, 1fr) auto; }
+        .oqc-ranking .oqc-barra { grid-column: 1 / -1; order: 3; }
+        .oqc-ranking .oqc-num { display: none; }
+        .oqc-bancas { grid-template-columns: 1fr; } .oqc-bancas dd { margin-bottom: 6px; }
+    }
     .aba-conta { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 12px; line-height: 20px; text-align: center; vertical-align: middle; }
     .aba-conta[hidden] { display: none; }
     .abas-aula { overflow-x: auto; scrollbar-width: none; }
@@ -642,6 +691,9 @@
             </div>
             <div class="abas-aula" role="tablist" aria-label="Conteúdo do capítulo">
                 <button type="button" role="tab" id="aba-resumo" data-aba="resumo" aria-controls="painel-resumo" aria-selected="{{ $abrirPdf ? 'false' : 'true' }}">Resumo</button>
+                @if (!empty($capitulo->o_que_cai['partes']))
+                    <button type="button" role="tab" id="aba-cai" data-aba="cai" aria-controls="painel-cai" aria-selected="false" title="Temas por incidência e pegadinhas, tirados das questões de prova">🎯 O que realmente cai</button>
+                @endif
                 @if ($pdf)
                     <button type="button" role="tab" id="aba-pdf" data-aba="pdf" aria-controls="painel-pdf" aria-selected="{{ $abrirPdf ? 'true' : 'false' }}">{{ $variosPdfs ? 'PDFs (' . count($pdfs) . ')' : 'PDF da aula' }}</button>
                 @endif
@@ -696,6 +748,9 @@
                 </div>
             @endif
 
+            @if (!empty($capitulo->o_que_cai['partes']))
+                @include('concursos.material._o_que_cai', ['oQueCai' => $capitulo->o_que_cai])
+            @endif
             <section class="onde-erro" id="painel-onde-erro" role="tabpanel" aria-labelledby="aba-onde-erro" data-onde-erro hidden></section>
             <section class="minhas-notas" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" data-minhas-notas hidden></section>
 

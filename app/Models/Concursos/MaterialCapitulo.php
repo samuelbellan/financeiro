@@ -10,7 +10,7 @@ class MaterialCapitulo extends ConcursosModel
 {
     protected $table = 'material_capitulos';
 
-    protected $casts = ['conteudo' => 'array', 'pdf_extras' => 'array', 'minhas_notas' => 'array'];
+    protected $casts = ['conteudo' => 'array', 'pdf_extras' => 'array', 'minhas_notas' => 'array', 'o_que_cai' => 'array'];
 
     public function material(): BelongsTo
     {

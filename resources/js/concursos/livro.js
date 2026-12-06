@@ -35,13 +35,14 @@ function montarAbasAula() {
     let notasMontadas = null;
     let erroMontado = false;
     const atual = () => pagina.classList.contains('aba-pdf') ? 'pdf' : pagina.classList.contains('aba-notas') ? 'notas'
-        : pagina.classList.contains('aba-onde-erro') ? 'onde-erro' : 'resumo';
+        : pagina.classList.contains('aba-onde-erro') ? 'onde-erro' : pagina.classList.contains('aba-cai') ? 'cai' : 'resumo';
     const trocar = (aba, { endereco = true, rolar = true } = {}) => {
         if (!abas.some(b => b.dataset.aba === aba)) aba = 'resumo';
         const mudou = atual() !== aba;
         pagina.classList.toggle('aba-pdf', aba === 'pdf');
         pagina.classList.toggle('aba-notas', aba === 'notas');
         pagina.classList.toggle('aba-onde-erro', aba === 'onde-erro');
+        pagina.classList.toggle('aba-cai', aba === 'cai');
         abas.forEach(b => {
             b.setAttribute('aria-selected', String(b.dataset.aba === aba));
             b.tabIndex = b.dataset.aba === aba ? 0 : -1;
@@ -93,6 +94,7 @@ function montarAbasAula() {
     const inicial = location.hash.startsWith('#pdf') ? 'pdf'
         : location.hash === '#notas' ? 'notas'
         : location.hash === '#onde-erro' ? 'onde-erro'
+        : (location.hash === '#cai' || location.hash.startsWith('#oqc-')) ? 'cai'
         : (location.hash || params.has('q') || params.has('editar')) ? 'resumo'
         : atual();
     trocar(inicial, { endereco: false, rolar: false });
