@@ -127,23 +127,54 @@ class AcompanharController extends Controller
         Cache::put(self::chaveTinta($userId), array_slice(array_values($lista), -30), now()->addMinutes(self::VALIDO_MIN));
     }
 
-    /** Mudanças da caneta (e respostas) depois de `desde` (ms) feitas por outro aparelho. */
+    /** Quem está acompanhando (o tablet com ?seguir=1) e quando apareceu por último. */
+    private static function chaveEspelho(int $userId): string
+    {
+        return "concursos.acompanhar.espelho.{$userId}";
+    }
+
+    /**
+     * Mudanças da caneta (e respostas) depois de `desde` (ms) feitas por outro aparelho, mais o "onde estou"
+     * da rodada aberta: uma busca só por segundo serve à tinta, às respostas e ao tablet que vai junto.
+     * Com `seguindo`, o aparelho se marca como "acompanhando": o principal vê isso (`espelho_ms`) e busca rápido.
+     */
     public function tintaNova(Request $request): JsonResponse
     {
-        $d = $request->validate(['desde' => ['required', 'integer', 'min:0'], 'aparelho' => ['nullable', 'string', 'max:40']]);
-        $itens = array_values(array_filter(Cache::get(self::chaveTinta($request->user()->id), []),
-            fn ($i) => $i['em'] > $d['desde'] && $i['aparelho'] !== ($d['aparelho'] ?? '')));
+        $d = $request->validate([
+            'desde' => ['required', 'integer', 'min:0'],
+            'aparelho' => ['nullable', 'string', 'max:40'],
+            'seguindo' => ['nullable', 'boolean'],
+        ]);
+        $userId = $request->user()->id;
+        $aparelho = mb_substr((string) ($d['aparelho'] ?? ''), 0, 40);
+        $agora = self::agoraMs();
+        $itens = array_values(array_filter(Cache::get(self::chaveTinta($userId), []),
+            fn ($i) => $i['em'] > $d['desde'] && $i['aparelho'] !== $aparelho));
 
-        return response()->json(['agora' => self::agoraMs(), 'itens' => $itens]);
+        $espelho = Cache::get(self::chaveEspelho($userId));
+        if (!empty($d['seguindo']) && $aparelho !== ''
+            && (($espelho['aparelho'] ?? null) !== $aparelho || $agora - ($espelho['em'] ?? 0) > 5000)) {
+            $espelho = ['aparelho' => $aparelho, 'em' => $agora]; // grava no máximo a cada 5 s
+            Cache::put(self::chaveEspelho($userId), $espelho, now()->addMinutes(2));
+        }
+        $espelhoMs = $espelho && $espelho['aparelho'] !== $aparelho ? $agora - $espelho['em'] : null;
+
+        return response()->json(['agora' => $agora, 'itens' => $itens, 'ativa' => self::estado($userId), 'espelho_ms' => $espelhoMs]);
+    }
+
+    /** A rodada aberta agora (se ainda vale) com há quantos segundos avisou. */
+    public static function estado(int $userId): ?array
+    {
+        $atual = Cache::get(self::chave($userId));
+        if (!$atual || now()->timestamp - $atual['em'] > self::VALIDO_MIN * 60) {
+            return null;
+        }
+
+        return $atual + ['ha_seg' => now()->timestamp - $atual['em']];
     }
 
     public function ver(Request $request): JsonResponse
     {
-        $atual = Cache::get(self::chave($request->user()->id));
-        if (!$atual || now()->timestamp - $atual['em'] > self::VALIDO_MIN * 60) {
-            return response()->json(['ativa' => null]);
-        }
-
-        return response()->json(['ativa' => $atual + ['ha_seg' => now()->timestamp - $atual['em']]]);
+        return response()->json(['ativa' => self::estado($request->user()->id)]);
     }
 }

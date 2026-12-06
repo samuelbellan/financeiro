@@ -1719,19 +1719,31 @@
         window.addEventListener('pagehide', () => { if (!espelho) navigator.sendBeacon?.(urlAcompanhar, corpoAviso(true)); });
     }
 
-    // Caneta feita no outro aparelho (PC ⇄ tablet) com esta rodada aberta: busca a cada poucos segundos
-    // e entrega para a caneta da questão / da página de comentários redesenhar (tinta-area.js).
+    // Uma busca só traz tudo do outro aparelho (PC ⇄ tablet) com esta rodada aberta: caneta (entregue à
+    // caneta da questão / dos comentários, tinta-area.js), respostas, pedidos de "ir" e, para o tablet que
+    // acompanha, em qual questão o principal está. A cada 1 s enquanto tem outro aparelho junto; sozinho, 4 s.
     if (rodada) {
         let desde = rodada.agora || 0;
+        let outroEm = 0; // última vez que veio algo do outro aparelho
+        let proxima = null, buscando = false;
         const urlTinta = @json(route('concursos.acompanhar.tinta'));
+        function agendarBusca(ms) { clearTimeout(proxima); proxima = setTimeout(buscarTinta, ms); }
         async function buscarTinta() {
-            if (document.hidden) return;
-            let r;
+            clearTimeout(proxima);
+            if (document.hidden || buscando) return; // ao voltar para a aba, visibilitychange chama de novo
+            buscando = true;
+            let r = null;
             try {
-                const resp = await fetch(`${urlTinta}?desde=${desde}&aparelho=${encodeURIComponent(aparelho)}`, { headers: { 'Accept': 'application/json' } });
-                if (!resp.ok) return;
-                r = await resp.json();
-            } catch (err) { return; }
+                const resp = await fetch(`${urlTinta}?desde=${desde}&aparelho=${encodeURIComponent(aparelho)}${seguindo ? '&seguindo=1' : ''}`, { headers: { 'Accept': 'application/json' } });
+                if (resp.ok) r = await resp.json();
+            } catch (err) { /* sem conexão: tenta de novo */ }
+            buscando = false;
+            if (seguindo) seguirOutro(r);
+            if (!r) return agendarBusca(seguindo ? 2000 : 4000);
+            const doOutro = r.itens.length > 0 || (r.espelho_ms !== null && r.espelho_ms < 15000)
+                || (r.ativa && r.ativa.rodada === rodada.id && r.ativa.aparelho !== aparelho);
+            if (doOutro) outroEm = Date.now();
+            agendarBusca(seguindo || Date.now() - outroEm < 120000 ? 1000 : 4000);
             desde = Math.max(desde, ...r.itens.map(x => x.em));
             for (const it of r.itens) {
                 if (['tinta', 'resposta', 'ir'].includes(it.campo) && it.rodada !== rodada.id) continue;
@@ -1761,11 +1773,11 @@
             const n = fila.findIndex(x => x.id === it.questao);
             if (n >= 0 && n !== i && !qed.aberto && !dlg.open) irPara(n);
         }
-        setInterval(buscarTinta, 3000);
+        agendarBusca(seguindo ? 0 : 1000); // o tablet já pega onde o outro está ao abrir
         document.addEventListener('visibilitychange', buscarTinta);
     }
 
-    // Faixa "acompanhando o outro aparelho" + consulta a cada poucos segundos.
+    // Faixa "acompanhando o outro aparelho"; o "onde está o outro" chega junto com a busca da caneta.
     const faixa = document.createElement('div');
     faixa.className = 'rodada-topo seguir-faixa';
     faixa.hidden = true;
@@ -1774,11 +1786,10 @@
     const seguirTxt = faixa.querySelector('[data-seguir-txt]');
     let ultimaDoOutro = null;
     function pintarFaixa(txt) { faixa.hidden = !seguindo; seguirTxt.textContent = txt; }
-    async function consultar() {
-        if (!seguindo || document.hidden) return;
-        let d = null;
-        try { const resp = await fetch(@json(route('concursos.acompanhar')), { headers: { 'Accept': 'application/json' } }); d = resp.ok ? (await resp.json()).ativa : null; }
-        catch (err) { return pintarFaixa('📡 Sem conexão com o servidor — tentando de novo…'); }
+    function seguirOutro(r) {
+        if (!seguindo) return;
+        if (!r) return pintarFaixa('📡 Sem conexão com o servidor — tentando de novo…');
+        const d = r.ativa;
         if (!d || d.rodada !== rodada.id) return pintarFaixa('⏸ A rodada não está mais aberta no outro aparelho. Você continua aqui livremente.');
         if (d.aparelho === aparelho) return pintarFaixa('🔗 Acompanhando…');
         pintarFaixa(`🔗 Acompanhando o outro aparelho: questão ${d.pos} de ${d.total}`);
@@ -1805,9 +1816,6 @@
     if (seguindo) {
         ultimaDoOutro = qInicial || null;
         pintarFaixa('🔗 Acompanhando…');
-        setInterval(consultar, 4000);
-        document.addEventListener('visibilitychange', consultar);
-        consultar();
     }
 
     mostrar();
