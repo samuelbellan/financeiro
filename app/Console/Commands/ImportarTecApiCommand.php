@@ -17,7 +17,7 @@ class ImportarTecApiCommand extends Command
     protected $signature = 'concursos:importar-tec-api {caminhos* : Arquivos JSON ou pastas}
         {--disciplina= : Disciplina do TEC para questões que vierem sem a matéria}';
 
-    protected $description = 'Importa cadernos do TEC (JSON da API) para o banco de questões, com o comentário do professor como resolução.';
+    protected $description = 'Importa cadernos do TEC (JSON da API) para o banco de questões, sem o comentário do professor (resolução só com o gabarito até a IA escrever).';
 
     public function handle(TecApiImportador $importador): int
     {
@@ -54,7 +54,7 @@ class ImportarTecApiCommand extends Command
             $s = $r['resumo'];
             $totais['novas'] += $s['novas'];
             $totais['atualizadas'] += $s['atualizadas'];
-            $this->info("  OK: {$s['novas']} novas, {$s['atualizadas']} atualizadas · resolução: {$s['resolucoes_tec']} do professor, "
+            $this->info("  OK: {$s['novas']} novas, {$s['atualizadas']} atualizadas · resolução: "
                 . "{$s['resolucoes_minimas']} só gabarito, {$s['resolucoes_ia_mantidas']} da IA mantidas (importação #{$r['importacao_id']}).");
             foreach ($s['assuntos_criados'] as $a) {
                 $this->line("  + assunto novo: {$a}");

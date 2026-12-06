@@ -18,8 +18,9 @@ use App\Models\Concursos\QuestaoResolucao;
  *    enunciado (HTML), alternativas: [HTML, ...], correta (1-based; CE: 1 = Certo),
  *    comentario: {professor, texto (HTML)} | null}
  *
- * O comentário do professor vira a resolução (fonte 'tec') quando a questão não tem resolução da IA;
- * sem comentário, fica uma resolução mínima com o gabarito oficial, para a questão nunca ficar sem.
+ * O comentário do professor NÃO é guardado: serve só para tirar o gabarito de caderno ainda não
+ * resolvido. Sem resolução da IA, a questão fica com uma resolução mínima (só o gabarito oficial),
+ * para nunca ficar sem; a explicação vem do Gemini.
  */
 class TecApiImportador
 {
@@ -51,7 +52,7 @@ class TecApiImportador
     /** @param array{caminho: string, sha256: string} $salvo */
     public function gravar(array $lido, string $arquivoOriginal, array $salvo, ?int $userId = null): array
     {
-        $contagem = ['resolucoes_tec' => 0, 'resolucoes_minimas' => 0, 'resolucoes_ia_mantidas' => 0];
+        $contagem = ['resolucoes_minimas' => 0, 'resolucoes_ia_mantidas' => 0];
 
         $r = $this->tec->gravar($lido, $arquivoOriginal, $salvo, $userId, 'api_tec',
             function (Questao $questao, array $q, Importacao $imp) use (&$contagem) {
@@ -61,11 +62,10 @@ class TecApiImportador
 
                     return;
                 }
-                $c = $q['comentario'];
-                $contagem[$c ? 'resolucoes_tec' : 'resolucoes_minimas']++;
+                $contagem['resolucoes_minimas']++;
                 QuestaoResolucao::updateOrCreate(['questao_id' => $questao->id], [
-                    'fonte' => 'tec', 'autor' => $c['professor'] ?? null, 'importacao_id' => $imp->id, 'lote_id' => null,
-                    'resumo' => $c['texto'] ?? $this->resolucaoMinima($q), 'fundamentacao' => null,
+                    'fonte' => 'tec', 'autor' => null, 'importacao_id' => $imp->id, 'lote_id' => null,
+                    'resumo' => $this->resolucaoMinima($q), 'fundamentacao' => null,
                     'dispositivos' => null, 'alternativas' => [],
                 ]);
             });
@@ -77,7 +77,7 @@ class TecApiImportador
     }
 
     /**
-     * JSON do caderno -> estrutura do TecCadernoParser (mais desatualizada e comentario).
+     * JSON do caderno -> estrutura do TecCadernoParser (mais desatualizada).
      * Questão sem enunciado, sem alternativas ou sem gabarito recusa o caderno inteiro: só entra caderno completo.
      */
     public function converter(array $dados, ?string $disciplinaPadrao = null): array
@@ -158,9 +158,6 @@ class TecApiImportador
             $banca = trim((string) ($q['banca'] ?? '')) ?: '(sem banca)';
             $ano = (int) ($q['ano'] ?? 0);
             $partes = array_filter([$banca, $ano ?: null, $q['orgao'] ?? null, $q['cargo'] ?? null]);
-            $comentario = $textoComentario === '' ? null
-                : ['professor' => trim((string) ($q['comentario']['professor'] ?? '')) ?: null, 'texto' => $textoComentario];
-
             $questoes[] = [
                 'id_externo' => $id,
                 'banca' => mb_substr($banca, 0, 120),
@@ -177,7 +174,6 @@ class TecApiImportador
                 'desatualizada' => (bool) ($q['desatualizada'] ?? false),
                 'alternativas' => $alternativas,
                 'assuntos' => $assuntos,
-                'comentario' => $comentario,
             ];
         }
 
@@ -199,18 +195,31 @@ class TecApiImportador
      */
     public function gabaritoDoComentario(string $texto, bool $ce, int $alternativas): ?int
     {
-        if (!preg_match_all('/gabarito/iu', $texto, $ocorrencias, PREG_OFFSET_CAPTURE)) {
-            return null;
-        }
         $v = null;
+        if (!preg_match_all('/gabarito/iu', $texto, $ocorrencias, PREG_OFFSET_CAPTURE)) {
+            $ocorrencias = [[]];
+        }
         // Da última menção para trás: "Gabarito: B", "Gabarito: Certo", "gabarito ... é a letra C".
         foreach (array_reverse($ocorrencias[0]) as [$palavra, $offset]) {
             $trecho = substr($texto, $offset + strlen($palavra), 120);
             if (preg_match('/^[^.\n]{0,80}?\b(?:letra|alternativa|item|op[cç][aã]o)\s*["“(]?\s*([A-E])(?![\p{L}\d])/iu', $trecho, $m)
                 || preg_match('/^\s*(?:oficial|definitivo|preliminar|da banca)?\s*(?:[:\-–=]|é|foi)?\s*["“(]?\s*'
-                    . '(certo|errado|correto|correta|incorreto|incorreta|falso|verdadeiro|[A-E])(?![\p{L}\d])/iu', $trecho, $m)) {
+                    . '(certo|errado|errada|correto|correta|incorreto|incorreta|falso|verdadeiro|[A-E])(?![\p{L}\d])/iu', $trecho, $m)) {
                 $v = mb_strtolower($m[1]);
                 break;
+            }
+        }
+        // Sem "gabarito: X": 'letra "E", gabarito da questão'; "Logo, item incorreto."; ou o professor
+        // reescreve o item ("Corrigindo o item:"), o que só se faz com item errado.
+        if ($v === null && !$ce && preg_match_all('/(?:letra|alternativa)\W{0,3}([A-E])\W{0,5}(?:(?:é|e|como)\s+)?(?:o\s+)?gabarito\b/iu', $texto, $m)) {
+            $v = mb_strtolower(end($m[1]));
+        }
+        if ($v === null && $ce) {
+            if (preg_match_all('/^\W*(?:logo|portanto|assim|dessa forma|desse modo|por isso)\W+(?:o\s+|a\s+)?(?:item|assertiva|afirmativa|quest[aã]o)\s+'
+                . '(?:est[aá]\s+)?(certo|errado|errada|correto|correta|incorreto|incorreta|falso|verdadeiro)\W*$/imu', $texto, $m)) {
+                $v = mb_strtolower(end($m[1]));
+            } elseif (preg_match('/^\W*corrigindo\s+(?:o\s+|a\s+)?(?:item|assertiva|afirmativa)\W*$/imu', $texto)) {
+                $v = 'errado';
             }
         }
         if ($v === null) {
@@ -220,7 +229,7 @@ class TecApiImportador
         if ($ce) {
             return match ($v) {
                 'certo', 'correto', 'correta', 'verdadeiro', 'c' => 1,
-                'errado', 'incorreto', 'incorreta', 'falso', 'e' => 2,
+                'errado', 'errada', 'incorreto', 'incorreta', 'falso', 'e' => 2,
                 default => null,
             };
         }
@@ -244,7 +253,7 @@ class TecApiImportador
     {
         $gab = $q['anulada'] ? 'questão anulada pela banca' : 'gabarito oficial ' . $q['gabarito'];
 
-        return "Resposta: {$gab}. Esta questão ainda não tem comentário de professor no TEC; use o link \"ver no TEC\" para acompanhar a discussão.";
+        return "Resposta: {$gab}. A resolução comentada ainda não foi gerada.";
     }
 
     /** HTML do TEC para texto corrido (parágrafos, itens e linhas de tabela). @return array{0: string, 1: int} */

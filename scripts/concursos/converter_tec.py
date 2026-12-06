@@ -85,20 +85,28 @@ def gabarito_do_comentario(q, ce):
     # Do mais explícito ao menos: "Gabarito: X", "Resposta: (letra) X", e uma linha só com "Letra X" /
     # "Item errado" (fecho comum dos comentários). Vale o primeiro padrão que achar.
     if ce:
-        valor = r'(certo|errado|correto|incorreto|falso|verdadeiro)'
+        valor = r'(certo|errado|errada|correto|correta|incorreto|incorreta|falso|verdadeiro)'
+        conclusao = r'(?:logo|portanto|assim|dessa forma|desse modo|por isso)'
         padroes = [rf'gabarito\W{{0,20}}{valor}', rf'resposta\W{{0,10}}{valor}',
-                   rf'^\W*(?:item|assertiva|afirmativa)\s+{valor}\W*$']
+                   rf'^\W*(?:item|assertiva|afirmativa)\s+{valor}\W*$',
+                   # "Logo, item incorreto." / "Portanto, a assertiva está correta."
+                   rf'^\W*{conclusao}\W+(?:o\s+|a\s+)?(?:item|assertiva|afirmativa|quest[aã]o)\s+(?:est[aá]\s+)?{valor}\W*$']
         for p in padroes:
             m = re.findall(p, texto, re.I | re.M)
             if m:
-                return 'C' if m[-1].lower() in ('certo', 'correto', 'verdadeiro') else 'E'
+                return 'C' if m[-1].lower() in ('certo', 'correto', 'correta', 'verdadeiro') else 'E'
+        # Sem veredito escrito, mas o professor reescreve o item: só se faz isso com item errado.
+        if re.search(r'^\W*corrigindo\s+(?:o\s+|a\s+)?(?:item|assertiva|afirmativa)\W*$', texto, re.I | re.M):
+            return 'E'
         return ''
     # A letra não pode ser artigo ("gabarito, a resposta…"): depois dela não vem palavra.
     letra = r'(?:(?:[ée]\s+)?(?:a\s+)?(?:letra|alternativa|item|op[cç][aã]o)\W{0,5})?\(?([A-E])\b(?![ \t]*[^\W\d_])'
     # (padrão, usa a primeira ocorrência?) O "Gabarito: X" do topo vale mais que a discussão que vem depois.
     padroes = [(rf'(?:gabarito|resposta)[^:\n|]{{0,40}}?:\s*{letra}', True),
                (r'^\W*(?:letra|alternativa|gabarito)\s*\(?([A-E])\)?\W*$', False),
-               (rf'(?:gabarito|resposta|correta)\W{{0,10}}{letra}', False)]
+               (rf'(?:gabarito|resposta|correta)\W{{0,10}}{letra}', False),
+               # A letra antes da palavra: 'letra "E", gabarito da questão'.
+               (r'(?:letra|alternativa)\W{0,3}([A-E])\W{0,5}(?:(?:é|e|como)\s+)?(?:o\s+)?gabarito\b', False)]
     for p, primeira in padroes:
         m = re.findall(p, texto, re.I | re.M)
         if m:
