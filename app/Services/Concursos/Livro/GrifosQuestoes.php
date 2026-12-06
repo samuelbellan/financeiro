@@ -20,7 +20,8 @@ use InvalidArgumentException;
  * Cada linha do .jsonl: {"id": "<nº TEC>", "trechos": [{"arquivo", "trecho", "letra", "por_que"}], "sem_trecho"}.
  * Um trecho vira um grifo (marca "g" + 12 hex); questões diferentes com o mesmo trecho caem no
  * mesmo grifo. A cor não é guardada de vez: ao abrir o capítulo, ela sai da última tentativa:
- *   rosa (errando) = errou a última;  amarelo = errou antes e acertou a última;  verde = só acertou.
+ *   rosa (errando) = errou a última;  amarelo = errou antes e acertou a última;  verde = só acertou;
+ *   azul = ainda não resolvida (importada sem resultado do TEC e sem tentativa no app).
  * A nota da margem é refeita na mesma hora; o que o aluno escreveu acima da régua fica.
  *
  * Importar de novo apaga os grifos automáticos da matéria (os "q…" antigos do BaseTeorica e os
@@ -41,14 +42,16 @@ class GrifosQuestoes
     /**
      * @param  list<array>  $linhas  linhas já lidas dos .jsonl
      * @param  array<string, list<int>>  $capitulosPorArquivo  "dpen-modulo1.md" => [ids de capítulo onde procurar primeiro]
+     * @param  list<int>|null  $somenteCapitulos  restringe a busca e a limpeza a esses capítulos (os outros grifos da matéria ficam)
      * @return array{questoes: int, sem_questao: list<string>, trechos: int, grifos: int, nao_achados: list<string>, sem_trecho: int, capitulos: int}
      */
-    public function importar(Material $material, array $linhas, array $capitulosPorArquivo = []): array
+    public function importar(Material $material, array $linhas, array $capitulosPorArquivo = [], ?array $somenteCapitulos = null): array
     {
-        return DB::connection('concursos_pgsql')->transaction(function () use ($material, $linhas, $capitulosPorArquivo) {
+        return DB::connection('concursos_pgsql')->transaction(function () use ($material, $linhas, $capitulosPorArquivo, $somenteCapitulos) {
             $r = ['questoes' => 0, 'sem_questao' => [], 'trechos' => 0, 'grifos' => 0, 'nao_achados' => [], 'sem_trecho' => 0, 'capitulos' => 0];
 
-            $capitulos = $material->capitulos()->orderBy('ordem')->orderBy('id')->get()->keyBy('id');
+            $capitulos = $material->capitulos()->when($somenteCapitulos !== null, fn ($q) => $q->whereIn('id', $somenteCapitulos))
+                ->orderBy('ordem')->orderBy('id')->get()->keyBy('id');
             $docs = $capitulos->map(fn ($c) => $this->tirarAutomaticos($this->documento->limpar($c->conteudo)))->all();
             $capIds = $capitulos->keys()->all();
             MaterialGrifoQuestao::whereIn('capitulo_id', $capIds)->delete();
@@ -216,12 +219,16 @@ class GrifosQuestoes
         return [$doc, $anotacoes, array_map(fn ($g) => array_diff_key($g, ['linhas' => 1]), $resumo)];
     }
 
-    private const PESO = ['errando' => 3, 'errou_antes' => 2, 'acertando' => 1];
+    private const PESO = ['errando' => 3, 'errou_antes' => 2, 'acertando' => 1, 'nova' => 0];
 
-    private const COR = ['errando' => 'rosa', 'errou_antes' => 'amarelo', 'acertando' => 'verde'];
+    private const COR = ['errando' => 'rosa', 'errou_antes' => 'amarelo', 'acertando' => 'verde', 'nova' => 'azul'];
 
     private function situacao(MaterialQuestao $q, bool $errouNoApp): string
     {
+        // Sem tentativa no app e sem resultado do TEC (questão importada sem ter sido resolvida): ainda não resolvi.
+        if (! $q->ultimaTentativa && $q->resultado_tec === null) {
+            return 'nova';
+        }
         $acertouUltima = $q->ultimaTentativa ? $q->ultimaTentativa->acertou : $q->resultado_tec !== 'errada';
         if (! $acertouUltima) {
             return 'errando';
@@ -233,8 +240,8 @@ class GrifosQuestoes
     /** "✘ Q123 (FGV 2024) — errando, alternativa B: “…”\n→ por quê" (o ✘/•/✔ é lido pelo mapa de calor). */
     private function linha(MaterialQuestao $q, string $situacao, MaterialGrifoQuestao $link): string
     {
-        $sinal = ['errando' => '✘', 'errou_antes' => '•', 'acertando' => '✔'][$situacao];
-        $rotulo = ['errando' => 'errei a última', 'errou_antes' => 'errei antes, acertei a última', 'acertando' => 'acertei'][$situacao];
+        $sinal = ['errando' => '✘', 'errou_antes' => '•', 'acertando' => '✔', 'nova' => '○'][$situacao];
+        $rotulo = ['errando' => 'errei a última', 'errou_antes' => 'errei antes, acertei a última', 'acertando' => 'acertei', 'nova' => 'ainda não resolvi'][$situacao];
         $quem = 'Q'.($q->id_externo ?: $q->id).($q->origem ? ' ('.$this->origemCurta($q->origem).')' : '');
         $alvo = '';
         if ($link->letra && $q->tipo !== 'CE') {

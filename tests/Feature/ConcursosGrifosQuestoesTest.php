@@ -46,7 +46,7 @@ class ConcursosGrifosQuestoesTest extends TestCase
         MaterialAnotacao::create(['capitulo_id' => $this->cap->id, 'marca' => 'nmeu1', 'cor' => 'azul', 'nota' => 'Minha nota']);
     }
 
-    private function questao(string $tec, string $resultado): MaterialQuestao
+    private function questao(string $tec, ?string $resultado): MaterialQuestao
     {
         $secao = MaterialSecao::firstOrCreate(['material_id' => $this->material->id, 'chave' => 'c01'], ['titulo' => 'C01']);
 
@@ -129,5 +129,37 @@ class ConcursosGrifosQuestoesTest extends TestCase
         $doc['content'][0]['content'] = [['type' => 'text', 'text' => 'Sem grifo.']];
         $this->actingAs($this->user)->putJson(route('concursos.material.capitulos.conteudo', $this->cap), ['conteudo' => $doc])->assertOk();
         $this->assertSame(0, MaterialGrifoQuestao::count());
+    }
+
+    public function test_questao_sem_resultado_fica_azul_ate_a_primeira_tentativa(): void
+    {
+        $q = $this->questao('777', null);
+        $this->importar([['id' => '777', 'trechos' => [['arquivo' => 'x.md', 'trecho' => 'trinta dias contados da ciência']]]]);
+        $marca = MaterialGrifoQuestao::value('marca');
+
+        $nota = MaterialAnotacao::where('marca', $marca)->first();
+        $this->assertSame('azul', $nota->cor);
+        $this->assertStringContainsString('○ Q777', $nota->nota);
+        $this->assertStringContainsString('ainda não resolvi', $nota->nota);
+
+        MaterialTentativa::create(['user_id' => $this->user->id, 'questao_id' => $q->id, 'resposta' => 'C', 'acertou' => true]);
+        $cor = app(GrifosQuestoes::class)->aplicar($this->cap->fresh(), $this->cap->fresh()->conteudo, collect())[2][$marca]['cor'];
+        $this->assertSame('verde', $cor);
+    }
+
+    public function test_somente_capitulos_nao_mexe_nos_grifos_dos_outros(): void
+    {
+        $this->questao('888', 'errada');
+        $outro = MaterialCapitulo::create(['material_id' => $this->material->id, 'titulo' => 'Outro', 'ordem' => 2, 'conteudo' => ['type' => 'doc', 'content' => [
+            ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Prazo novo de noventa dias.']]],
+        ]]]);
+
+        $r = app(GrifosQuestoes::class)->importar($this->material, [['id' => '888', 'trechos' => [['arquivo' => 'x.md', 'trecho' => 'noventa dias']]]], [], [$outro->id]);
+
+        $this->assertSame(1, $r['grifos']);
+        $this->assertSame($outro->id, MaterialGrifoQuestao::value('capitulo_id'));
+        // O grifo automático antigo do primeiro capítulo continua lá.
+        $this->assertStringContainsString('q0123456789ab', json_encode($this->cap->fresh()->conteudo));
+        $this->assertTrue(MaterialAnotacao::where('marca', 'q0123456789ab')->exists());
     }
 }
