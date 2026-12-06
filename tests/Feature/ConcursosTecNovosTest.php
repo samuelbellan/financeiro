@@ -34,6 +34,24 @@ class ConcursosTecNovosTest extends TestCase
         Material::where('slug', 'inv')->first()->secoes()->where('chave', 'tc01')->update(['ordem' => 101]);
     }
 
+    public function test_so_jsonl_de_caderno_liga_a_cobranca_de_grifos(): void
+    {
+        $pasta = storage_path('framework/testing/grifos-' . uniqid());
+        mkdir($pasta, 0777, true);
+        $novos = app(\App\Services\Concursos\TecCadernosNovos::class);
+        try {
+            $this->assertFalse($novos->temGrifosDeCaderno($pasta));
+            file_put_contents("{$pasta}/execucao-fiscal.jsonl", '{"id": "9", "trechos": [], "sem_trecho": "fora do resumo"}' . "
+");
+            $this->assertFalse($novos->temGrifosDeCaderno($pasta), 'capítulo avulso não conta');
+            file_put_contents("{$pasta}/110190753-C14_DTRIB_Expert.jsonl", '');
+            $this->assertTrue($novos->temGrifosDeCaderno($pasta));
+        } finally {
+            array_map('unlink', glob("{$pasta}/*"));
+            rmdir($pasta);
+        }
+    }
+
     private function questao(string $id, string $resultado): array
     {
         return ['chave' => "q{$id}", 'id' => $id, 'tipo' => 'CE', 'enunciado' => "Enunciado {$id}", 'alternativas' => [],

@@ -164,7 +164,7 @@ class TecCadernosNovos
 
     /**
      * O que falta nos cadernos importados por aqui: erradas sem ponto de resumo e, nas matérias que
-     * têm grifos (storage/concursos/grifos/<slug>), questões sem linha no .jsonl.
+     * têm grifos de caderno (storage/concursos/grifos/<slug>/<id>-Cnn….jsonl), questões sem linha no .jsonl.
      *
      * @return list<array{id: string, caderno: string, material: string, secao: string, arquivo: string, sem_ponto: list<string>, sem_grifo: list<string>|null, grifos: string|null}>
      */
@@ -189,18 +189,34 @@ class TecCadernosNovos
 
             $pastaGrifos = storage_path("concursos/grifos/{$r['material']}");
             $semGrifo = null;
-            if (is_dir($pastaGrifos)) {
+            if ($this->temGrifosDeCaderno($pastaGrifos)) {
                 $grifados[$r['material']] ??= $this->idsComGrifo($pastaGrifos);
                 $semGrifo = array_values(array_diff(array_unique(array_map(fn ($q) => (string) $q['id'], $dados['questoes'])), $grifados[$r['material']]));
             }
             if ($semPonto || $semGrifo) {
                 $saida[] = ['id' => (string) $id, 'caderno' => $r['caderno'] ?? $r['arquivo'], 'material' => $r['material'], 'secao' => $r['secao'],
                     'arquivo' => "storage/concursos/tec/{$r['subpasta']}/{$r['arquivo']}", 'sem_ponto' => $semPonto, 'sem_grifo' => $semGrifo,
-                    'grifos' => is_dir($pastaGrifos) ? "storage/concursos/grifos/{$r['material']}/" . preg_replace('/\.json$/', '.jsonl', $r['arquivo']) : null];
+                    'grifos' => $semGrifo !== null ? "storage/concursos/grifos/{$r['material']}/" . preg_replace('/\.json$/', '.jsonl', $r['arquivo']) : null];
             }
         }
 
         return $saida;
+    }
+
+    /**
+     * A matéria já grifa as questões dos cadernos do TEC? Só conta .jsonl com nome de caderno
+     * (<id>-Cnn_….jsonl); um arquivo avulso, como o de um capítulo feito à parte
+     * (execucao-fiscal.jsonl, importado com --capitulo), não liga a cobrança.
+     */
+    public function temGrifosDeCaderno(string $pasta): bool
+    {
+        foreach (glob($pasta . '/*.jsonl') ?: [] as $f) {
+            if (preg_match('/^\d+-C\d{2}/', basename($f))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */
