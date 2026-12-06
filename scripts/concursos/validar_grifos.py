@@ -7,7 +7,8 @@ Entrada: storage/concursos/grifos/<materia>/*.jsonl, uma linha por questão:
 
 Confere:
   - todo trecho existe literalmente no arquivo .md indicado (ignorando markdown e espaços);
-  - nenhum id repetido e nenhum id que não está nos cadernos da matéria;
+  - nenhum id repetido e, nos .jsonl de caderno, nenhum id que não está nos cadernos da matéria
+    (em arquivo avulso, como o de um capítulo feito à parte, isso é só aviso);
   - cobertura: quantas questões únicas dos cadernos já têm linha (e lista as que faltam com --faltam).
 
 Uso:
@@ -34,6 +35,11 @@ MATERIAS = {
     'dtrib': ('dtrib', ['dtrib', 'dtrib-expert']),
     'mfin': ('mfin', ['mfin']),
 }
+
+
+# .jsonl de um caderno do TEC: "<id do caderno>-Cnn_…". Os outros (ex.: execucao-fiscal.jsonl) são de
+# capítulos feitos à parte, com questões que não vêm dos cadernos.
+DE_CADERNO = re.compile(r'^\d+-C\d{2}')
 
 
 def normalizar(s):
@@ -66,7 +72,7 @@ def main():
             textos[os.path.basename(f)] = normalizar(fh.read())
 
     esperadas = questoes_dos_cadernos(pastas)
-    vistos, erros = {}, []
+    vistos, erros, avulsas = {}, [], 0
     for f in sorted(glob.glob(os.path.join(RAIZ, 'grifos', a.materia, '*.jsonl'))):
         nome = os.path.basename(f)
         with open(f, encoding='utf-8') as fh:
@@ -83,7 +89,10 @@ def main():
                     erros.append(f'{nome}:{n} id {qid} repetido (já em {vistos[qid]})')
                 vistos[qid] = nome
                 if qid not in esperadas:
-                    erros.append(f'{nome}:{n} id {qid} não está nos cadernos de {a.materia}')
+                    if DE_CADERNO.match(nome):
+                        erros.append(f'{nome}:{n} id {qid} não está nos cadernos de {a.materia}')
+                    else:
+                        avulsas += 1
                 trechos = r.get('trechos') or []
                 if not trechos and not r.get('sem_trecho'):
                     erros.append(f'{nome}:{n} id {qid} sem trechos e sem "sem_trecho"')
@@ -98,6 +107,8 @@ def main():
 
     for e in erros:
         print('ERRO', e)
+    if avulsas:
+        print(f'AVISO {avulsas} linha(s) em arquivo avulso (capítulo feito à parte) com questões fora dos cadernos do TEC: não contam na cobertura')
     feitas = len(set(vistos) & set(esperadas))
     print(f'{a.materia}: {feitas}/{len(esperadas)} questões únicas com linha · {len(erros)} erro(s)')
     if a.faltam:
