@@ -36,7 +36,7 @@ export function montarTinta(cfg) {
     let q = null;             // questão atual (q[campo] = { tracos, extra })
     let historico = [];       // estados anteriores para desfazer
     let atual = null;         // gesto em andamento
-    let timer = null, pendente = null;
+    let timer = null, pendente = null, desdePrimeiro = 0, salvando = null;
 
     const svg = svgEl('svg', { class: 'q-tinta', 'aria-hidden': 'true' });
     const gTracos = svgEl('g');
@@ -96,25 +96,32 @@ export function montarTinta(cfg) {
     function agendar(questao) {
         pendente = questao;
         clearTimeout(timer);
-        timer = setTimeout(salvar, 700);
+        // Salva logo depois de levantar a caneta (o outro aparelho vê em ~1 s), e mesmo escrevendo
+        // sem parar não passa de 1,5 s sem salvar.
+        if (!desdePrimeiro) desdePrimeiro = Date.now();
+        timer = setTimeout(salvar, Math.max(0, Math.min(300, desdePrimeiro + 1500 - Date.now())));
     }
     // keepalive só ao sair da página: o navegador recusa keepalive com corpo acima de 64 KB, e uma
     // página cheia de traços com pressão passa disso fácil (era o "não consegui salvar").
     async function salvar(saindo = false) {
         clearTimeout(timer);
+        // Um salvamento por vez: com saves frequentes, um PUT mais novo não pode chegar antes do antigo.
+        if (salvando && !saindo) { await salvando.catch(() => {}); if (!pendente) return; }
+        desdePrimeiro = 0;
         const questao = pendente;
         pendente = null;
         if (!questao) return;
         const t = questao[campo] ?? { tracos: [], extra: 0 };
         const body = JSON.stringify({ tracos: t.tracos, extra: t.extra });
         try {
-            const resp = await fetch(questao[campoUrl], {
+            salvando = fetch(questao[campoUrl], {
                 method: 'PUT',
                 // O aparelho que salvou: o outro (PC ou tablet acompanhando) redesenha (AcompanharController).
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Aparelho': ler('aparelho-id', '') },
                 body,
                 keepalive: saindo && body.length < 60000,
             });
+            const resp = await salvando;
             if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         } catch (err) {
             if (saindo) return;

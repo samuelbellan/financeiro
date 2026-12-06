@@ -1143,6 +1143,13 @@ MD;
             ->assertJsonPath('itens.0.campo', 'ir')->assertJsonPath('itens.0.questao', $q1->id)->assertJsonPath('itens.0.rodada', $r->id);
         $this->assertSame([], $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'tablet']))->json('itens'));
 
+        // A mesma busca traz o "onde estou" (o tablet não precisa de outra) e avisa o PC que tem alguém acompanhando.
+        $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'pc']))
+            ->assertJsonPath('ativa.questao', $q1->id)->assertJsonPath('ativa.aparelho', 'pc')->assertJsonPath('espelho_ms', null);
+        $u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'tablet', 'seguindo' => 1]))
+            ->assertJsonPath('ativa.rodada', $r->id)->assertJsonPath('espelho_ms', null); // ele mesmo não conta
+        $this->assertIsInt($u->getJson(route('concursos.acompanhar.tinta', ['desde' => $desde, 'aparelho' => 'pc']))->json('espelho_ms'));
+
         $u->postJson(route('concursos.acompanhar.salvar'), ['fechou' => true] + $aviso)->assertOk();
         $u->getJson(route('concursos.acompanhar'))->assertExactJson(['ativa' => null]);
     }
