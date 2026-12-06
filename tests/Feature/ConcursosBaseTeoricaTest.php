@@ -237,6 +237,17 @@ class ConcursosBaseTeoricaTest extends TestCase
         $this->assertStringContainsString('→ Porque sim.', $nota);
     }
 
+    public function test_citacao_de_lei_no_markdown_vira_no_de_lei(): void
+    {
+        $nos = app(MarkdownLivro::class)->nos("Prazo de 5 dias [[lei6830 8]] e **CDA [[lei6830 2 8]]**.");
+        $linha = $nos[0]['content'];
+
+        $leis = array_values(array_filter($linha, fn ($n) => $n['type'] === 'lei'));
+        $this->assertSame(['lei6830 8', 'lei6830 2 8'], array_column(array_column($leis, 'attrs'), 'ref'));
+        $this->assertSame('Prazo de 5 dias ', $linha[0]['text']);
+        $this->assertStringNotContainsString('[[', json_encode($linha));
+    }
+
     public function test_comando_le_o_plano_e_o_markdown_ao_lado(): void
     {
         $dir = storage_path('framework/testing/base-' . uniqid());

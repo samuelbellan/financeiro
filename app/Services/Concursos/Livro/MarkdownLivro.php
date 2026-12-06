@@ -297,6 +297,25 @@ class MarkdownLivro
             $saida[$k]['text'] = rtrim($saida[$k]['text']);
         }
 
-        return array_values(array_filter($saida, fn ($n) => $n['type'] !== 'text' || $n['text'] !== ''));
+        return $this->citacoes(array_values(array_filter($saida, fn ($n) => $n['type'] !== 'text' || $n['text'] !== '')));
+    }
+
+    /** [[lei6830 40]] no texto vira o nó de citação da lei seca (o mesmo de Documento::emLinha). */
+    private function citacoes(array $nos): array
+    {
+        $saida = [];
+        foreach ($nos as $n) {
+            if ($n['type'] !== 'text' || !str_contains($n['text'], '[[')) {
+                $saida[] = $n;
+                continue;
+            }
+            foreach (preg_split('/(\[\[[^\[\]]+\]\])/u', $n['text'], -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) as $p) {
+                $saida[] = str_starts_with($p, '[[') && str_ends_with($p, ']]')
+                    ? ['type' => 'lei', 'attrs' => ['ref' => trim(substr($p, 2, -2))]]
+                    : ['text' => $p] + $n;
+            }
+        }
+
+        return $saida;
     }
 }

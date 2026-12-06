@@ -10,13 +10,14 @@ use Illuminate\Console\Command;
  * Importa os grifos questão → trecho (storage/concursos/grifos/<materia>/*.jsonl) para o livro:
  *   php artisan concursos:importar-grifos dpen
  * Apaga antes os grifos automáticos da matéria (os antigos verde/rosa/azul e os desta importação);
- * os grifos feitos à mão ficam. Pode rodar de novo.
+ * os grifos feitos à mão ficam. Pode rodar de novo. Com --capitulo=ID, só mexe nesses capítulos.
  */
 class ImportarGrifosCommand extends Command
 {
     protected $signature = 'concursos:importar-grifos {materia : slug do material (dpen, mfin…)}
         {--pasta= : pasta dos .jsonl (padrão storage/concursos/grifos/<materia>)}
-        {--listar : mostra todos os trechos não achados}';
+        {--listar : mostra todos os trechos não achados}
+        {--capitulo=* : só esses capítulos (id): procura e limpa grifos automáticos apenas neles}';
 
     protected $description = 'Grifa no resumo os trechos ligados às questões resolvidas (cor pela última tentativa).';
 
@@ -42,7 +43,8 @@ class ImportarGrifosCommand extends Command
             return self::FAILURE;
         }
 
-        $r = $grifos->importar($material, $linhas, $porArquivo);
+        $somente = array_map('intval', (array) $this->option('capitulo')) ?: null;
+        $r = $grifos->importar($material, $linhas, $porArquivo, $somente);
         $this->info("{$material->titulo}: {$r['questoes']} questões, {$r['trechos']} trechos → {$r['grifos']} grifos em {$r['capitulos']} capítulos; {$r['sem_trecho']} sem trecho (não coberto/anulada).");
         if ($r['sem_questao']) {
             $this->warn(count($r['sem_questao']).' questão(ões) do .jsonl não estão no material: '.implode(', ', array_slice($r['sem_questao'], 0, 15)));
