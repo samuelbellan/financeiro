@@ -87,7 +87,8 @@ class RefazerController extends Controller
 
         $filtradas = $todas
             ->when($f['ids'] ?? null, fn ($c, $ids) => $c->whereIn('id', array_map('intval', explode(',', $ids))))
-            ->when($f['tec'] ?? null, fn ($c, $tec) => $c->whereIn('id_externo', explode(',', $tec)))
+            // "Q123" nas notas do resumo é o número do TEC ou, se a questão não veio do TEC, o id dela (BaseTeorica).
+            ->when($f['tec'] ?? null, fn ($c, $tec) => $c->filter(fn ($q) => in_array((string) ($q->id_externo ?: $q->id),explode(',', $tec), true)))
             ->when($f['secao'] ?? null, fn ($c, $s) => $c->where('secao_id', $s))
             ->when($f['caderno_tec'] ?? null, fn ($c, $id) => $c->filter(fn ($q) => in_array($id, array_column($q->cadernos_tec ?? [], 'id'), true)))
             ->when($f['ponto'] ?? null, fn ($c, $p) => $c->where('ponto_id', $p))
