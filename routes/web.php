@@ -291,6 +291,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::post('/notas-audio/{audio}/verificar', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificar'])->whereNumber('audio')->middleware('throttle:15,1')->name('notas-audio.verificar');
         Route::get('/notas-audio/{audio}', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'arquivo'])->whereNumber('audio')->name('notas-audio.arquivo');
         // Concursos abertos pelo Brasil, com mapa (raspados do PCI Concursos, em cache).
+        Route::get('/notas-audio/{audio}/verificacao', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificacao'])->whereNumber('audio')->name('notas-audio.verificacao');
         Route::get('/buscar', [\App\Http\Controllers\Concursos\BuscaController::class, 'index'])->name('busca.index');
         Route::get('/buscar/dados', [\App\Http\Controllers\Concursos\BuscaController::class, 'dados'])->name('busca.dados');
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
