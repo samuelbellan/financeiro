@@ -917,6 +917,39 @@ MD;
         $this->actingAs($outro)->putJson(route('concursos.material.questoes.comentario.salvar', $q1), ['html' => 'x'])->assertNotFound();
     }
 
+    public function test_comentario_do_gemini_a_pedido_e_substituir_o_do_professor(): void
+    {
+        config(['services.gemini.key' => 'chave-teste']);
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q1->forceFill(['comentario' => "No TEC você marcou A; gabarito B.\n\nComentário do professor: o prazo é curto."])->save();
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [
+            ['text' => 'O prazo é de **cinco dias**.'],
+        ]]]]])]);
+        $url = route('concursos.material.questoes.comentario.gemini', $q1);
+
+        $this->actingAs($this->user)->postJson($url)->assertForbidden(); // antes de responder
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A'])
+            ->assertOk()->assertJson(['gerar_comentario' => false]);
+
+        // Só mostra: o comentário do professor continua.
+        $html = $this->actingAs($this->user)->postJson($url)->assertOk()->json('html');
+        $this->assertStringContainsString('<strong>cinco dias</strong>', $html);
+        $this->assertNull($q1->fresh()->comentario_html);
+
+        // Substituir usa o mesmo texto (sem chamar o Gemini de novo) e tira o do professor.
+        $novo = $this->actingAs($this->user)->putJson(route('concursos.material.questoes.comentario.substituir', $q1))
+            ->assertOk()->assertJsonPath('fonte', 'gemini')->json('html');
+        Http::assertSentCount(1);
+        $this->assertStringContainsString('No TEC você marcou A; gabarito B.', $novo);
+        $this->assertStringContainsString('<strong>cinco dias</strong>', $novo);
+        $this->assertStringNotContainsString('professor', $novo);
+        $this->assertStringContainsString('o prazo é curto', $q1->fresh()->comentario); // original intacto
+
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->postJson($url)->assertNotFound();
+    }
+
     public function test_meus_comentarios_da_questao(): void
     {
         $this->importarQuestoes();

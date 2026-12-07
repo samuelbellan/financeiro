@@ -259,6 +259,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material/questoes/{questao}/trechos', [\App\Http\Controllers\Concursos\RefazerController::class, 'trechos'])->whereNumber('questao')->name('material.questoes.trechos');
         Route::get('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'comentario'])->whereNumber('questao')->name('material.questoes.comentario');
         Route::put('/material/questoes/{questao}/comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarComentario'])->whereNumber('questao')->name('material.questoes.comentario.salvar');
+        Route::post('/material/questoes/{questao}/comentario/gemini', [\App\Http\Controllers\Concursos\RefazerController::class, 'comentarioGemini'])->whereNumber('questao')->name('material.questoes.comentario.gemini');
+        Route::put('/material/questoes/{questao}/comentario/gemini', [\App\Http\Controllers\Concursos\RefazerController::class, 'substituirComentario'])->whereNumber('questao')->name('material.questoes.comentario.substituir');
         Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
         Route::put('/material/questoes/{questao}/tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTinta'])->whereNumber('questao')->name('material.questoes.tinta');
         Route::put('/material/questoes/{questao}/meu-audios', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuAudios'])->whereNumber('questao')->name('material.questoes.meu-audios');
@@ -289,9 +291,9 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::post('/notas-audio', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'store'])->middleware('throttle:30,1')->name('notas-audio.store');
         Route::post('/notas-audio/{audio}/transcrever', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'transcrever'])->whereNumber('audio')->middleware('throttle:20,1')->name('notas-audio.transcrever');
         Route::post('/notas-audio/{audio}/verificar', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificar'])->whereNumber('audio')->middleware('throttle:15,1')->name('notas-audio.verificar');
+        Route::get('/notas-audio/{audio}/verificacao', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificacao'])->whereNumber('audio')->name('notas-audio.verificacao');
         Route::get('/notas-audio/{audio}', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'arquivo'])->whereNumber('audio')->name('notas-audio.arquivo');
         // Concursos abertos pelo Brasil, com mapa (raspados do PCI Concursos, em cache).
-        Route::get('/notas-audio/{audio}/verificacao', [\App\Http\Controllers\Concursos\NotaAudioController::class, 'verificacao'])->whereNumber('audio')->name('notas-audio.verificacao');
         Route::get('/buscar', [\App\Http\Controllers\Concursos\BuscaController::class, 'index'])->name('busca.index');
         Route::get('/buscar/dados', [\App\Http\Controllers\Concursos\BuscaController::class, 'dados'])->name('busca.dados');
         Route::get('/legislacao', [\App\Http\Controllers\Concursos\LeisController::class, 'index'])->name('leis.index');
