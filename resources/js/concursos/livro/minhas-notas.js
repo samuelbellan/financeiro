@@ -3,13 +3,14 @@
 // (enviar, colar ou soltar na folha) que se movem e redimensionam, e notas faladas transcritas.
 // Tudo em unidades da largura da folha (1000), então o desenho e os objetos escalam juntos com a tela.
 // Formato validado de novo no servidor (Documento::limparMinhasNotas): manter igual.
-//   { papel, altura, tracos: [{ c, p, w? }], textos: [{ id, x, y, w, t, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }
+//   { papel, altura, tracos: [{ c, p, w? }], textos: [{ id, x, y, w, t, h?, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }
 import './minhas-notas.css';
 import { LARGURA, caminho, svgEl, tamanho } from '../tinta.js';
 import { segurarCaneta } from '../segurar.js';
 import { montarEstojo, pintarPath, raioBorracha, seguirReta, tracoDa } from '../pena.js';
 import { montarGravador, pintarAudios } from '../nota-ponto.js';
 import { api, el, guardar, ler, novoId } from './util.js';
+import { limparHtml } from './colar-html.js';
 
 const ALTURA_MIN = 1400;
 const ALTURA_MAX = 20000;
@@ -257,7 +258,7 @@ export function montarMinhasNotas(painel, opc) {
         folha.style.height = `${nota.altura / k()}px`;
         svg.setAttribute('viewBox', `0 0 ${LARGURA} ${nota.altura}`);
     }
-    new ResizeObserver(() => { ajustar(); objetos.querySelectorAll('textarea').forEach(altoTexto); }).observe(folha);
+    new ResizeObserver(ajustar).observe(folha);
     function pintarPapel() { folha.dataset.papel = nota.papel; selPapel.value = nota.papel; }
 
     // ---- desenho ----
@@ -274,7 +275,18 @@ export function montarMinhasNotas(painel, opc) {
         const ativo = document.activeElement?.closest?.('.mn-texto');
         return ativo ? textoPorId(ativo.dataset.id) : null;
     }
-    function altoTexto(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
+    // Caixa de texto: editável com formatação. t = texto puro (sempre); h = HTML quando há formatação.
+    const valor = t => t.h ?? t.t;
+    function porNoEditor(ed, t) {
+        if (t.h) ed.innerHTML = limparHtml(t.h); else ed.textContent = t.t;
+        ed._v = valor(t);
+    }
+    function lerDoEditor(ed, tt) {
+        const rico = ed.querySelector('*:not(br)');
+        tt.t = ed.innerText.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '');
+        if (rico) tt.h = ed.innerHTML; else delete tt.h;
+        ed._v = valor(tt);
+    }
 
     function alcas(n, id, canto) {
         const x = el('button', { type: 'button', class: 'mn-x', title: 'Tirar da folha', 'aria-label': 'Tirar da folha', tabindex: -1 }, '✕');
@@ -286,28 +298,38 @@ export function montarMinhasNotas(painel, opc) {
 
     function caixaTexto(t) {
         const n = el('div', { class: 'mn-texto', 'data-id': t.id });
-        const ta = el('textarea', { rows: 1, maxlength: 5000, spellcheck: 'true', 'aria-label': 'Texto da anotação', placeholder: 'Escreva…' });
-        ta.value = t.t;
+        const ed = el('div', { class: 'mn-editor', contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', spellcheck: 'true',
+            'aria-label': 'Texto da anotação (Ctrl+B negrito, Ctrl+I itálico, Ctrl+U sublinhado)', 'data-placeholder': 'Escreva…' });
+        porNoEditor(ed, t);
         let antes = null;
-        ta.addEventListener('focus', () => { antes = foto(); ultimoTexto = t.id; pintarBarra(); });
-        ta.addEventListener('input', () => {
+        ed.addEventListener('focus', () => { antes = foto(); ultimoTexto = t.id; pintarBarra(); });
+        ed.addEventListener('input', () => {
             const tt = textoPorId(t.id);
             if (!tt) return;
             if (antes) { desfazer.push(antes); refazer.length = 0; antes = null; pintarBarra(); }
-            tt.t = ta.value;
-            altoTexto(ta);
-            const fundo = tt.y + ta.offsetHeight * k();
+            lerDoEditor(ed, tt);
+            const fundo = tt.y + ed.offsetHeight * k();
             if (fundo > nota.altura - 200) { crescerAte(fundo); ajustar(); }
             agendar();
         });
-        ta.addEventListener('blur', () => {
+        // Colar dentro da caixa: entra com a formatação de origem, já limpa.
+        ed.addEventListener('paste', e => {
+            const cd = e.clipboardData;
+            if (!cd || [...cd.files].some(f => f.type.startsWith('image/'))) return; // imagem: a folha cuida
+            const html = cd.getData('text/html');
+            const limpo = html ? limparHtml(html) : '';
+            e.preventDefault();
+            if (limpo) document.execCommand('insertHTML', false, limpo);
+            else document.execCommand('insertText', false, cd.getData('text/plain'));
+        });
+        ed.addEventListener('blur', () => {
             antes = null;
             setTimeout(pintarBarra, 0);
             const tt = textoPorId(t.id);
             if (tt && !tt.t.trim()) { nota.textos = nota.textos.filter(x => x.id !== t.id); n.remove(); agendar(); }
         });
-        ta.addEventListener('keydown', e => { if (e.key === 'Escape') ta.blur(); });
-        n.append(ta);
+        ed.addEventListener('keydown', e => { if (e.key === 'Escape') ed.blur(); });
+        n.append(ed);
         alcas(n, t.id, false);
         return n;
     }
@@ -328,11 +350,10 @@ export function montarMinhasNotas(painel, opc) {
             ids.add(t.id);
             let n = objetos.querySelector(`.mn-texto[data-id="${t.id}"]`);
             if (!n) { n = caixaTexto(t); objetos.append(n); }
-            const ta = n.querySelector('textarea');
-            if (ta.value !== t.t) ta.value = t.t;
+            const ed = n.querySelector('.mn-editor');
+            if (ed._v !== valor(t)) porNoEditor(ed, t);
             n.className = `mn-texto ${t.c ?? ''} g${t.g ?? 2}`;
             pos(n, t);
-            altoTexto(ta);
         }
         for (const im of nota.imagens) {
             ids.add(im.id);
@@ -354,17 +375,21 @@ export function montarMinhasNotas(painel, opc) {
         agendar();
     }
 
-    function novoTexto({ x = 40, y, t = '', focar = false }) {
+    function novoTexto({ x = 40, y, t = '', h = null, w = 620, focar = false }) {
         marcar();
-        const caixa = { id: novoId(), x, y, w: Math.max(120, Math.min(620, LARGURA - x - 20)), t };
+        const caixa = { id: novoId(), x, y, w: Math.max(120, Math.min(w, LARGURA - x - 20)), t };
+        if (h) caixa.h = h;
         if (cor !== 'preto') caixa.c = cor;
         if (espessura !== 2) caixa.g = espessura;
         nota.textos.push(caixa);
         crescerAte(y + LINHA * 2);
         pintarObjetos();
+        const ed = objetos.querySelector(`.mn-texto[data-id="${caixa.id}"] .mn-editor`);
+        if (h && ed) lerDoEditor(ed, caixa); // o texto puro sai do que a caixa mostra
+        if (ed) crescerAte(y + ed.offsetHeight * k() + LINHA);
         ajustar();
-        if (t) agendar();
-        if (focar) objetos.querySelector(`.mn-texto[data-id="${caixa.id}"] textarea`)?.focus({ preventScroll: true });
+        if (t || h) agendar();
+        if (focar) ed?.focus({ preventScroll: true });
         return caixa;
     }
     function mudarTexto(t, mudanca) {
@@ -450,7 +475,11 @@ export function montarMinhasNotas(painel, opc) {
         if (imgs.length) { e.preventDefault(); porImagens(imgs); return; }
         if (e.target.closest?.('input, textarea, [contenteditable=true]')) return;
         const txt = e.clipboardData?.getData('text/plain')?.trim();
-        if (txt) { e.preventDefault(); novoTexto({ t: txt.slice(0, 5000), y: Math.max(topoVisivel(), 0) }); }
+        const h = limparHtml(e.clipboardData?.getData('text/html') ?? '');
+        if (!txt && !h) return;
+        e.preventDefault();
+        // Colado na folha: vira uma caixa larga com a formatação de origem (negrito, listas, títulos…).
+        novoTexto({ t: txt ?? '', h: h || null, w: h ? 940 : 620, y: Math.max(topoVisivel(), 0) });
     });
     document.addEventListener('keydown', e => {
         if (!abaAberta() || e.target.closest?.('input, textarea, select, [contenteditable=true], [contenteditable=plaintext-only]')) return;
@@ -479,7 +508,7 @@ export function montarMinhasNotas(painel, opc) {
         const apagaCaneta = e.pointerType === 'pen' && (e.buttons & 34);
         if ((tinta() || apagaCaneta) && podeDesenhar(e)) { iniciarTraco(e, apagaCaneta || ferramenta === 'borracha'); return; }
 
-        if (ferramenta === 'mover' && obj && !alvo.closest('textarea:focus')) { iniciarArrasto(e, obj.dataset.id, 'mover'); return; }
+        if (ferramenta === 'mover' && obj && !alvo.closest('.mn-editor:focus')) { iniciarArrasto(e, obj.dataset.id, 'mover'); return; }
         if (ferramenta === 'mover' && !obj) selecionar(null);
         if (ferramenta === 'texto' && !obj) gesto = { tipo: 'toque', id: e.pointerId, x0: e.clientX, y0: e.clientY, e };
     }, true);
@@ -610,7 +639,7 @@ export function montarMinhasNotas(painel, opc) {
     mostrarAudios();
     pintarBarra();
     ajustar();
-    requestAnimationFrame(() => { objetos.querySelectorAll('textarea').forEach(altoTexto); ajustar(); });
+    requestAnimationFrame(ajustar);
     if (opc.marca) opc.marca.hidden = vazia(nota);
     status.textContent = vazia(nota) ? '' : 'Tudo salvo';
     return { salvar };
