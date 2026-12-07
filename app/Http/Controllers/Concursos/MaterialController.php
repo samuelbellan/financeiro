@@ -7,6 +7,7 @@ use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
+use App\Models\Concursos\MaterialRodada;
 use App\Services\Concursos\DesempenhoQuestoes;
 use App\Services\Concursos\PainelRevisoes;
 use Illuminate\Http\JsonResponse;
@@ -51,8 +52,9 @@ class MaterialController extends Controller
         $adicionados = $painel->adicionados($cadernos);
         $feitos = $painel->feitos($cadernos, $questoes);
         $semana = $painel->semana($userId, $cadernos, $questoes, $porId, min(520, max(0, $request->integer('semana'))));
+        $emAndamento = MaterialRodada::emAndamento($userId);
 
-        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'desempenho', 'adicionados', 'feitos', 'semana'));
+        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'desempenho', 'adicionados', 'feitos', 'semana', 'emAndamento'));
     }
 
     public function store(Request $request): RedirectResponse

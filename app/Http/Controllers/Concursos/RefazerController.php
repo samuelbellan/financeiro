@@ -168,6 +168,7 @@ class RefazerController extends Controller
             'disponiveis' => $filtradas->count(),
             'fila' => $fila->map(fn ($q) => $visualizar ? $this->paraVer($q) : $this->paraTela($q))->all(),
             'visualizar' => $visualizar,
+            'emAndamento' => $fila->isEmpty() ? MaterialRodada::emAndamento($request->user()->id) : collect(),
         ]);
     }
 

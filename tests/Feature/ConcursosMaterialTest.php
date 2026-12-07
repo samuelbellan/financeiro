@@ -630,6 +630,32 @@ MD;
         $this->actingAs($outro)->get($rodadaUrl)->assertNotFound();
     }
 
+    public function test_rodada_pela_metade_aparece_em_andamento_sem_depender_do_acompanhar(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        foreach ([$q1, $q2] as $q) {
+            $q->forceFill(['cadernos_tec' => [['id' => '900', 'nome' => 'C01. INV (Teste)', 'data' => '2026-11-20', 'errou' => true]]])->save();
+        }
+        $u = $this->actingAs($this->user);
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'fila', 'iniciar' => 1]))->assertRedirect();
+        $rodada = \App\Models\Concursos\MaterialRodada::sole();
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A', 'rodada' => $rodada->id])->assertOk();
+        \Illuminate\Support\Facades\Cache::flush(); // o "acompanhar" já expirou (aparelhos largados abertos)
+
+        $continuar = route('concursos.material.rodada', [$material, $rodada]);
+        $u->get(route('concursos.revisoes'))->assertOk()
+            ->assertSee('Em andamento')->assertSee('1/2 respondidas')->assertSee($continuar)->assertSee('Continuar de onde parou');
+        $outra = Material::create(['user_id' => $this->user->id, 'slug' => 'outra', 'titulo' => 'Outra matéria']);
+        $u->get(route('concursos.material.refazer', $outra))->assertOk()->assertSee('Continuar de onde parou')->assertSee($continuar);
+
+        // Terminada, sai da lista.
+        $u->postJson(route('concursos.material.questoes.responder', $q2), ['resposta' => 'E', 'rodada' => $rodada->id])->assertOk();
+        $u->get(route('concursos.revisoes'))->assertOk()->assertDontSee('Continuar de onde parou');
+    }
+
     /** q1 (ME, gabarito B) errada e q2 (CE, gabarito E) certa no caderno 900. */
     private function cadernoComCertaEErrada(): Material
     {

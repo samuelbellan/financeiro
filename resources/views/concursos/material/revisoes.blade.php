@@ -113,6 +113,7 @@
         <button class="btn" type="submit">Buscar cadernos novos do TEC</button>
     </form>
 </div>
+@include('concursos.material._em_andamento')
 <div class="acompanhar" data-acompanhar hidden>
     <div><b>📖 Você está com <q data-ac-titulo></q> aberta</b><br><span data-ac-info></span></div>
     <div class="acoes">
@@ -124,13 +125,14 @@
 <section class="card fila" aria-labelledby="adicionados-titulo">
     <div class="secao-titulo"><h2 id="adicionados-titulo">Últimos cadernos adicionados</h2></div>
     @forelse ($adicionados as $c)
-        <a class="fila-item" href="{{ $abrir($c, $c['feitas'] ? 'erradas_tec' : 'todas') }}" data-escolher="{{ $escolha($c) }}">
+        @php $aberta = $emAndamento->firstWhere('caderno_tec', $c['id']); @endphp
+        <a class="fila-item" href="{{ $aberta['url'] ?? $abrir($c, $c['feitas'] ? 'erradas_tec' : 'todas') }}" @unless ($aberta) data-escolher="{{ $escolha($c) }}" @endunless>
             <span class="etq neutra" title="questões no caderno">{{ $c['total'] }} q</span>
             <span class="fila-texto">
                 <b>{{ $c['nome'] }}</b>
                 <span><i class="ponto-cor" style="background: {{ $c['material']->cor() }}"></i>{{ $c['material']->titulo }} · adicionado {{ $quando($c['adicionado']) }} · {{ $c['feitas'] ? $c['tec_pct'] . '% no TEC' : 'para fazer no app' }}</span>
             </span>
-            <span class="fila-ir">Abrir →</span>
+            <span class="fila-ir">{{ $aberta ? 'Continuar →' : 'Abrir →' }}</span>
         </a>
     @empty
         <div class="fila-vazia">Nenhum caderno do TEC ainda.</div>
@@ -299,6 +301,9 @@
     box.querySelector('[data-ac-abrir]').href = url(false);
     box.querySelector('[data-ac-seguir]').href = url(true);
     box.hidden = false;
+    document.querySelector(`[data-andamento-rodada="${d.rodada}"]`)?.remove(); // já está no aviso de cima
+    const lista = document.querySelector('.em-andamento');
+    if (lista && !lista.querySelector('[data-andamento-rodada]')) lista.remove();
 })();
 (() => {
     const dlg = document.querySelector('[data-escolha]'), form = dlg.querySelector('form');
