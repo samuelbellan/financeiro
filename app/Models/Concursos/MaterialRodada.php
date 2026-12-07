@@ -69,6 +69,34 @@ class MaterialRodada extends ConcursosModel
         return in_array($questaoId, array_map('intval', $this->questoes), true);
     }
 
+    /**
+     * Rodadas começadas e não terminadas (dos últimos 30 dias), da mexida mais recente para a mais antiga.
+     * Vem do banco, não do "acompanhar" (que some 20 min depois de a página parar de avisar): assim dá para
+     * continuar de qualquer aparelho mesmo depois de largar o PC e o tablet abertos.
+     *
+     * @return Collection<int, array{id:int, titulo:string, materia:string, cor:string, feitas:int, de:int, quando:\Carbon\CarbonInterface, url:string, caderno_tec:?string, teste:bool}>
+     */
+    public static function emAndamento(int $userId, int $n = 4): Collection
+    {
+        return self::with('material')->where('user_id', $userId)->whereNull('terminada_em')
+            ->where('created_at', '>=', now()->subDays(30))->get()
+            ->filter(fn (self $r) => $r->material !== null)
+            ->map(function (self $r) {
+                $teste = $r->modo === 'teste';
+                $feitas = $teste ? count(array_filter((array) ($r->respostas ?? []), fn ($v) => $v !== null && $v !== ''))
+                    : $r->respostas()->count();
+                $ultima = $teste ? $r->updated_at : ($r->tentativas()->max('created_at') ?? $r->created_at);
+
+                return [
+                    'id' => $r->id, 'titulo' => $r->titulo, 'materia' => $r->material->titulo, 'cor' => $r->material->cor(),
+                    'feitas' => $feitas, 'de' => count($r->questoes ?? []), 'teste' => $teste, 'caderno_tec' => $r->caderno_tec,
+                    'quando' => \Illuminate\Support\Carbon::parse($ultima)->timezone(config('concursos.fuso')),
+                    'url' => route('concursos.material.rodada', [$r->material_id, $r]),
+                ];
+            })
+            ->sortByDesc(fn ($r) => $r['quando']->timestamp)->take($n)->values();
+    }
+
     /** Fecha a rodada quando todas as questões já têm resposta. */
     public function fecharSeCompleta(): void
     {

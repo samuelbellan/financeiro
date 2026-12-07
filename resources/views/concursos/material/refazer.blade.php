@@ -299,6 +299,7 @@
 </nav>
 
 @if (!$fila)
+    @include('concursos.material._em_andamento')
     @include('concursos.material._questoes_painel')
 @else
     @isset($rodada)
