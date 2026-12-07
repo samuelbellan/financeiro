@@ -3,6 +3,7 @@
 namespace App\Services\Concursos;
 
 use App\Models\Concursos\MaterialQuestao;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -50,16 +51,77 @@ TXT;
     /** HTML gerado e salvo na questão, ou null se o Gemini não respondeu. */
     public function gerar(MaterialQuestao $q): ?string
     {
+        $gemini = $this->html($q);
+        if ($gemini === null) {
+            return null;
+        }
+        $html = HtmlComentario::deTexto($q->comentario) . $gemini;
+        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini'])->save();
+
+        return $html;
+    }
+
+    /**
+     * Comentário novo do Gemini só para ver ao lado do atual (não salva na questão). Fica guardado
+     * alguns dias para "Substituir" usar o mesmo texto que o aluno leu.
+     */
+    public function sugerir(MaterialQuestao $q): ?string
+    {
+        $html = $this->html($q);
+        if ($html !== null) {
+            Cache::put(self::chaveSugestao($q), $html, now()->addDays(7));
+        }
+
+        return $html;
+    }
+
+    /** Sugestão guardada por sugerir(), se ainda houver. */
+    public static function sugestao(MaterialQuestao $q): ?string
+    {
+        return Cache::get(self::chaveSugestao($q));
+    }
+
+    /**
+     * Troca o comentário do professor pelo do Gemini (o sugerido, ou um novo). Ficam só as linhas do
+     * conversor ("No TEC você marcou…", "Assunto: …"); o texto do caderno continua em comentario.
+     */
+    public function substituir(MaterialQuestao $q): ?string
+    {
+        $gemini = self::sugestao($q) ?? $this->html($q);
+        if ($gemini === null) {
+            return null;
+        }
+        $html = HtmlComentario::deTexto(self::cabecalho($q->comentario)) . $gemini;
+        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini'])->save();
+        Cache::forget(self::chaveSugestao($q));
+
+        return $html;
+    }
+
+    /** Só as linhas que o conversor do TEC põe no comentário (o que marcou, o assunto). */
+    public static function cabecalho(?string $comentario): string
+    {
+        return collect(preg_split('/\R/u', (string) $comentario))
+            ->map(fn ($l) => trim($l))
+            ->filter(fn ($l) => preg_match('/^(No TEC você marcou|Ainda não feita no TEC|Assunto:)/u', $l))
+            ->implode("\n\n");
+    }
+
+    private static function chaveSugestao(MaterialQuestao $q): string
+    {
+        return "concursos:comentario-gemini:{$q->id}";
+    }
+
+    /** O comentário do Gemini em HTML limpo, com o título, ou null se ele não respondeu. */
+    private function html(MaterialQuestao $q): ?string
+    {
         $md = $this->perguntar($q);
         if ($md === null) {
             return null;
         }
-        $html = HtmlComentario::deTexto($q->comentario)
-            . '<h4>Comentário (gerado pelo Gemini)</h4>'
-            . HtmlComentario::limpar(Str::markdown($md, ['html_input' => 'strip', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]));
-        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini'])->save();
 
-        return $html;
+        return '<h4>Comentário (gerado pelo Gemini)</h4>'
+            . HtmlComentario::limpar(Str::markdown($md, ['html_input' => 'strip', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]));
     }
 
     /** O pedido da questão: dados da questão e o roteiro do comentário. */

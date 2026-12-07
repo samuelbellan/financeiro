@@ -195,6 +195,12 @@
     .com-barra .ferr { display: flex; gap: 4px; flex-wrap: wrap; }
     .com-barra[hidden], .com-barra [hidden] { display: none; }
     .com-barra .dica { font-size: 12px; color: var(--muted); margin-left: auto; }
+    .com-sugestao { margin-top: 10px; border: 1px dashed var(--accent); border-radius: 8px; padding: 8px 10px; }
+    .com-sugestao[hidden] { display: none; }
+    .com-sugestao-tit { font-size: 12px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+    .com-sug-corpo { font-size: calc(14px * var(--leitura-tam, 1)); line-height: 1.5; max-height: 520px; overflow: auto; }
+    .com-sug-corpo p, .com-sug-corpo ul, .com-sug-corpo ol, .com-sug-corpo blockquote { margin: 0 0 .55em; } .com-sug-corpo ul, .com-sug-corpo ol { padding-left: 20px; }
+    .com-sug-corpo h4 { display: none; } .com-sug-corpo blockquote { padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
     a.lei { font-weight: 600; text-decoration: underline dotted; text-underline-offset: 3px; }
     .rodada-topo { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--muted); margin-bottom: 10px; }
@@ -414,6 +420,12 @@
                         <button type="button" class="btn mini" data-ouvir="[data-com]" data-ouvir-titulo="Comentário" aria-pressed="false" title="Ouvir o comentário">🔊 Ouvir</button>
                         <button type="button" class="btn mini" data-com-editar>✎ Editar</button>
                         <button type="button" class="btn mini" data-com-gerar hidden>✨ Gerar com o Gemini</button>
+                        <button type="button" class="btn mini" data-com-sugerir title="Pede ao Gemini um comentário novo, para ler abaixo do atual (não troca nada)">✨ Comentário do Gemini</button>
+                        <button type="button" class="btn mini" data-com-substituir hidden title="Troca o comentário do professor pelo do Gemini (Editar e apagar tudo volta ao do caderno)">⇄ Substituir pelo do Gemini</button>
+                    </div>
+                    <div class="com-sugestao" data-com-sugestao hidden>
+                        <div class="com-sugestao-tit">Comentário do Gemini <span class="muted small">· não salvo</span></div>
+                        <div class="com-sug-corpo" data-com-sugestao-corpo></div>
                     </div>
                     <div class="com-barra" data-com-edit hidden>
                         <div class="ferr">
@@ -1128,9 +1140,45 @@
         com.box.hidden = false;
         com.box.open = !r.ponto || !!r.gerar_comentario;
         com.gerar.hidden = true;
+        sug.box.hidden = true; sug.corpo.replaceChildren(); sug.trocar.hidden = true;
+        sug.pedir.disabled = false; sug.pedir.textContent = '✨ Comentário do Gemini';
         pintarComentario();
         if (r.gerar_comentario) gerarComentario(q);
     }
+    // Comentário do Gemini a pedido (mesmo com comentário de professor): aparece abaixo, sem salvar;
+    // "Substituir" troca o comentário da questão por ele.
+    const sug = { pedir: $('[data-com-sugerir]'), trocar: $('[data-com-substituir]'), box: $('[data-com-sugestao]'), corpo: $('[data-com-sugestao-corpo]') };
+    async function enviarGemini(q, metodo) {
+        const corpo = new FormData(); corpo.append('_token', token);
+        if (metodo === 'PUT') corpo.append('_method', 'PUT');
+        try {
+            const resp = await fetch(q.comentario + '/gemini', { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            return resp.ok ? await resp.json() : null;
+        } catch (err) { return null; }
+    }
+    sug.pedir.addEventListener('click', async () => {
+        const q = com.q; if (!q) return;
+        sug.pedir.disabled = true; sug.pedir.textContent = '✨ Gerando…'; sug.trocar.hidden = true;
+        const d = await enviarGemini(q, 'POST');
+        if (com.q !== q) return; // já passou para outra questão
+        sug.pedir.disabled = false; sug.pedir.textContent = '✨ Gerar de novo';
+        if (!d?.html) { alert('Não consegui gerar o comentário do Gemini agora.'); return; }
+        sug.corpo.innerHTML = d.html; // limpo no servidor (HtmlComentario)
+        sug.box.hidden = false; sug.trocar.hidden = false;
+        com.box.open = true;
+    });
+    sug.trocar.addEventListener('click', async () => {
+        const q = com.q; if (!q) return;
+        if (!confirm('Trocar o comentário desta questão pelo do Gemini? (Editar e apagar tudo volta ao do caderno.)')) return;
+        sug.trocar.disabled = true;
+        const d = await enviarGemini(q, 'PUT');
+        sug.trocar.disabled = false;
+        if (com.q !== q) return;
+        if (!d?.html) { alert('Não consegui substituir o comentário.'); return; }
+        com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
+        sug.box.hidden = true; sug.trocar.hidden = true; sug.pedir.textContent = '✨ Comentário do Gemini';
+        pintarComentario();
+    });
     async function gerarComentario(q) {
         com.ver.hidden = true;
         com.corpo.classList.add('carregando');

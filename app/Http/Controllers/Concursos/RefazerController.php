@@ -671,6 +671,35 @@ class RefazerController extends Controller
     }
 
     /**
+     * Comentário novo do Gemini para ler ao lado do atual (mesmo que o caderno tenha comentário de
+     * professor). Não troca nada: "Substituir" (substituirComentario) é que salva. Só depois de responder.
+     */
+    public function comentarioGemini(Request $request, MaterialQuestao $questao, ComentarioGemini $gemini): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        abort_unless($questao->tentativas()->where('user_id', $request->user()->id)->exists(), 403);
+
+        $html = $gemini->sugerir($questao);
+
+        return $html === null
+            ? response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503)
+            : response()->json(['html' => $html]);
+    }
+
+    /** Troca o comentário do professor pelo do Gemini (o já sugerido ou um novo). "Editar" e apagar tudo volta ao do caderno. */
+    public function substituirComentario(Request $request, MaterialQuestao $questao, ComentarioGemini $gemini): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        abort_unless($questao->tentativas()->where('user_id', $request->user()->id)->exists(), 403);
+
+        if ($gemini->substituir($questao) === null) {
+            return response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503);
+        }
+
+        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte]);
+    }
+
+    /**
      * Adianta o Gemini (grifos, porquê, corrigida e comentário) enquanto a questão é lida. Não devolve
      * nada da questão, então pode ser chamado antes da resposta; a tela não espera o retorno.
      */
