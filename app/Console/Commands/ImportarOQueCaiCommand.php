@@ -13,6 +13,7 @@ use Illuminate\Console\Command;
  * Formato: {material, fonte, fonte_titulo, partes: [{capitulo (título exato), titulo, norma, total,
  * em_uma_frase, temas: [{titulo, qtd, regra, macete, como_cai[], exemplos[]}],
  * pegadinhas: [{errado, certo, fonte}], bancas: [{banca, estilo}], desatualizadas[]}]}.
+ * Cada exemplo é texto ou {rotulo, chaves: [chave da questão no material]}: com chave o chip abre a questão.
  * Reimportar a mesma fonte troca só as partes dela; partes de outras fontes no capítulo ficam.
  */
 class ImportarOQueCaiCommand extends Command

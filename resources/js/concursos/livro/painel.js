@@ -102,13 +102,17 @@ function urlQuestoes(s) {
     return cap ? new URL(cap.href, location.href) : null;
 }
 
-function montarGavetaErros(alvo, secoes) {
+// Modal com a tela de refazer embutida (iframe): serve ao selo de erros da seção e aos chips da aba
+// "O que realmente cai". Montado na primeira abertura.
+let modalQ = null;
+function modalQuestoes() {
+    if (modalQ) return modalQ;
     const dlg = el('dialog', { class: 'modal-questoes', 'aria-labelledby': 'mq-titulo' });
     const titulo = el('h2', { id: 'mq-titulo' });
     const sub = el('small');
     const expandir = el('a', { class: 'btn mini', title: 'Abrir as questões em página própria' }, '⤢ Expandir');
     const fechar = el('button', { type: 'button', class: 'btn mini', 'aria-label': 'Fechar' }, '✕');
-    const quadro = el('iframe', { title: 'Questões da seção' });
+    const quadro = el('iframe', { title: 'Questões' });
     // Skeleton no formato de uma questão enquanto a tela carrega dentro do modal.
     const cartao = () => el('div', { class: 'c' }, el('div', { class: 'esqueleto l t' }), el('div', { class: 'esqueleto l' }), el('div', { class: 'esqueleto l', style: 'width:85%' }),
         el('div', { class: 'esqueleto o' }), el('div', { class: 'esqueleto o' }), el('div', { class: 'esqueleto o' }));
@@ -121,6 +125,21 @@ function montarGavetaErros(alvo, secoes) {
     // Espera a animação de saída antes de descarregar a tela de dentro.
     dlg.addEventListener('close', () => { document.body.style.overflow = ''; setTimeout(() => { if (!dlg.open) quadro.src = 'about:blank'; }, 300); });
 
+    modalQ = (url, textoSub, textoTitulo) => {
+        sub.textContent = textoSub;
+        titulo.textContent = textoTitulo;
+        expandir.href = url.href;
+        const embutido = new URL(url); embutido.searchParams.set('embed', '1');
+        dlg.classList.add('carregando');
+        quadro.src = embutido.href;
+        document.body.style.overflow = 'hidden';
+        dlg.showModal();
+        fechar.focus();
+    };
+    return modalQ;
+}
+
+function montarGavetaErros(alvo, secoes) {
     alvo.addEventListener('mousedown', e => { if (e.target.closest('.badge-erros')) e.preventDefault(); });
     alvo.addEventListener('click', e => {
         const b = e.target.closest('.badge-erros');
@@ -129,15 +148,17 @@ function montarGavetaErros(alvo, secoes) {
         const s = secoes().find(x => x.id === b.dataset.secao);
         const url = s && urlQuestoes(s);
         if (!url) return;
-        sub.textContent = `${s.num} · ${s.total.size} ${s.total.size === 1 ? 'questão' : 'questões'}`;
-        titulo.textContent = s.titulo;
-        expandir.href = url.href;
-        const embutido = new URL(url); embutido.searchParams.set('embed', '1');
-        dlg.classList.add('carregando');
-        quadro.src = embutido.href;
-        document.body.style.overflow = 'hidden';
-        dlg.showModal();
-        fechar.focus();
+        modalQuestoes()(url, `${s.num} · ${s.total.size} ${s.total.size === 1 ? 'questão' : 'questões'}`, s.titulo);
+    });
+
+    // Aba "O que realmente cai": chip de prova com questão no banco abre a questão no mesmo modal.
+    document.querySelector('.o-que-cai')?.addEventListener('click', e => {
+        const b = e.target.closest('[data-oqc-questoes]');
+        if (!b) return;
+        const url = new URL(b.dataset.oqcQuestoes, location.href);
+        const n = (url.searchParams.get('ids') ?? '').split(',').filter(Boolean).length;
+        const tema = b.closest('.oqc-tema')?.querySelector('h4')?.lastChild?.textContent?.trim() ?? '';
+        modalQuestoes()(url, `${b.dataset.rotulo}${n > 1 ? ` · ${n} questões` : ''}`, tema || 'Questão de prova');
     });
 }
 

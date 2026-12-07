@@ -6,6 +6,11 @@
     // Nível pela fatia das questões ou pela distância do tema mais cobrado (caderno grande espalha tudo).
     $nivel = fn ($pct, $rel) => ($pct >= 40 || $rel >= 75) ? ['Cai muito', 'muito'] : (($pct >= 20 || $rel >= 35) ? ['Cai bem', 'bem'] : ['Às vezes', 'vezes']);
     $fontes = collect($partes)->pluck('fonte_titulo')->filter()->unique()->values();
+    // Exemplo é texto ou {rotulo, chaves}; com questão no banco o chip abre a questão no modal.
+    $oqcIds ??= [];
+    $refazer = route('concursos.material.refazer', $capitulo->material_id);
+    $urlQ = fn ($ex) => ($ids = collect(is_array($ex) ? ($ex['chaves'] ?? []) : [])->map(fn ($c) => $oqcIds[$c] ?? null)->filter()->unique()->values())->isEmpty()
+        ? null : $refazer . '?' . http_build_query(['ids' => $ids->implode(','), 'situacao' => 'todas', 'iniciar' => 1, 'qtd' => 200]);
 @endphp
 <section class="o-que-cai" id="painel-cai" role="tabpanel" aria-labelledby="aba-cai">
     <header class="oqc-topo">
@@ -57,7 +62,10 @@
                         <ul class="oqc-como">@foreach ($t['como_cai'] as $c)<li>{!! $md($c) !!}</li>@endforeach</ul>
                     @endif
                     @if (!empty($t['exemplos']))
-                        <p class="oqc-exemplos">@foreach ($t['exemplos'] as $ex)<span class="etq neutra">{{ $ex }}</span>@endforeach</p>
+                        <p class="oqc-exemplos">@foreach ($t['exemplos'] as $ex)
+                            @php $rotulo = is_array($ex) ? ($ex['rotulo'] ?? '') : $ex; $url = $urlQ($ex); @endphp
+                            @if ($url)<button type="button" class="etq neutra oqc-q" data-oqc-questoes="{{ $url }}" data-rotulo="{{ $rotulo }}" title="Abrir a questão">{{ $rotulo }}</button>@else<span class="etq neutra">{{ $rotulo }}</span>@endif
+                        @endforeach</p>
                     @endif
                 </section>
             @endforeach
