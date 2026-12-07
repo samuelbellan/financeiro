@@ -33,6 +33,8 @@ export function montarTinta(cfg) {
     // Ferramenta desta área (caneta, marca-texto ou borracha); espessura e cor vêm do estojo comum (pena.js).
     let ferramenta = ['caneta', 'marca'].includes(ler(`${chave}-pena`)) ? ler(`${chave}-pena`) : 'caneta';
     let borracha = false;
+    let zoom = 1;             // da página de largura fixa
+    let fluido = false;       // tela estreita: texto flui, sem tinta
     let q = null;             // questão atual (q[campo] = { tracos, extra })
     let historico = [];       // estados anteriores para desfazer
     let atual = null;         // gesto em andamento
@@ -72,8 +74,8 @@ export function montarTinta(cfg) {
     function desfazer() { if (historico.length) definir(historico.pop(), false); }
 
     function pintarBarra() {
-        if (cfg.paletaSempre) paleta.classList.toggle('desligada', !ligado);
-        else paleta.hidden = !ligado;
+        if (cfg.paletaSempre) { paleta.classList.toggle('desligada', !ligado); paleta.hidden = fluido; }
+        else paleta.hidden = !ligado || fluido;
         botao?.setAttribute('aria-pressed', String(ligado));
         area.classList.toggle('caneta-ligada', ligado);
         if (!ligado && !cfg.paletaSempre) estojo.fechar();
@@ -171,15 +173,26 @@ export function montarTinta(cfg) {
     new ResizeObserver(ajustar).observe(area);
 
     // ---- página de largura fixa (cfg.largura) ----
-    let zoom = 1;
+    // Em tela estreita (celular) a página fixa ficaria reduzida a letra miúda: aí o texto volta a fluir
+    // na largura da tela e a tinta some (cairia fora das palavras); a caneta fica desligada ali.
     if (cfg.largura) {
-        area.classList.add('pagina-fixa');
-        area.style.width = `${cfg.largura}px`;
         const pai = area.parentElement;
+        const minimo = cfg.fluidoAbaixo ?? 560; // px livres abaixo dos quais o texto flui
         const encaixar = () => {
             const cs = getComputedStyle(pai);
             const livre = pai.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
             if (livre <= 0) return; // escondida (diálogo fechado)
+            const flui = livre < minimo;
+            if (flui !== fluido || !area.classList.contains(flui ? 'tinta-fluida' : 'pagina-fixa')) {
+                fluido = flui;
+                area.classList.toggle('pagina-fixa', !fluido);
+                area.classList.toggle('tinta-fluida', fluido);
+                area.style.width = fluido ? '' : `${cfg.largura}px`;
+                if (fluido) { zoom = 1; area.style.zoom = ''; if (botao) botao.hidden = true; pintarBarra(); ajustar(); return; }
+                if (botao) botao.hidden = false;
+                pintarBarra();
+            }
+            if (fluido) return;
             const z = Math.round(Math.max(0.3, Math.min(cfg.zoomMax ?? 4, livre / cfg.largura)) * 1000) / 1000;
             if (z === zoom && area.style.zoom) return;
             zoom = z;
@@ -197,7 +210,7 @@ export function montarTinta(cfg) {
         const k = LARGURA / (r.width || LARGURA); // unidades por px da tela (com o zoom da página fixa)
         return [Math.round((e.clientX - r.left) * k * 10) / 10, Math.round((e.clientY - r.top) * k * 10) / 10];
     };
-    const pronto = () => ativo() && q && !editando();
+    const pronto = () => ativo() && q && !editando() && !fluido;
     const podeDesenhar = e => pronto() && (
         (ligado && (e.pointerType === 'pen' || (e.pointerType === 'mouse' && e.button === 0)))
         || (cfg.penSempre && e.pointerType === 'pen'));
