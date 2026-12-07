@@ -526,6 +526,18 @@ export function contextoDaNota(extra = {}) {
 /** Correções já pedidas nesta página, por id do áudio (a lista é repintada a toda hora). */
 const verificacoes = new Map();
 
+/** A correção guardada no servidor para o áudio, ou null (sem correção / sem conexão). */
+async function buscarVerificacao(c, id) {
+    try {
+        const r = await fetch(`${c.url}/${id}/verificacao`, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+        if (!r.ok) return null;
+        const j = await r.json();
+        return j?.html ? j : null;
+    } catch (e) {
+        return null;
+    }
+}
+
 function porNoTexto(area, txt) {
     if (typeof area === 'function') { area(txt); return; }
     area.value = area.value.replace(/\s+$/u, '') + (area.value.trim() ? '\n\n' : '') + txt;
@@ -558,7 +570,7 @@ export function pintarAudios(caixa, nota, area, status, repintar, contexto = nul
             const bV = (rotulo, dica, fn) => { const b = el('button', { type: 'button', title: dica }, rotulo); b.addEventListener('click', fn); acoesV.append(b); };
             bV('↧ Pôr no texto', 'Copiar a correção para o texto da nota', () => porNoTexto(area, 'Correção do Gemini:\n' + corpoV.innerText.trim()));
             bV('↻ De novo', 'Pedir outra correção', () => verificar(true));
-            bV('✕', 'Esconder a correção', () => { verificacoes.delete(a.id); caixaVerif.hidden = true; });
+            bV('✕', 'Esconder a correção', () => { verificacoes.set(a.id, null); caixaVerif.hidden = true; });
             caixaVerif.replaceChildren(el('div', { class: 'np-verif-topo' }, el('strong', {}, '🧠 Correção do Gemini'), v.em ? el('small', {}, v.em) : ''), corpoV, acoesV);
         };
         async function verificar(refazer = false) {
@@ -581,7 +593,12 @@ export function pintarAudios(caixa, nota, area, status, repintar, contexto = nul
             acao('↧ Pôr no texto', 'Copiar a transcrição para o texto da nota', () => porNoTexto(area, txt));
             if (c) bVerif = acao('🧠 Verificar', 'O Gemini confere se o raciocínio está certo', () => verificar());
         }
-        if (verificacoes.has(a.id)) mostrarVerif(verificacoes.get(a.id));
+        if (verificacoes.get(a.id)) mostrarVerif(verificacoes.get(a.id));
+        else if (txt && c && !verificacoes.has(a.id)) {
+            // Correção feita em outro aparelho (ex.: no tablet): o servidor guarda, a página busca.
+            verificacoes.set(a.id, null);
+            buscarVerificacao(c, a.id).then(v => { if (v) { verificacoes.set(a.id, v); if (caixaVerif.isConnected) mostrarVerif(v); else repintar(); } });
+        }
         if (a.txt == null && c) {
             const b = acao('↻ Transcrever', 'Pedir a transcrição de novo', async () => {
                 b.disabled = true;

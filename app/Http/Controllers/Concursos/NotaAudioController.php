@@ -116,6 +116,14 @@ class NotaAudioController extends Controller
         return response()->json($this->jsonVerificacao($audio));
     }
 
+    /** A correção guardada (feita em outro aparelho, ex.: no tablet), para o cartão voltar ao abrir a nota. */
+    public function verificacao(Request $request, NotaAudio $audio): JsonResponse
+    {
+        $this->doAluno($request, $audio);
+
+        return response()->json($audio->verificacao ? $this->jsonVerificacao($audio) : ['html' => null]);
+    }
+
     private function jsonVerificacao(NotaAudio $a): array
     {
         return [

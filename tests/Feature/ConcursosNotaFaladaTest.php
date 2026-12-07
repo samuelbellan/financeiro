@@ -140,6 +140,19 @@ class ConcursosNotaFaladaTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_correcao_guardada_volta_em_outro_aparelho(): void
+    {
+        $a = NotaAudio::create(['user_id' => $this->user->id, 'caminho' => 'x.webm', 'mime' => 'audio/webm', 'transcricao' => 'algo']);
+        $url = route('concursos.notas-audio.verificacao', $a);
+        $this->actingAs($this->user)->getJson($url)->assertOk()->assertJson(['html' => null]);
+
+        $a->update(['verificacao' => '**Veredito:** Correto.', 'verificacao_chave' => 'x', 'verificada_em' => now()]);
+        $this->getJson($url)->assertOk()->assertJsonPath('texto', '**Veredito:** Correto.');
+        $this->assertStringContainsString('<strong>Veredito:</strong>', $this->getJson($url)->json('html'));
+
+        $this->actingAs(User::factory()->create())->getJson($url)->assertNotFound();
+    }
+
     public function test_verificar_nota_de_outro_aluno_ou_sem_transcricao_e_recusado(): void
     {
         $a = NotaAudio::create(['user_id' => $this->user->id, 'caminho' => 'x.webm', 'mime' => 'audio/webm', 'transcricao' => null]);
