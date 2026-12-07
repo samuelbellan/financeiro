@@ -256,6 +256,9 @@
     .oqc-rot { margin: 12px 0 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
     .oqc-como { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
     .oqc-exemplos { display: flex; flex-wrap: wrap; gap: 5px; margin: 12px 0 0; }
+    .oqc-q { font: inherit; font-size: inherit; cursor: pointer; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+    .oqc-q:hover { background: var(--accent-soft); }
+    .oqc-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .oqc-pegadinhas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
     .oqc-pegadinhas li { padding: 12px 14px; }
     .oqc-pegadinhas p { margin: 0; font-size: 14.5px; line-height: 1.5; display: flex; gap: 8px; }
@@ -749,7 +752,7 @@
             @endif
 
             @if (!empty($capitulo->o_que_cai['partes']))
-                @include('concursos.material._o_que_cai', ['oQueCai' => $capitulo->o_que_cai])
+                @include('concursos.material._o_que_cai', ['oQueCai' => $capitulo->o_que_cai, 'oqcIds' => $oqcIds ?? []])
             @endif
             <section class="onde-erro" id="painel-onde-erro" role="tabpanel" aria-labelledby="aba-onde-erro" data-onde-erro hidden></section>
             <section class="minhas-notas" id="painel-notas" role="tabpanel" aria-labelledby="aba-notas" data-minhas-notas hidden></section>

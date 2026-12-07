@@ -67,6 +67,7 @@ class LivroController extends Controller
             'anterior' => $i > 0 ? $plano[$i - 1] : null,
             'proximo' => $i !== false && $i < $plano->count() - 1 ? $plano[$i + 1] : null,
             'tempoLeitura' => $this->documento->tempoLeitura($doc, $soTeoria),
+            'oqcIds' => $this->idsDoOQueCai($capitulo),
             // Aba "Onde erro": em capítulo com questões, com cards ou de teoria (que pode vincular os do diário).
             'ondeErro' => OndeErroController::resumo($capitulo, (int) $request->user()->id)
                 + ['mostrar' => $questoes->where('capitulo_id', $capitulo->id)->isNotEmpty() || $this->documento->temTeoria($doc)],
@@ -110,6 +111,22 @@ class LivroController extends Controller
                 ],
             ],
         ]);
+    }
+
+    /**
+     * Aba "O que realmente cai": os exemplos podem trazer {rotulo, chaves} (chave da questão no material).
+     * Devolve chave => id das que existem, para o chip abrir a questão no modal.
+     *
+     * @return array<string, int>
+     */
+    private function idsDoOQueCai(MaterialCapitulo $capitulo): array
+    {
+        $chaves = collect($capitulo->o_que_cai['partes'] ?? [])->flatMap(fn ($p) => $p['temas'] ?? [])
+            ->flatMap(fn ($t) => $t['exemplos'] ?? [])->filter(fn ($e) => is_array($e))
+            ->flatMap(fn ($e) => $e['chaves'] ?? [])->unique()->values();
+
+        return $chaves->isEmpty() ? [] : MaterialQuestao::where('material_id', $capitulo->material_id)
+            ->whereIn('chave', $chaves)->pluck('id', 'chave')->all();
     }
 
     public function criar(Request $request, Material $material): JsonResponse|RedirectResponse

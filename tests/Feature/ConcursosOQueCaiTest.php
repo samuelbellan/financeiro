@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Concursos\Disciplina;
 use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
+use App\Models\Concursos\MaterialQuestao;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\UsaBancoConcursos;
@@ -74,6 +75,31 @@ class ConcursosOQueCaiTest extends TestCase
 
         $partes = $this->capitulo->fresh()->o_que_cai['partes'];
         $this->assertSame(['Segunda', 'Primeira revista'], array_column($partes, 'titulo'));
+    }
+
+    public function test_exemplo_com_chave_vira_botao_que_abre_a_questao(): void
+    {
+        $secao = $this->material->secoes()->create(['chave' => 's1', 'titulo' => 'S1', 'ordem' => 1]);
+        $q = MaterialQuestao::create([
+            'material_id' => $this->material->id, 'secao_id' => $secao->id, 'capitulo_id' => $this->capitulo->id, 'chave' => 'estr-01',
+            'tipo' => 'CE', 'enunciado' => 'Julgue.', 'gabarito' => 'C', 'ordem' => 1,
+        ]);
+        $this->capitulo->update(['o_que_cai' => ['partes' => [[
+            'titulo' => 'Estimativas', 'total' => 3,
+            'temas' => [['titulo' => 'Tema', 'qtd' => 2, 'exemplos' => [
+                ['rotulo' => 'FGV/IMBEL 2021', 'chaves' => ['estr-01']],
+                ['rotulo' => 'Sem questão', 'chaves' => ['nao-existe']],
+                'Texto puro 2010',
+            ]]],
+        ]]]]);
+
+        $html = $this->actingAs($this->user)
+            ->get(route('concursos.material.capitulo', [$this->material, $this->capitulo]))
+            ->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<button[^>]*data-oqc-questoes="[^"]*ids='.$q->id.'[^"]*"[^>]*>FGV\/IMBEL 2021<\/button>/', $html);
+        $this->assertStringContainsString('<span class="etq neutra">Sem questão</span>', $html);
+        $this->assertStringContainsString('<span class="etq neutra">Texto puro 2010</span>', $html);
     }
 
     public function test_capitulo_sem_analise_nao_tem_a_aba(): void
