@@ -39,7 +39,7 @@
     .qed-campo p { margin: 0 0 calc(.55em * var(--leitura-esp, 1)); }
     .enun.html > :last-child, .opt .tx.html > :last-child, .qed-campo > :last-child { margin-bottom: 0; }
     .enun img, .opt .tx img, .qed-campo img { max-width: 100%; height: auto; border-radius: 6px; display: block; margin: 6px 0; }
-    .q-topo { display: flex; justify-content: flex-end; gap: 6px; margin: -4px 0 6px; }
+    .q-topo { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; margin: -4px 0 6px; }
     .q-topo .editada { font-size: 12px; color: var(--muted); align-self: center; margin-right: auto; }
     .qed { border: 1px dashed var(--accent); border-radius: 10px; padding: 10px; margin: 0 0 14px; display: grid; gap: 8px; }
     #quiz [hidden] { display: none !important; }
@@ -254,6 +254,7 @@
     .meu-folha.pagina-fixa { padding: 28px 32px; border-radius: 12px; }
     .q-area svg.q-tinta { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 5; }
     .q-area svg.q-tinta.oculta { display: none; }
+    .tinta-fluida svg.q-tinta { display: none !important; } /* celular: o texto flui e a tinta ficaria fora das palavras */
     .q-area svg.q-tinta.antes { opacity: .4; } /* rabiscos de outra vez, só para consultar */
     .tinta-antes { max-width: 240px; cursor: pointer; }
     .q-tinta path.tinta { fill: var(--ink); } .q-tinta path.tinta.azul { fill: #2563eb; } .q-tinta path.tinta.vermelho { fill: #dc2626; }
