@@ -11,8 +11,8 @@ const area = document.querySelector('[data-q-area]');
 if (area) {
     const qed = document.querySelector('[data-qed]');
     const seletor = document.querySelector('[data-tinta-antes]');
-    if (seletor) mostrarAnteriores(area, area.querySelector('[data-q-extra]'), seletor, qed);
-    montarTinta({
+    const anteriores = seletor ? mostrarAnteriores(area, area.querySelector('[data-q-extra]'), seletor, qed) : null;
+    const tinta = montarTinta({
         area,
         extraEl: area.querySelector('[data-q-extra]'),
         paleta: document.querySelector('[data-caneta-paleta]'),
@@ -22,6 +22,42 @@ if (area) {
         editando: () => qed ? !qed.hidden : false,
         oculto: qed,
         aoMudar: d => window.dispatchEvent(new CustomEvent('q-tinta:mudou', { detail: d })), // selo do botão
+    });
+    const bGuardar = document.querySelector('[data-tinta-guardar]');
+    if (bGuardar) guardarRabiscos(bGuardar, tinta, anteriores);
+}
+
+// "Guardar rabiscos": os de agora saem da questão (folha limpa para a próxima vez que fizer) e vão
+// para o seletor de outras vezes, para ver depois como a questão foi feita.
+function guardarRabiscos(botao, tinta, anteriores) {
+    const token = document.querySelector('input[name=_token]')?.value;
+    const aparelho = () => { try { return localStorage.getItem('aparelho-id') ?? ''; } catch (e) { return ''; } };
+    const pintar = t => { botao.hidden = !t?.tracos?.length && !t?.extra; };
+    window.addEventListener('q-tinta:mudou', e => pintar(e.detail));
+    window.addEventListener('questao:mostrada', e => pintar(e.detail?.tinta));
+    if (window.questaoAtual) pintar(window.questaoAtual.tinta);
+
+    botao.addEventListener('click', async () => {
+        const q = window.questaoAtual;
+        if (!q?.tinta_guardar_url) return;
+        botao.disabled = true;
+        try {
+            await tinta.salvar(); // o último traço vai junto
+            const r = await fetch(q.tinta_guardar_url, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Aparelho': aparelho() },
+            });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            const d = await r.json();
+            q.tintas_antes = d.tintas_antes;
+            if (window.questaoAtual !== q) return;
+            window.dispatchEvent(new CustomEvent('tinta:externa', { detail: { q, campo: 'tinta', dados: { tracos: [], extra: 0 } } }));
+            anteriores?.(q);
+        } catch (err) {
+            alert(`Não consegui guardar os rabiscos (${err.message}).`);
+        } finally {
+            botao.disabled = false;
+        }
     });
 }
 
@@ -77,8 +113,8 @@ function mostrarAnteriores(area, extraEl, seletor, qed) {
 
     function carregar(q) {
         antes = (q.tintas_antes ?? []).filter(t => t.tinta?.tracos?.length);
-        const vazio = new Option(antes.length === 1 ? 'Rabiscos de outra vez…' : `Rabiscos de outras vezes (${antes.length})…`, '');
-        seletor.replaceChildren(vazio, ...antes.map((t, i) => new Option(`👁 ${t.rotulo}`, String(i))));
+        const vazio = new Option(antes.length === 1 ? '👁 Ver rabiscos de outra vez…' : `👁 Ver rabiscos de outras vezes (${antes.length})…`, '');
+        seletor.replaceChildren(vazio, ...antes.map((t, i) => new Option(t.rotulo, String(i))));
         seletor.value = '';
         seletor.hidden = !antes.length;
         desenhar();
@@ -89,6 +125,7 @@ function mostrarAnteriores(area, extraEl, seletor, qed) {
     if (qed) new MutationObserver(desenhar).observe(qed, { attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('questao:mostrada', e => carregar(e.detail));
     if (window.questaoAtual) carregar(window.questaoAtual);
+    return carregar;
 }
 
 // "Verificar com o Gemini" (Meus comentários): a caneta da página vira PNG para o Gemini ler.

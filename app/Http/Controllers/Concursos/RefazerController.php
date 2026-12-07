@@ -760,6 +760,24 @@ class RefazerController extends Controller
     }
 
     /**
+     * "Guardar rabiscos": a tinta desta vez sai da questão (a folha volta limpa para a próxima vez) e
+     * vai para o histórico (tintas_antes), para ver depois como a questão foi feita.
+     */
+    public function guardarTinta(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $rodadaId = $request->integer('rodada') ?: null;
+        $vez = MaterialTinta::daVez($questao->id, $rodadaId);
+        if ($vez->exists) {
+            $vez->forceFill(['guardada_em' => now()])->save();
+        }
+        AcompanharController::registrarTinta($request->user()->id, 'tinta', $questao->id, $rodadaId, $request->header('X-Aparelho'), null);
+        $tintas = $questao->tintas()->with('rodada')->orderByDesc('updated_at')->orderByDesc('id')->get();
+
+        return response()->json(['tinta' => null, 'tintas_antes' => self::tintasAntes($tintas, null)]);
+    }
+
+    /**
      * "Verificar com o Gemini" em Meus comentários: o texto e as transcrições vêm do que está salvo;
      * a caneta chega desenhada pelo navegador em PNG (até 6 faixas da página, de cima para baixo).
      * A resposta fica guardada na questão (meu_verificacao) até verificar de novo ou fechar no ✕.
@@ -1079,6 +1097,13 @@ class RefazerController extends Controller
         return $b !== '' && !preg_match('/^\d{4}$/', $b) ? $b : null;
     }
 
+    /** As outras vezes (fora a de agora), da mais nova para a mais velha. */
+    private static function tintasAntes($tintas, ?MaterialTinta $vez): array
+    {
+        return $tintas->reject(fn ($t) => $t === $vez)
+            ->map(fn ($t) => ['rotulo' => $t->rotulo(), 'tinta' => $t->tinta])->values()->all();
+    }
+
     private function paraTela(MaterialQuestao $q, ?int $rodadaId = null): array
     {
         $tintas = $q->tintas()->with('rodada')->orderByDesc('updated_at')->orderByDesc('id')->get();
@@ -1100,8 +1125,8 @@ class RefazerController extends Controller
             'tinta' => $vez?->tinta,
             'tinta_url' => route('concursos.material.questoes.tinta', ['questao' => $q, 'rodada' => $rodadaId]),
             // As outras vezes, da mais nova para a mais velha, para consultar sem misturar com a de agora.
-            'tintas_antes' => $tintas->reject(fn ($t) => $t === $vez)
-                ->map(fn ($t) => ['rotulo' => $t->rotulo(), 'tinta' => $t->tinta])->values()->all(),
+            'tintas_antes' => self::tintasAntes($tintas, $vez),
+            'tinta_guardar_url' => route('concursos.material.questoes.tinta.guardar', ['questao' => $q, 'rodada' => $rodadaId]),
             'meu_tinta' => $q->meu_tinta,
             'meu_tinta_url' => route('concursos.material.questoes.meu-tinta', $q),
             'meu_audios' => $q->meu_audios ?? [],

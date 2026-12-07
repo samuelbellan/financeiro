@@ -351,6 +351,7 @@
             @include('concursos.material._leitura_ctrl', ['chave' => 'concursos.leitura.questoes'])
             <button type="button" class="btn mini" data-ouvir="[data-enun], [data-opts]" data-ouvir-titulo="Questão" aria-pressed="false" title="Ouvir o enunciado e as alternativas (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
             <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta<span class="selo" data-caneta-selo hidden></span></button>
+            <button type="button" class="btn mini" data-tinta-guardar hidden title="Tirar os rabiscos de agora da questão (fica limpa para a próxima vez que fizer) e guardar no histórico — dá para vê-los depois em &quot;Rabiscos de outras vezes&quot;">🙈 Guardar rabiscos</button>
             <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
         </div>
