@@ -263,6 +263,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::put('/material/questoes/{questao}/comentario/gemini', [\App\Http\Controllers\Concursos\RefazerController::class, 'substituirComentario'])->whereNumber('questao')->name('material.questoes.comentario.substituir');
         Route::put('/material/questoes/{questao}/meu-comentario', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuComentario'])->whereNumber('questao')->name('material.questoes.meu-comentario');
         Route::put('/material/questoes/{questao}/tinta', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarTinta'])->whereNumber('questao')->name('material.questoes.tinta');
+        Route::post('/material/questoes/{questao}/tinta/guardar', [\App\Http\Controllers\Concursos\RefazerController::class, 'guardarTinta'])->whereNumber('questao')->name('material.questoes.tinta.guardar');
         Route::put('/material/questoes/{questao}/meu-audios', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarMeuAudios'])->whereNumber('questao')->name('material.questoes.meu-audios');
         Route::post('/material/questoes/{questao}/meu-verificar', [\App\Http\Controllers\Concursos\RefazerController::class, 'verificarMeu'])->whereNumber('questao')->name('material.questoes.meu-verificar');
         Route::delete('/material/questoes/{questao}/meu-verificar', [\App\Http\Controllers\Concursos\RefazerController::class, 'apagarVerificacaoMeu'])->whereNumber('questao')->name('material.questoes.meu-verificar.apagar');

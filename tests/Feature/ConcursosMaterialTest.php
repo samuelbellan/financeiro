@@ -1257,6 +1257,31 @@ MD;
         $u->putJson(route('concursos.material.questoes.tinta', ['questao' => $q1, 'rodada' => $outra->id]), $traco('azul'))->assertNotFound();
     }
 
+    public function test_guardar_rabiscos_limpa_a_questao_e_manda_para_o_historico(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $u = $this->actingAs($this->user);
+        $traco = fn (string $c) => ['tracos' => [['c' => $c, 'p' => [10, 20, 0.5, 30, 40, 0.5]]], 'extra' => 0];
+        $guardar = route('concursos.material.questoes.tinta.guardar', $q1);
+
+        $u->putJson(route('concursos.material.questoes.tinta', $q1), $traco('azul'))->assertOk();
+        $resp = $u->postJson($guardar)->assertOk()->assertJsonPath('tinta', null);
+        $this->assertSame('azul', $resp->json('tintas_antes.0.tinta.tracos.0.c'));
+        $this->assertStringContainsString('guardada às', $resp->json('tintas_antes.0.rotulo'));
+
+        // No mesmo dia, a próxima vez começa limpa e não mexe na guardada.
+        $q = collect($this->viewData($u->get(route('concursos.material.refazer', [$q1->material_id, 'situacao' => 'todas', 'iniciar' => 1])), 'fila'))
+            ->firstWhere('id', $q1->id);
+        $this->assertNull($q['tinta']);
+        $this->assertCount(1, $q['tintas_antes']);
+        $u->putJson(route('concursos.material.questoes.tinta', $q1), $traco('verde'))->assertOk();
+        $this->assertSame(2, \App\Models\Concursos\MaterialTinta::count());
+        $this->assertSame('azul', \App\Models\Concursos\MaterialTinta::whereNotNull('guardada_em')->sole()->tinta['tracos'][0]['c']);
+
+        $this->actingAs(User::factory()->create())->postJson($guardar)->assertNotFound();
+    }
+
     private function viewData($resp, string $key)
     {
         return $resp->assertOk()->viewData($key);
