@@ -519,6 +519,11 @@ class ConcursosLivroTest extends TestCase
         $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$material, $cap]))->assertOk()
             ->assertSee('SAC: amortiza', false)->assertDontSee('data-notas-marca hidden', false);
 
+        // Texto colado com formatação: fica o negrito, a lista e a tabela; estilo e script saem.
+        $this->actingAs($this->user)->putJson($url, ['notas' => ['textos' => [['id' => 'n3', 'x' => 40, 'y' => 0, 'w' => 900, 't' => 'IVA',
+            'h' => '<p style="color:red"><strong class="x">IVA</strong> indireto<script>alert(1)</script></p><ul><li onclick="x()">Item</li></ul><table><tr><td>a</td></tr></table>']]]])->assertOk();
+        $this->assertSame('<p><strong>IVA</strong> indireto</p><ul><li>Item</li></ul><table><tr><td>a</td></tr></table>', $cap->fresh()->minhas_notas['textos'][0]['h']);
+
         // Folha vazia: apaga.
         $this->actingAs($this->user)->putJson($url, ['notas' => null])->assertOk();
         $this->assertNull($cap->fresh()->minhas_notas);

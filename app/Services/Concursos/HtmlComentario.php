@@ -14,9 +14,24 @@ class HtmlComentario
 {
     private const TAGS = ['p', 'br', 'b', 'strong', 'i', 'em', 'u', 's', 'ul', 'ol', 'li', 'h3', 'h4', 'blockquote', 'mark', 'a', 'img', 'pre', 'code', 'div', 'span'];
 
+    /** Só com $extras (texto colado na folha de "Minhas anotações"): tabelas, títulos maiores e afins. */
+    private const EXTRAS = ['h2', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'hr', 'sub', 'sup'];
+
+    private static bool $comExtras = false;
+
     private const SOLTAR = ['script', 'style', 'iframe', 'object', 'embed', 'svg', 'math', 'template', 'noscript', 'head', 'title', 'meta', 'link'];
 
-    public static function limpar(?string $html): string
+    public static function limpar(?string $html, bool $extras = false): string
+    {
+        self::$comExtras = $extras;
+        try {
+            return self::limparHtml($html);
+        } finally {
+            self::$comExtras = false;
+        }
+    }
+
+    private static function limparHtml(?string $html): string
     {
         $html = trim((string) $html);
         if ($html === '') {
@@ -38,7 +53,7 @@ class HtmlComentario
         foreach (iterator_to_array($raiz->childNodes) as $n) {
             $out .= $doc->saveHTML($n);
         }
-        $semConteudo = trim(strip_tags($out, '<img>')) === '';
+        $semConteudo = trim(strip_tags($out, '<img><hr>')) === '';
 
         return $semConteudo ? '' : trim($out);
     }
@@ -95,7 +110,7 @@ class HtmlComentario
 
             return;
         }
-        if (!in_array($tag, self::TAGS, true)) {
+        if (!in_array($tag, self::TAGS, true) && !(self::$comExtras && in_array($tag, self::EXTRAS, true))) {
             // Tag desconhecida: fica só o conteúdo.
             while ($el->firstChild) {
                 $el->parentNode->insertBefore($el->firstChild, $el);

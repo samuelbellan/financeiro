@@ -4,6 +4,7 @@ namespace App\Services\Concursos\Livro;
 
 use App\Models\Concursos\MaterialAnotacao;
 use App\Services\Concursos\Leis\Citacoes;
+use App\Services\Concursos\HtmlComentario;
 
 /**
  * Documento do capítulo (JSON do editor TipTap). Só os nós e marcas abaixo são aceitos: o que vem
@@ -299,7 +300,7 @@ class Documento
 
     /**
      * Aba "Minhas anotações" do capítulo: uma folha livre em unidades da largura 1000.
-     * { papel, altura, tracos: [traço], textos: [{ id, x, y, w, t, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }.
+     * { papel, altura, tracos: [traço], textos: [{ id, x, y, w, t, h?, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }.
      * Imagem: a = id em material_anexos (o controlador confere se é do livro), r = altura/largura.
      * Devolve null quando a folha está vazia.
      */
@@ -317,6 +318,12 @@ class Documento
                 continue;
             }
             $caixa = ['id' => $id($t['id'] ?? ''), 'x' => $num($t['x'] ?? 0, -50, 1000), 'y' => $num($t['y'] ?? 0, 0, 20000), 'w' => $num($t['w'] ?? 400, 60, 1050), 't' => $texto];
+            if (is_string($t['h'] ?? null) && $t['h'] !== '') { // texto com formatação (colado ou Ctrl+B/I/U)
+                $html = HtmlComentario::limpar(mb_substr($t['h'], 0, 60000), true);
+                if ($html !== '') {
+                    $caixa['h'] = $html;
+                }
+            }
             if (in_array($t['c'] ?? null, ['azul', 'vermelho', 'verde'], true)) {
                 $caixa['c'] = $t['c'];
             }
