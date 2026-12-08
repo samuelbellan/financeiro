@@ -92,4 +92,24 @@ class ConcursosUsoTest extends TestCase
 
         $this->actingAs($this->aluno)->get('/concursos/questoes')->assertOk();
     }
+
+    public function test_meu_uso_mostra_o_proprio_tempo_sem_contar_abas_sobrepostas(): void
+    {
+        $fuso = config('concursos.fuso', 'America/Cuiaba');
+        $hoje9 = now($fuso)->startOfDay()->addHours(9)->utc();
+        $evento = fn (User $u, string $rota, $quando, int $s) => UsoEvento::create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $u->id, 'sessao' => 'x', 'rota' => $rota, 'metodo' => 'GET',
+            'caminho' => '/x', 'status' => 200, 'duracao_ms' => 1, 'dispositivo' => 'computador', 'visivel_s' => $s, 'created_at' => $quando,
+        ]);
+        // Duas telas de 20 min abertas juntas (10 min sobrepostos) = 30 min, não 40.
+        $evento($this->aluno, 'concursos.revisoes', $hoje9, 1200);
+        $evento($this->aluno, 'concursos.leis.index', $hoje9->copy()->addMinutes(10), 1200);
+        $evento($this->curador(), 'concursos.revisoes', $hoje9, 3 * 3600);
+
+        $r = $this->actingAs($this->aluno)->get('/concursos/meu-uso?escala=dia&data=' . now($fuso)->toDateString())->assertOk();
+        $r->assertSee('Meu uso')->assertSee('30 min')->assertSee('Revisões')->assertDontSee('3h00');
+
+        $this->actingAs($this->aluno)->get('/concursos/meu-uso?escala=semana')->assertOk()->assertSee('Quando você estuda');
+        $this->actingAs($this->aluno)->get('/concursos/meu-uso?escala=mes&data=lixo')->assertOk()->assertSee('Calendário');
+    }
 }

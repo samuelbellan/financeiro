@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Concursos;
 use App\Http\Controllers\Controller;
 use App\Models\Concursos\UsoEvento;
 use App\Models\User;
+use App\Services\Concursos\MeuUso;
 use App\Services\Concursos\UsoConcursos;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -35,6 +37,23 @@ class UsoController extends Controller
             'aluno' => $aluno,
             'd' => $aluno ? $uso->detalhe($aluno->id, $desde) : null,
         ]);
+    }
+
+    /** Quadro "Meu uso" do próprio aluno: dia, semana ou mês, navegando para trás. */
+    public function meu(Request $request, MeuUso $uso): View
+    {
+        $escala = array_key_exists((string) $request->query('escala'), MeuUso::ESCALAS) ? (string) $request->query('escala') : 'dia';
+        $hoje = $uso->hoje();
+        try {
+            $ref = $request->filled('data')
+                ? CarbonImmutable::createFromFormat('!Y-m-d', (string) $request->query('data'), config('concursos.fuso', 'America/Cuiaba'))
+                : $hoje;
+        } catch (\Throwable) {
+            $ref = $hoje;
+        }
+        $ref = $ref > $hoje ? $hoje : $ref;
+
+        return view('concursos.uso.meu', ['u' => $uso->montar($request->user()->id, $escala, $ref)]);
     }
 
     /** O navegador manda, ao esconder/sair da tela, quantos segundos ela ficou à vista (acumulado). */
