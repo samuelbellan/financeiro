@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
+use App\Models\Concursos\MaterialQuestao;
 use Illuminate\Console\Command;
 
 /**
@@ -11,9 +12,11 @@ use Illuminate\Console\Command;
  *   php artisan concursos:importar-o-que-cai storage/concursos/o-que-cai/aud/aula07-estrategia.json
  *
  * Formato: {material, fonte, fonte_titulo, partes: [{capitulo (título exato), titulo, norma, total,
- * em_uma_frase, temas: [{titulo, qtd, regra, macete, como_cai[], exemplos[]}],
- * pegadinhas: [{errado, certo, fonte}], bancas: [{banca, estilo}], desatualizadas[]}]}.
+ * em_uma_frase, questoes[], fora_do_assunto, temas: [{titulo, qtd, regra, macete, como_cai[], exemplos[], questoes[],
+ * resolvido: {chave, rotulo, enunciado, passos[], resposta}}], pegadinhas: [{errado, certo, fonte}],
+ * bancas: [{banca, estilo}], desatualizadas[]}]}.
  * Cada exemplo é texto ou {rotulo, chaves: [chave da questão no material]}: com chave o chip abre a questão.
+ * questoes[] (chaves) vira o botão "Fazer as N questões" do tema / do caderno; resolvido é o exemplo passo a passo.
  * Reimportar a mesma fonte troca só as partes dela; partes de outras fontes no capítulo ficam.
  */
 class ImportarOQueCaiCommand extends Command
@@ -64,8 +67,30 @@ class ImportarOQueCaiCommand extends Command
             $cap->save();
             $qtd = array_sum(array_map(fn ($p) => (int) ($p['total'] ?? 0), $novas));
             $this->info("{$cap->titulo}: ".count($novas)." parte(s), {$qtd} questões.");
+            $this->conferirChaves($material, $novas);
         }
 
         return self::SUCCESS;
+    }
+
+    /** Avisa chaves citadas (chips, tema.questoes, resolvido, parte.questoes) que não existem no material. */
+    private function conferirChaves(Material $material, array $partes): void
+    {
+        $temas = collect($partes)->flatMap(fn ($p) => $p['temas'] ?? []);
+        $chaves = $temas->flatMap(fn ($t) => collect($t['exemplos'] ?? [])->filter(fn ($e) => is_array($e))->flatMap(fn ($e) => $e['chaves'] ?? []))
+            ->merge($temas->flatMap(fn ($t) => $t['questoes'] ?? []))
+            ->merge($temas->map(fn ($t) => $t['resolvido']['chave'] ?? null))
+            ->merge(collect($partes)->flatMap(fn ($p) => $p['questoes'] ?? []))
+            ->filter(fn ($c) => is_string($c) && $c !== '')->unique();
+        $achadas = MaterialQuestao::where('material_id', $material->id)->whereIn('chave', $chaves)->pluck('chave');
+        $faltam = $chaves->diff($achadas)->values();
+        if ($faltam->isNotEmpty()) {
+            $this->warn('  ! '.$faltam->count().' chave(s) sem questão no material (botão/chip some): '.$faltam->take(15)->implode(', '));
+        }
+        foreach ($temas as $t) {
+            if (! empty($t['resolvido']) && empty($t['resolvido']['passos'])) {
+                $this->warn("  ! exemplo resolvido sem passos: {$t['titulo']}");
+            }
+        }
     }
 }

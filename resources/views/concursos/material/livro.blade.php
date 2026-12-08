@@ -259,6 +259,17 @@
     .oqc-q { font: inherit; font-size: inherit; cursor: pointer; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
     .oqc-q:hover { background: var(--accent-soft); }
     .oqc-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .oqc-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0 0; }
+    .oqc-acoes small { font-size: 12.5px; }
+    .oqc-resolvido { margin: 12px 0 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+    .oqc-resolvido summary { cursor: pointer; padding: 9px 12px; font-size: 14px; font-weight: 600; min-height: 36px; }
+    .oqc-resolvido summary small { font-weight: 500; color: var(--muted); }
+    .oqc-resolvido[open] summary { border-bottom: 1px solid var(--line); }
+    .oqc-resolvido > :not(summary) { margin-left: 14px; margin-right: 14px; }
+    .oqc-res-enun { font-size: 14.5px; line-height: 1.55; margin-top: 10px; margin-bottom: 0; }
+    .oqc-res-tente { margin: 8px 0 0; }
+    .oqc-passos { margin-top: 10px; margin-bottom: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+    .oqc-res-resp { margin-top: 10px; margin-bottom: 12px; padding: 8px 12px; border-radius: 10px; background: var(--ok-soft); font-size: 14.5px; line-height: 1.5; }
     .oqc-pegadinhas { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
     .oqc-pegadinhas li { padding: 12px 14px; }
     .oqc-pegadinhas p { margin: 0; font-size: 14.5px; line-height: 1.5; display: flex; gap: 8px; }

@@ -1145,7 +1145,7 @@ class RefazerController extends Controller
             'editar' => route('concursos.material.questoes.salvar', $q),
             'tec' => $q->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $q->id_externo : null,
             'tec_n' => $q->id_externo,
-            'editada' => $q->enunciado_html !== null,
+            'editada' => $q->original_questao !== null, // importada com HTML (tabela em imagem) não é "editada"
             'enunciado' => $quebra($q->enunciado),
             'enunciado_html' => $q->enunciado_html, // limpo ao salvar (HtmlComentario)
             'alternativas' => $q->tipo === 'ME'

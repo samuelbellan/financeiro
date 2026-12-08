@@ -114,16 +114,22 @@ class LivroController extends Controller
     }
 
     /**
-     * Aba "O que realmente cai": os exemplos podem trazer {rotulo, chaves} (chave da questão no material).
-     * Devolve chave => id das que existem, para o chip abrir a questão no modal.
+     * Aba "O que realmente cai": exemplos {rotulo, chaves}, tema.questoes, tema.resolvido.chave e parte.questoes
+     * citam questões do material pela chave. Devolve chave => id das que existem, para abrir no modal.
      *
      * @return array<string, int>
      */
     private function idsDoOQueCai(MaterialCapitulo $capitulo): array
     {
-        $chaves = collect($capitulo->o_que_cai['partes'] ?? [])->flatMap(fn ($p) => $p['temas'] ?? [])
-            ->flatMap(fn ($t) => $t['exemplos'] ?? [])->filter(fn ($e) => is_array($e))
-            ->flatMap(fn ($e) => $e['chaves'] ?? [])->unique()->values();
+        // Chaves citadas: chips dos exemplos, questões de cada tema e da parte, questão do exemplo resolvido.
+        $partes = collect($capitulo->o_que_cai['partes'] ?? []);
+        $temas = $partes->flatMap(fn ($p) => $p['temas'] ?? []);
+        $chaves = $temas->flatMap(fn ($t) => $t['exemplos'] ?? [])->filter(fn ($e) => is_array($e))
+            ->flatMap(fn ($e) => $e['chaves'] ?? [])
+            ->merge($temas->flatMap(fn ($t) => $t['questoes'] ?? []))
+            ->merge($temas->map(fn ($t) => $t['resolvido']['chave'] ?? null))
+            ->merge($partes->flatMap(fn ($p) => $p['questoes'] ?? []))
+            ->filter(fn ($c) => is_string($c) && $c !== '')->unique()->values();
 
         return $chaves->isEmpty() ? [] : MaterialQuestao::where('material_id', $capitulo->material_id)
             ->whereIn('chave', $chaves)->pluck('id', 'chave')->all();

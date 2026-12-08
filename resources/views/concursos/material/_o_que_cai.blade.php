@@ -9,8 +9,10 @@
     // Exemplo é texto ou {rotulo, chaves}; com questão no banco o chip abre a questão no modal.
     $oqcIds ??= [];
     $refazer = route('concursos.material.refazer', $capitulo->material_id);
-    $urlQ = fn ($ex) => ($ids = collect(is_array($ex) ? ($ex['chaves'] ?? []) : [])->map(fn ($c) => $oqcIds[$c] ?? null)->filter()->unique()->values())->isEmpty()
-        ? null : $refazer . '?' . http_build_query(['ids' => $ids->implode(','), 'situacao' => 'todas', 'iniciar' => 1, 'qtd' => 200]);
+    // Chaves das questões no material → URL da tela refazer (no modal); null se nenhuma existe no banco.
+    $idsDe = fn ($chaves) => collect(is_array($chaves) ? $chaves : [])->map(fn ($c) => $oqcIds[$c] ?? null)->filter()->unique()->values();
+    $urlIds = fn ($ids) => $ids->isEmpty() ? null : $refazer . '?' . http_build_query(['ids' => $ids->implode(','), 'situacao' => 'todas', 'iniciar' => 1, 'qtd' => 200]);
+    $urlQ = fn ($ex) => $urlIds($idsDe(is_array($ex) ? ($ex['chaves'] ?? []) : []));
 @endphp
 <section class="o-que-cai" id="painel-cai" role="tabpanel" aria-labelledby="aba-cai">
     <header class="oqc-topo">
@@ -37,6 +39,15 @@
         <article class="oqc-parte" id="oqc-{{ $i + 1 }}">
             <h2>{{ $p['titulo'] ?? '' }} @if (!empty($p['norma']))<span class="etq neutra">{{ $p['norma'] }}</span>@endif</h2>
             @if (!empty($p['em_uma_frase']))<p class="oqc-frase">{!! $md($p['em_uma_frase']) !!}</p>@endif
+            @php $idsParte = $idsDe($p['questoes'] ?? []); @endphp
+            @if ($idsParte->isNotEmpty() || !empty($p['fora_do_assunto']))
+                <div class="oqc-acoes">
+                    @if ($idsParte->isNotEmpty())
+                        <button type="button" class="btn mini" data-oqc-questoes="{{ $urlIds($idsParte) }}" data-rotulo="{{ $p['titulo'] ?? 'Caderno' }} · todas">▶ Fazer todas as {{ $idsParte->count() }} questões do caderno</button>
+                    @endif
+                    @if (!empty($p['fora_do_assunto']))<small class="muted">{{ $p['fora_do_assunto'] }}</small>@endif
+                </div>
+            @endif
 
             <h3>Incidência por tema <small class="muted">· em quantas das {{ $p['total'] ?? 0 }} questões o tema aparece; barra comparada ao tema mais cobrado</small></h3>
             <ol class="oqc-ranking">
@@ -60,6 +71,25 @@
                     @if (!empty($t['como_cai']))
                         <p class="oqc-rot">Como a banca pergunta</p>
                         <ul class="oqc-como">@foreach ($t['como_cai'] as $c)<li>{!! $md($c) !!}</li>@endforeach</ul>
+                    @endif
+                    @php
+                        // Sem lista própria, o tema junta as questões dos chips de exemplo.
+                        $idsTema = $idsDe($t['questoes'] ?? collect($t['exemplos'] ?? [])->flatMap(fn ($e) => is_array($e) ? ($e['chaves'] ?? []) : [])->all());
+                    @endphp
+                    @if ($idsTema->isNotEmpty())
+                        <p class="oqc-acoes"><button type="button" class="btn mini" data-oqc-questoes="{{ $urlIds($idsTema) }}" data-rotulo="{{ $t['titulo'] }}">▶ Fazer as {{ $idsTema->count() }} {{ $idsTema->count() === 1 ? 'questão' : 'questões' }} deste tema</button></p>
+                    @endif
+                    @if (!empty($t['resolvido']))
+                        @php $r = $t['resolvido']; $urlR = $urlIds($idsDe(array_filter([$r['chave'] ?? null]))); @endphp
+                        <details class="oqc-resolvido">
+                            <summary>Exemplo resolvido passo a passo @if (!empty($r['rotulo']))<small>· {{ $r['rotulo'] }}</small>@endif</summary>
+                            @if (!empty($r['enunciado']))<p class="oqc-res-enun">{!! $md($r['enunciado']) !!}</p>@endif
+                            @if ($urlR)<p class="oqc-res-tente"><button type="button" class="etq neutra oqc-q" data-oqc-questoes="{{ $urlR }}" data-rotulo="{{ $r['rotulo'] ?? 'Exemplo' }}">Tentar a questão antes de ler a resolução</button></p>@endif
+                            @if (!empty($r['passos']))
+                                <ol class="oqc-passos">@foreach ($r['passos'] as $passo)<li>{!! $md($passo) !!}</li>@endforeach</ol>
+                            @endif
+                            @if (!empty($r['resposta']))<p class="oqc-res-resp">{!! $md($r['resposta']) !!}</p>@endif
+                        </details>
                     @endif
                     @if (!empty($t['exemplos']))
                         <p class="oqc-exemplos">@foreach ($t['exemplos'] as $ex)
