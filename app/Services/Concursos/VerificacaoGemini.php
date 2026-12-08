@@ -2,6 +2,7 @@
 
 namespace App\Services\Concursos;
 
+use App\Services\GeminiCota;
 use App\Models\Concursos\MaterialQuestao;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -16,7 +17,7 @@ use Throwable;
  */
 class VerificacaoGemini
 {
-    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 80;
 
@@ -38,7 +39,7 @@ TXT;
      */
     public function verificar(MaterialQuestao $q, string $texto, array $imagens): ?string
     {
-        $apiKey = config('services.gemini.key');
+        $apiKey = GeminiCota::chaves()[0] ?? null;
         if (!$apiKey || (trim($texto) === '' && !$imagens)) {
             return null;
         }
@@ -49,20 +50,21 @@ TXT;
         }
 
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas(self::MODELS) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 5) {
                 break;
             }
             try {
                 $resp = Http::timeout(min(60, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'systemInstruction' => ['parts' => [['text' => self::SISTEMA]]],
                         'contents' => [['parts' => $parts]],
                         'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 8192],
                     ]);
                 if (!$resp->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $resp);
                     Log::warning("Gemini ({$model}) falhou na verificação das anotações: status {$resp->status()}");
                     continue;
                 }
@@ -77,6 +79,7 @@ TXT;
                 }
                 Log::warning("Gemini ({$model}) devolveu verificação vazia");
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção na verificação das anotações: " . $e->getMessage());
             }
         }

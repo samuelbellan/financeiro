@@ -112,6 +112,7 @@
         @csrf
         <button class="btn" type="submit">Buscar cadernos novos do TEC</button>
     </form>
+    <a class="btn" href="{{ route('concursos.material.preparo') }}" title="Comentários e trechos errados das questões em lote (Antigravity ou API de madrugada)">Comentários em lote</a>
 </div>
 @include('concursos.material._em_andamento')
 <div class="acompanhar" data-acompanhar hidden>

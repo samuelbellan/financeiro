@@ -2,6 +2,7 @@
 
 namespace App\Services\Concursos;
 
+use App\Services\GeminiCota;
 use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
 use App\Models\Concursos\MaterialPonto;
@@ -23,7 +24,7 @@ use Throwable;
  */
 class RaciocinioGemini
 {
-    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 110;
 
@@ -76,7 +77,7 @@ TXT;
      */
     public function verificar(Midia $midia, string $escopo): array
     {
-        $apiKey = config('services.gemini.key');
+        $apiKey = GeminiCota::chaves()[0] ?? null;
         if (!$apiKey) {
             return ['ok' => false, 'erro' => 'O Gemini não está configurado (falta a chave).'];
         }
@@ -126,22 +127,23 @@ TXT;
     /** @return array{ok: bool, texto?: string, erro?: string} */
     private function perguntar(string $sistema, array $partes): array
     {
-        $apiKey = config('services.gemini.key');
+        $apiKey = GeminiCota::chaves()[0] ?? null;
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas(self::MODELS) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 5) {
                 break;
             }
             try {
                 $resp = Http::timeout(min(90, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'systemInstruction' => ['parts' => [['text' => $sistema]]],
                         'contents' => [['parts' => $partes]],
                         'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 8192],
                     ]);
                 if (!$resp->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $resp);
                     Log::warning("Gemini ({$model}) falhou na verificação do raciocínio: status {$resp->status()}");
                     continue;
                 }
@@ -156,6 +158,7 @@ TXT;
                 }
                 Log::warning("Gemini ({$model}) devolveu verificação vazia");
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção na verificação do raciocínio: " . $e->getMessage());
             }
         }

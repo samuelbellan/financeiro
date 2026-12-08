@@ -427,9 +427,9 @@ Retorne APENAS um JSON estrito (sem markdown, sem explicações adicionais) com 
 
         foreach ($models as $model) {
             try {
-                $response = Http::withoutVerifying()
+                $response = Http::withoutVerifying()->withHeaders(['x-goog-api-key' => $apiKey])
                     ->timeout(90)
-                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                    ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                     'contents' => [
                         [
                             'parts' => [

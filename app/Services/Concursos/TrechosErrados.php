@@ -3,6 +3,8 @@
 namespace App\Services\Concursos;
 
 use App\Models\Concursos\MaterialQuestao;
+use App\Services\GeminiCota;
+use App\Services\OpenRouter;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -18,6 +20,21 @@ class TrechosErrados
     protected const MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 40;
+
+    protected array $modelos = self::MODELS;
+
+    protected bool $reserva = true;
+
+    /** Outra lista de modelos (o lote noturno usa só os Lite). */
+    /** $reserva = false: sem o OpenRouter (o lote noturno não gasta os 50 pedidos do dia). */
+    public function usarModelos(array $modelos, bool $reserva = true): static
+    {
+        $c = clone $this;
+        $c->modelos = $modelos;
+        $c->reserva = $reserva;
+
+        return $c;
+    }
 
     /**
      * Gera uma vez e guarda. Marcações antigas (sem "corrigida") são refeitas na próxima vez; se o
@@ -109,8 +126,7 @@ class TrechosErrados
 
     private function perguntar(MaterialQuestao $q, array $textos): ?array
     {
-        $apiKey = config('services.gemini.key');
-        if (!$apiKey) {
+        if (!GeminiCota::chaves() && !OpenRouter::chave()) {
             return null;
         }
 
@@ -153,14 +169,14 @@ class TrechosErrados
         ];
 
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas($this->modelos) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 3) {
                 break;
             }
             try {
                 $resp = Http::timeout(min(20, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         'generationConfig' => [
@@ -171,6 +187,7 @@ class TrechosErrados
                         ],
                     ]);
                 if (!$resp->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $resp);
                     Log::warning("Gemini ({$model}) falhou nos trechos errados: status {$resp->status()}");
                     continue;
                 }
@@ -186,8 +203,24 @@ class TrechosErrados
                 }
                 Log::warning("Gemini ({$model}) devolveu JSON inválido nos trechos errados");
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção nos trechos errados: " . $e->getMessage());
             }
+        }
+
+        // Reserva: OpenRouter, pedindo o mesmo JSON no texto (os modelos grátis não aceitam o schema).
+        $or = !$this->reserva ? null : OpenRouter::perguntar(
+            'Você aponta, em questões de concurso, o trecho que torna cada alternativa errada. Responda só com JSON válido, sem texto fora dele.',
+            $prompt . "\n\nResponda SÓ com JSON neste formato: {\"itens\": [{\"letra\": \"B\", \"trechos\": [\"...\"], \"motivo\": \"...\", \"corrigida\": \"...\"}]}",
+            max(20, min(40, (int) floor($deadline - microtime(true)))),
+            'trechos errados',
+        );
+        if ($or !== null) {
+            $json = json_decode(preg_replace('/^\s*```(?:json)?\s*|\s*```\s*$/', '', $or['texto']), true);
+            if (is_array($json['itens'] ?? null)) {
+                return $json['itens'];
+            }
+            Log::warning("OpenRouter ({$or['modelo']}) devolveu JSON inválido nos trechos errados");
         }
 
         return null;

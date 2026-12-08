@@ -49,6 +49,14 @@ return [
 
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
+        // Chaves extras (outras contas), separadas por vírgula: o rodízio passa para elas quando a principal esgota a cota.
+        'keys' => env('GEMINI_API_KEYS', ''),
+    ],
+
+    // Reserva do Gemini (só modelos grátis por padrão: sem crédito, 50 pedidos por dia).
+    'openrouter' => [
+        'key' => env('OPENROUTER_API_KEY'),
+        'models' => env('OPENROUTER_MODELS', 'google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free'),
     ],
 
     'estudos' => [

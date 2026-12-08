@@ -3,6 +3,8 @@
 namespace App\Services\Concursos;
 
 use App\Models\Concursos\MaterialQuestao;
+use App\Services\GeminiCota;
+use App\Services\OpenRouter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +21,32 @@ class ComentarioGemini
     protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 50;
+
+    /** Modelos desta instância: o lote noturno usa só os Lite (cota maior) e deixa os Flash para a tela. */
+    protected array $modelos = self::MODELS;
+
+    protected bool $reserva = true;
+
+    /** Quem escreveu o último comentário (vai no título): "Gemini" ou o modelo do OpenRouter. */
+    private string $autor = 'Gemini';
+
+    /** De onde veio o último comentário: "API do Gemini · modelo · chave N" ou "OpenRouter · modelo". */
+    private ?string $origem = null;
+
+    public function origem(): ?string
+    {
+        return $this->origem;
+    }
+
+    /** $reserva = false: sem o OpenRouter (o lote noturno não gasta os 50 pedidos do dia). */
+    public function usarModelos(array $modelos, bool $reserva = true): static
+    {
+        $c = clone $this;
+        $c->modelos = $modelos;
+        $c->reserva = $reserva;
+
+        return $c;
+    }
 
     /** Papel fixo do modelo (systemInstruction): vale para toda questão. */
     public const SISTEMA = <<<'TXT'
@@ -56,7 +84,16 @@ TXT;
             return null;
         }
         $html = HtmlComentario::deTexto($q->comentario) . $gemini;
-        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini'])->save();
+        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini', 'comentario_origem' => $this->origem])->save();
+
+        return $html;
+    }
+
+    /** Salva um comentário em Markdown escrito fora da API (lote do Antigravity), igual ao gerar(). */
+    public static function salvarMarkdown(MaterialQuestao $q, string $md, ?string $origem = null): string
+    {
+        $html = HtmlComentario::deTexto($q->comentario) . self::deMarkdown($md);
+        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini', 'comentario_origem' => $origem])->save();
 
         return $html;
     }
@@ -70,6 +107,7 @@ TXT;
         $html = $this->html($q);
         if ($html !== null) {
             Cache::put(self::chaveSugestao($q), $html, now()->addDays(7));
+            Cache::put(self::chaveSugestao($q) . ':origem', $this->origem, now()->addDays(7));
         }
 
         return $html;
@@ -81,19 +119,30 @@ TXT;
         return Cache::get(self::chaveSugestao($q));
     }
 
+    public static function origemDaSugestao(MaterialQuestao $q): ?string
+    {
+        return Cache::get(self::chaveSugestao($q) . ':origem');
+    }
+
     /**
      * Troca o comentário do professor pelo do Gemini (o sugerido, ou um novo). Ficam só as linhas do
      * conversor ("No TEC você marcou…", "Assunto: …"); o texto do caderno continua em comentario.
      */
     public function substituir(MaterialQuestao $q): ?string
     {
-        $gemini = self::sugestao($q) ?? $this->html($q);
+        $gemini = self::sugestao($q);
+        $origem = self::origemDaSugestao($q);
+        if ($gemini === null) {
+            $gemini = $this->html($q);
+            $origem = $this->origem;
+        }
         if ($gemini === null) {
             return null;
         }
         $html = HtmlComentario::deTexto(self::cabecalho($q->comentario)) . $gemini;
-        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini'])->save();
+        $q->forceFill(['comentario_html' => $html, 'comentario_fonte' => 'gemini', 'comentario_origem' => $origem])->save();
         Cache::forget(self::chaveSugestao($q));
+        Cache::forget(self::chaveSugestao($q) . ':origem');
 
         return $html;
     }
@@ -120,8 +169,13 @@ TXT;
             return null;
         }
 
-        return '<h4>Comentário (gerado pelo Gemini)</h4>'
-            . HtmlComentario::limpar(Str::markdown($md, ['html_input' => 'strip', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]));
+        return self::deMarkdown($md, $this->autor);
+    }
+
+    private static function deMarkdown(string $md, string $autor = 'Gemini'): string
+    {
+        return '<h4>Comentário (gerado pelo ' . e($autor) . ')</h4>'
+            . HtmlComentario::limpar(Str::markdown(trim($md),['html_input' => 'strip', 'allow_unsafe_links' => false, 'renderer' => ['soft_break' => "<br>\n"]]));
     }
 
     /** O pedido da questão: dados da questão e o roteiro do comentário. */
@@ -129,9 +183,16 @@ TXT;
     {
         $ce = $q->tipo === 'CE';
         $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
+        return self::dados($q) . self::roteiro($q);
+    }
+
+    /** Só o roteiro do comentário (o lote do Antigravity leva os dados da questão em campos à parte). */
+    public static function roteiro(MaterialQuestao $q): string
+    {
+        $ce = $q->tipo === 'CE';
+        $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
         $marcou = self::marcou($q);
-        $p = self::dados($q);
-        $p .= "\nEscreva o comentário seguindo este roteiro:\n"
+        $p = "\nEscreva o comentário seguindo este roteiro:\n"
             . "1. **Gabarito: {$gab}.** Em seguida, de 2 a 4 frases explicando a regra que resolve a questão e por que o gabarito está certo.\n"
             . "2. **Fundamento:** o dispositivo legal, súmula ou entendimento, com o trecho essencial citado entre aspas (> citação) quando for lei seca.\n";
         if ($ce) {
@@ -150,7 +211,7 @@ TXT;
     }
 
     /** Letra que o aluno marcou no TEC (CERTO/ERRADO em Certo/Errado), ou null. */
-    private static function marcou(MaterialQuestao $q): ?string
+    public static function marcou(MaterialQuestao $q): ?string
     {
         $m = preg_match('/No TEC você marcou ([A-E])\b/u', (string) $q->comentario, $x) ? $x[1] : null;
 
@@ -193,28 +254,30 @@ TXT;
 
     private function perguntar(MaterialQuestao $q): ?string
     {
-        $apiKey = config('services.gemini.key');
-        if (!$apiKey) {
+        $this->autor = 'Gemini';
+        $this->origem = null;
+        if (!GeminiCota::chaves() && !OpenRouter::chave()) {
             return null;
         }
 
         $prompt = self::prompt($q);
 
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas($this->modelos) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 3) {
                 break;
             }
             try {
-                $resp = Http::timeout(min(30, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                $resp = Http::timeout(min(20, $left))
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'systemInstruction' => ['parts' => [['text' => self::SISTEMA]]],
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 4096],
                     ]);
                 if (!$resp->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $resp);
                     Log::warning("Gemini ({$model}) falhou no comentário da questão: status {$resp->status()}");
                     continue;
                 }
@@ -225,12 +288,24 @@ TXT;
                     }
                 }
                 if (trim($txt) !== '') {
+                    $this->origem = "API do Gemini · {$model} · " . GeminiCota::rotulo($apiKey);
+
                     return trim($txt);
                 }
                 Log::warning("Gemini ({$model}) devolveu comentário vazio");
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção no comentário da questão: " . $e->getMessage());
             }
+        }
+
+        // Nenhuma chave do Gemini deu conta: a reserva do OpenRouter, com o título dizendo quem escreveu.
+        $or = !$this->reserva ? null : OpenRouter::perguntar(self::SISTEMA, $prompt, max(20, min(40, (int) floor($deadline - microtime(true)))), 'comentário da questão');
+        if ($or !== null) {
+            $this->autor = OpenRouter::nome($or['modelo']) . ', via OpenRouter';
+            $this->origem = 'OpenRouter · ' . $or['modelo'];
+
+            return $or['texto'];
         }
 
         return null;

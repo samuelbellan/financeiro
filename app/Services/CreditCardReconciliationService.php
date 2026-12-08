@@ -682,10 +682,10 @@ Retorne APENAS um JSON estrito (sem formatação markdown, sem comentários) com
                 }
 
                 try {
-                    $response = Http::withoutVerifying()
+                    $response = Http::withoutVerifying()->withHeaders(['x-goog-api-key' => $apiKey])
                         ->connectTimeout(10)
                         ->timeout(90)
-                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}", [
+                        ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                             'contents' => [['parts' => $parts]],
                             'generationConfig' => [
                                 'temperature'      => 0.1,

@@ -429,10 +429,10 @@ MD;
 
     public function test_marcacao_antiga_sem_corrigida_e_refeita_e_fica_se_o_gemini_falhar(): void
     {
-        config(['services.gemini.key' => 'chave-teste']);
+        config(['services.gemini.key' => 'chave-teste', 'services.gemini.keys' => '', 'services.openrouter.key' => null]);
         $this->importarQuestoes();
         $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
-        $antiga = ['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'Velho.']];
+        $antiga =['A' => ['trechos' => ['DEZ  dias'], 'motivo' => 'Velho.']];
         $q1->forceFill(['trechos_errados' => $antiga])->save();
         $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B'])->assertOk();
 

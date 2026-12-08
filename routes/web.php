@@ -208,6 +208,10 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'index'])->name('material.index');
         Route::post('/material', [\App\Http\Controllers\Concursos\MaterialController::class, 'store'])->name('material.store');
         Route::get('/revisoes', [\App\Http\Controllers\Concursos\MaterialController::class, 'revisoes'])->name('revisoes');
+        Route::get('/material/preparo', [\App\Http\Controllers\Concursos\PreparoController::class, 'index'])->name('material.preparo');
+        Route::post('/material/preparo/exportar', [\App\Http\Controllers\Concursos\PreparoController::class, 'exportar'])->name('material.preparo.exportar');
+        Route::post('/material/preparo/importar', [\App\Http\Controllers\Concursos\PreparoController::class, 'importar'])->name('material.preparo.importar');
+        Route::post('/material/preparo/api', [\App\Http\Controllers\Concursos\PreparoController::class, 'api'])->name('material.preparo.api');
         Route::get('/acompanhar', [\App\Http\Controllers\Concursos\AcompanharController::class, 'ver'])->name('acompanhar');
         Route::get('/acompanhar/tinta', [\App\Http\Controllers\Concursos\AcompanharController::class, 'tintaNova'])->name('acompanhar.tinta');
         Route::post('/acompanhar', [\App\Http\Controllers\Concursos\AcompanharController::class, 'salvar'])->name('acompanhar.salvar');
