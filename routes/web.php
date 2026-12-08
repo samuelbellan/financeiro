@@ -187,7 +187,8 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     Route::middleware([\App\Http\Middleware\EnsureConcursosHabilitado::class, \App\Http\Middleware\RegistraUsoConcursos::class])->prefix('concursos')->name('concursos.')->group(function () {
         // Telemetria de uso: painel do curador e beacon do tempo visível de cada tela.
         Route::get('/uso', [\App\Http\Controllers\Concursos\UsoController::class, 'index'])->name('uso');
-        Route::post('/uso/tempo', [\App\Http\Controllers\Concursos\UsoController::class, 'tempo'])->name('uso.tempo');
+        Route::get('/meu-uso', [\App\Http\Controllers\Concursos\UsoController::class, 'meu'])->name('meu-uso');
+        Route::post('/uso/tempo',[\App\Http\Controllers\Concursos\UsoController::class, 'tempo'])->name('uso.tempo');
         Route::get('/meta', [\App\Http\Controllers\Concursos\MetaController::class, 'meta'])->name('meta')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
         Route::post('/meta/atividades/{atividade}/feita', [\App\Http\Controllers\Concursos\MetaController::class, 'feita'])->whereNumber('atividade')->name('meta.feita')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
         Route::post('/meta/atividades/{atividade}/adiar', [\App\Http\Controllers\Concursos\MetaController::class, 'adiar'])->whereNumber('atividade')->name('meta.adiar')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
