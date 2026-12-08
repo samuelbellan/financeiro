@@ -12,6 +12,7 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\EstudosController;
 use App\Http\Controllers\ConcursosController;
 use App\Http\Controllers\StudyRoomsController;
+use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\SalaryController;
 use App\Http\Controllers\MercadoController;
 use App\Http\Controllers\Api\TvWidgetController;
@@ -188,7 +189,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         // Telemetria de uso: painel do curador e beacon do tempo visível de cada tela.
         Route::get('/uso', [\App\Http\Controllers\Concursos\UsoController::class, 'index'])->name('uso');
         Route::get('/meu-uso', [\App\Http\Controllers\Concursos\UsoController::class, 'meu'])->name('meu-uso');
-        Route::post('/uso/tempo',[\App\Http\Controllers\Concursos\UsoController::class, 'tempo'])->name('uso.tempo');
+        Route::post('/uso/tempo', [\App\Http\Controllers\Concursos\UsoController::class, 'tempo'])->name('uso.tempo');
         Route::get('/meta', [\App\Http\Controllers\Concursos\MetaController::class, 'meta'])->name('meta')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
         Route::post('/meta/atividades/{atividade}/feita', [\App\Http\Controllers\Concursos\MetaController::class, 'feita'])->whereNumber('atividade')->name('meta.feita')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
         Route::post('/meta/atividades/{atividade}/adiar', [\App\Http\Controllers\Concursos\MetaController::class, 'adiar'])->whereNumber('atividade')->name('meta.adiar')->middleware(\App\Http\Middleware\EnsurePlanoConcursos::class);
@@ -339,6 +340,27 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     Route::get('/dashboard', function () {
         return redirect()->route('home');
     })->name('dashboard');
+
+    // Sistema 7 - Galeria & Mapeador de Fotos Inteligente
+    Route::get('/photos/login', [PhotoController::class, 'showLogin'])->name('photos.login');
+    Route::post('/photos/login', [PhotoController::class, 'login'])->name('photos.login.post');
+    Route::post('/photos/logout', [PhotoController::class, 'logout'])->name('photos.logout');
+
+    Route::middleware(\App\Http\Middleware\PhotoAuth::class)->group(function () {
+        Route::get('/photos', [PhotoController::class, 'index'])->name('photos.index');
+        Route::get('/photos/album/{id}', [PhotoController::class, 'showAlbum'])->name('photos.album');
+        Route::get('/photos/file', [PhotoController::class, 'servePhoto'])->name('photos.serve');
+        Route::post('/photos/sync', [PhotoController::class, 'sync'])->name('photos.sync');
+        Route::post('/photos/locations/add', [PhotoController::class, 'addLocation'])->name('photos.locations.add');
+        Route::post('/photos/locations/remove', [PhotoController::class, 'removeLocation'])->name('photos.locations.remove');
+        Route::post('/photos/pregenerate-thumbs', [PhotoController::class, 'pregenerateThumbs'])->name('photos.pregenerate');
+        Route::post('/photos/album/{id}/rate', [PhotoController::class, 'rateAlbum'])->name('photos.album.rate');
+        Route::post('/photos/album/{id}/favorite', [PhotoController::class, 'favoriteAlbum'])->name('photos.album.favorite');
+        Route::post('/photos/album/{id}/tags', [PhotoController::class, 'updateTags'])->name('photos.album.tags');
+        Route::post('/photos/album/{id}/delete', [PhotoController::class, 'deleteAlbum'])->name('photos.album.delete');
+        Route::post('/photos/album/{id}/open-folder', [PhotoController::class, 'openFolder'])->name('photos.album.open-folder');
+        Route::post('/photos/rescan-models', [PhotoController::class, 'rescanModels'])->name('photos.rescan-models');
+    });
 
     // Sistema 7 - Simulador & Projetor Salarial (TJMS)
     Route::get('/salario', [SalaryController::class, 'index'])->name('salary.index');
