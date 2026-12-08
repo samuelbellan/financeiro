@@ -1001,7 +1001,7 @@
                 const resp = await fetch(com.q.comentario, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
                 if (!resp.ok) throw new Error(resp.status);
                 const d = await resp.json();
-                com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
+                com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte, d.origem);
                 return;
             }
             const q = fila[i];
@@ -1125,7 +1125,8 @@
         arquivo: $('[data-com-arquivo]'), q: null, original: '', html: null, enviando: 0,
     };
     const FONTES = { gemini: '· gerado pelo Gemini', aluno: '· editado por você' };
-    const rotuloFonte = f => FONTES[f] ?? (com.original ? '· do caderno' : '');
+    // Com a origem (API do Gemini · modelo · chave, OpenRouter · modelo, Antigravity · lote), ela substitui o "gerado pelo Gemini".
+    const rotuloFonte = (f, origem) => f === 'gemini' && origem ? '· gerado via ' + origem : (FONTES[f] ?? (com.original ? '· do caderno' : ''));
     function pintarComentario() {
         com.corpo.contentEditable = 'false';
         com.corpo.classList.remove('carregando');
@@ -1137,7 +1138,7 @@
     }
     function mostrarComentario(q, r) {
         com.q = q; com.original = r.comentario ?? ''; com.html = r.comentario_html ?? null;
-        com.fonte.textContent = rotuloFonte(r.comentario_fonte);
+        com.fonte.textContent = rotuloFonte(r.comentario_fonte, r.comentario_origem);
         com.box.hidden = false;
         com.box.open = !r.ponto || !!r.gerar_comentario;
         com.gerar.hidden = true;
@@ -1165,6 +1166,7 @@
         sug.pedir.disabled = false; sug.pedir.textContent = '✨ Gerar de novo';
         if (!d?.html) { alert('Não consegui gerar o comentário do Gemini agora.'); return; }
         sug.corpo.innerHTML = d.html; // limpo no servidor (HtmlComentario)
+        if (d.origem) sug.corpo.append(Object.assign(document.createElement('p'), { className: 'muted small', textContent: 'Gerado via ' + d.origem }));
         sug.box.hidden = false; sug.trocar.hidden = false;
         com.box.open = true;
     });
@@ -1176,7 +1178,7 @@
         sug.trocar.disabled = false;
         if (com.q !== q) return;
         if (!d?.html) { alert('Não consegui substituir o comentário.'); return; }
-        com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
+        com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte, d.origem);
         sug.box.hidden = true; sug.trocar.hidden = true; sug.pedir.textContent = '✨ Comentário do Gemini';
         pintarComentario();
     });
@@ -1187,7 +1189,7 @@
         let d = null;
         try { const resp = await fetch(q.comentario, { headers: { 'Accept': 'application/json' } }); d = resp.ok ? await resp.json() : null; } catch (err) { /* sem rede */ }
         if (com.q !== q || com.corpo.contentEditable === 'true') return; // já passou para a próxima ou começou a editar
-        if (d?.html) { com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte); pintarComentario(); return; }
+        if (d?.html) { com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte, d.origem); pintarComentario(); return; }
         pintarComentario();
         com.gerar.hidden = false;
         com.corpo.insertAdjacentHTML('beforeend', '<p class="muted small">Não consegui gerar o comentário agora.</p>');
@@ -1215,7 +1217,7 @@
         const resp = await fetch(com.q.comentario, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
         if (!resp.ok) { alert('Não consegui salvar o comentário.'); return; }
         const d = await resp.json();
-        com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte);
+        com.html = d.html; com.fonte.textContent = rotuloFonte(d.fonte, d.origem);
         pintarComentario();
     });
     // Barras de formatação (comentário e questão): agem no campo editável com o cursor.

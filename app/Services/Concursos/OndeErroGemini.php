@@ -2,6 +2,7 @@
 
 namespace App\Services\Concursos;
 
+use App\Services\GeminiCota;
 use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\MaterialTentativa;
 use Illuminate\Support\Facades\Http;
@@ -16,7 +17,7 @@ use Throwable;
  */
 class OndeErroGemini
 {
-    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
+    protected const MODELS = ['gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest'];
 
     protected const BUDGET_SECONDS = 60;
 
@@ -63,7 +64,7 @@ TXT;
      */
     public function gerar(MaterialQuestao $q, array $existentes = []): ?array
     {
-        $apiKey = config('services.gemini.key');
+        $apiKey = GeminiCota::chaves()[0] ?? null;
         if (!$apiKey) {
             return null;
         }
@@ -71,20 +72,21 @@ TXT;
         $prompt = self::prompt($q, $existentes);
         $marcou = self::marcouErrado($q);
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas(self::MODELS) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 5) {
                 break;
             }
             try {
                 $resp = Http::timeout(min(45, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'systemInstruction' => ['parts' => [['text' => self::SISTEMA]]],
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         'generationConfig' => ['temperature' => 0.3, 'maxOutputTokens' => 8192, 'responseMimeType' => 'application/json'],
                     ]);
                 if (!$resp->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $resp);
                     Log::warning("Gemini ({$model}) falhou nos cards do Onde erro (questão {$q->id}): status {$resp->status()}");
                     continue;
                 }
@@ -100,6 +102,7 @@ TXT;
                 }
                 Log::warning("Gemini ({$model}) devolveu cards inválidos do Onde erro (questão {$q->id})");
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção nos cards do Onde erro (questão {$q->id}): " . $e->getMessage());
             }
         }

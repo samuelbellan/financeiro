@@ -106,10 +106,10 @@ Esquema do JSON esperado:
         $models = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
 
 
-        foreach ($models as $model) {
+        foreach (GeminiCota::tentativas($models) as [$model, $apiKey]) {
             try {
-                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
-                $request = Http::timeout(10)->withoutVerifying();
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
+                $request = Http::timeout(10)->withoutVerifying()->withHeaders(['x-goog-api-key' => $apiKey]);
 
                 $response = $request->post($url, [
                     'contents' => [
@@ -146,9 +146,11 @@ Esquema do JSON esperado:
                         return $parsed;
                     }
                 } else {
+                    GeminiCota::registrar($model, $apiKey, $response);
                     Log::warning("[Gemini] Modelo {$model} retornou status {$response->status()}: " . substr($response->body(), 0, 150));
                 }
             } catch (\Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("[Gemini] Falha na chamada do modelo {$model}: " . $e->getMessage());
             }
         }
@@ -234,10 +236,10 @@ Esquema JSON esperado:
         $visionModels = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
 
 
-        foreach ($visionModels as $model) {
+        foreach (GeminiCota::tentativas($visionModels) as [$model, $apiKey]) {
             try {
-                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$this->apiKey}";
-                $request = Http::timeout(45)->withoutVerifying();
+                $url = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent";
+                $request = Http::timeout(45)->withoutVerifying()->withHeaders(['x-goog-api-key' => $apiKey]);
 
                 $response = $request->post($url, [
                     'contents' => [
@@ -276,9 +278,11 @@ Esquema JSON esperado:
                         return $parsed;
                     }
                 } else {
+                    GeminiCota::registrar($model, $apiKey, $response);
                     Log::warning("[Gemini] Vision modelo {$model} retornou status {$response->status()}: " . substr($response->body(), 0, 150));
                 }
             } catch (\Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("[Gemini] Falha na chamada Vision do modelo {$model}: " . $e->getMessage());
             }
         }

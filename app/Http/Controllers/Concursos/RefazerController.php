@@ -248,6 +248,7 @@ class RefazerController extends Controller
             'comentario' => $questao->comentario,
             'comentario_html' => $questao->comentario_html,
             'comentario_fonte' => $questao->comentario_fonte,
+            'comentario_origem' => $questao->comentario_origem,
             'gerar_comentario' => $questao->comentario_html === null && ComentarioGemini::semComentarioReal($questao->comentario),
             'tec' => $questao->id_externo ? 'https://www.tecconcursos.com.br/questoes/' . $questao->id_externo : null,
             'caixa' => $caixa,
@@ -668,7 +669,7 @@ class RefazerController extends Controller
             return response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503);
         }
 
-        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte]);
+        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte, 'origem' => $questao->comentario_origem]);
     }
 
     /**
@@ -684,7 +685,7 @@ class RefazerController extends Controller
 
         return $html === null
             ? response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503)
-            : response()->json(['html' => $html]);
+            : response()->json(['html' => $html, 'origem' => $gemini->origem()]);
     }
 
     /** Troca o comentário do professor pelo do Gemini (o já sugerido ou um novo). "Editar" e apagar tudo volta ao do caderno. */
@@ -697,7 +698,7 @@ class RefazerController extends Controller
             return response()->json(['erro' => 'Não consegui gerar o comentário agora.'], 503);
         }
 
-        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte]);
+        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte, 'origem' => $questao->comentario_origem]);
     }
 
     /**
@@ -718,9 +719,9 @@ class RefazerController extends Controller
         abort_unless($questao->material->user_id === $request->user()->id, 404);
         $dados = $request->validate(['html' => ['nullable', 'string', 'max:200000']]);
         $html = HtmlComentario::limpar($dados['html'] ?? '');
-        $questao->forceFill(['comentario_html' => $html === '' ? null : $html, 'comentario_fonte' => $html === '' ? null : 'aluno'])->save();
+        $questao->forceFill(['comentario_html' => $html === '' ? null : $html, 'comentario_fonte' => $html === '' ? null : 'aluno', 'comentario_origem' => null])->save();
 
-        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte, 'original' => $questao->comentario]);
+        return response()->json(['html' => $questao->comentario_html, 'fonte' => $questao->comentario_fonte, 'origem' => null, 'original' => $questao->comentario]);
     }
 
     /** Salva "Meus comentários" da questão (HTML limpo; imagens só dos anexos do material). Vazio apaga. */

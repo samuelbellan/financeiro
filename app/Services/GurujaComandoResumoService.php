@@ -20,7 +20,7 @@ class GurujaComandoResumoService
 
     public function resumir(string $texto, ?string $titulo = null): ?string
     {
-        $apiKey = config('services.gemini.key');
+        $apiKey = GeminiCota::chaves()[0] ?? null;
         if (!$apiKey || trim($texto) === '') {
             return null;
         }
@@ -34,7 +34,7 @@ class GurujaComandoResumoService
             . "COMANDO:\n" . mb_substr($texto, 0, 9000);
 
         $deadline = microtime(true) + self::BUDGET_SECONDS;
-        foreach (self::MODELS as $model) {
+        foreach (GeminiCota::tentativas(self::MODELS) as [$model, $apiKey]) {
             $left = (int) floor($deadline - microtime(true));
             if ($left < 3) {
                 Log::warning('Gemini: tempo esgotado no resumo de comando antes de tentar ' . $model);
@@ -42,7 +42,7 @@ class GurujaComandoResumoService
             }
             try {
                 $response = Http::timeout(min(15, $left))
-                    ->withQueryParameters(['key' => $apiKey])
+                    ->withHeaders(['x-goog-api-key' => $apiKey])
                     ->post("https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent", [
                         'contents' => [['parts' => [['text' => $prompt]]]],
                         // Os modelos 3.5 "pensam" antes de responder e esse raciocínio conta no limite:
@@ -50,6 +50,7 @@ class GurujaComandoResumoService
                         'generationConfig' => ['temperature' => 0.2, 'maxOutputTokens' => 2048],
                     ]);
                 if (!$response->successful()) {
+                    GeminiCota::registrar($model, $apiKey, $response);
                     Log::warning("Gemini ({$model}) falhou no resumo de comando: status {$response->status()}");
                     continue;
                 }
@@ -71,6 +72,7 @@ class GurujaComandoResumoService
                     return mb_substr($out, 0, 2000);
                 }
             } catch (Throwable $e) {
+                GeminiCota::falhou($model, $apiKey, $e);
                 Log::warning("Gemini ({$model}) exceção no resumo de comando: " . $e->getMessage());
             }
         }
