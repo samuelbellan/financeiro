@@ -10,6 +10,8 @@ use Illuminate\Console\Command;
  *   php artisan concursos:preparo-lotes            grava lotes novos em storage/concursos/preparo/lotes
  *   php artisan concursos:preparo-lotes --importar salva as respostas de storage/concursos/preparo/respostas
  *   php artisan concursos:preparo-lotes --situacao quanto falta e quantos lotes estão abertos
+ *   php artisan concursos:preparo-lotes --caderno=ID --substituir
+ *                                                  lotes para reescrever o comentário de todas as questões do caderno do TEC
  */
 class PreparoLotesCommand extends Command
 {
@@ -17,6 +19,8 @@ class PreparoLotesCommand extends Command
         {--importar : importa as respostas em vez de gerar lotes}
         {--situacao : só mostra quanto falta}
         {--lotes=10 : quantos lotes novos gerar}
+        {--caderno= : id do caderno do TEC (com --substituir)}
+        {--substituir : reescreve o comentário de todas as questões do caderno, mesmo as que já têm}
         {--tamanho=25 : questões por lote}
         {--user= : id ou e-mail do dono (padrão: o dono do sistema)}';
 
@@ -40,6 +44,21 @@ class PreparoLotesCommand extends Command
             if ($r['ignoradas']) {
                 $this->warn("{$r['ignoradas']} questão(ões) com id desconhecido ignorada(s).");
             }
+        } elseif ($this->option('caderno') !== null || $this->option('substituir')) {
+            if ($this->option('caderno') === null || !$this->option('substituir')) {
+                $this->error('Use --caderno=ID junto com --substituir.');
+
+                return self::FAILURE;
+            }
+            $r = $lotes->exportarCaderno($user, (string) $this->option('caderno'), max(1, (int) $this->option('tamanho')));
+            if ($r['caderno'] === null) {
+                $this->error('Nenhuma questão do caderno ' . $this->option('caderno') . '.');
+
+                return self::FAILURE;
+            }
+            $this->info($r['lotes']
+                ? "Caderno \"{$r['caderno']}\": {$r['questoes']} questões em {$r['lotes']} lote(s) de substituição em " . PreparoLotes::pasta('lotes')
+                : "Caderno \"{$r['caderno']}\": nada a exportar (as questões já estão em lotes abertos ou têm comentário seu).");
         } elseif (!$this->option('situacao')) {
             $r = $lotes->exportar($user, max(1, (int) $this->option('lotes')), max(1, (int) $this->option('tamanho')));
             $this->info($r['lotes']

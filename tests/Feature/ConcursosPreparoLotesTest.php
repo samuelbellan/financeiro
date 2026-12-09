@@ -141,6 +141,40 @@ class ConcursosPreparoLotesTest extends TestCase
         $this->assertSame(['lotes' => 0, 'respostas' => 0], PreparoLotes::situacaoArquivos());
     }
 
+    public function test_substituir_comentarios_de_um_caderno(): void
+    {
+        $cad = [['id' => '777', 'nome' => 'Caderno Inventado', 'data' => null]];
+        $comGemini = $this->questao(['cadernos_tec' => $cad, 'comentario_html' => '<p>comentário <b>fraco</b></p>', 'comentario_fonte' => 'gemini', 'trechos_errados' => ['A' => ['trechos' => [], 'motivo' => 'x', 'corrigida' => 'y']]]);
+        $doAluno = $this->questao(['cadernos_tec' => $cad, 'comentario_html' => '<p>meu</p>', 'comentario_fonte' => 'aluno']);
+        $outroCaderno = $this->questao(['cadernos_tec' => [['id' => '888', 'nome' => 'Outro']], 'comentario_html' => '<p>fica</p>', 'comentario_fonte' => 'gemini']);
+
+        $r = app(PreparoLotes::class)->exportarCaderno($this->user, '777', 25);
+
+        $this->assertSame(['lotes' => 1, 'questoes' => 1, 'caderno' => 'Caderno Inventado'], $r);
+        $lote = json_decode(File::get($this->dir . '/lotes/lote-0001.json'), true);
+        $this->assertTrue($lote['substituir']);
+        $this->assertSame([$comGemini->id], array_column($lote['questoes'], 'id'));
+        $this->assertSame(['comentario'], $lote['questoes'][0]['fazer']);
+        $this->assertStringContainsString('comentário fraco', $lote['questoes'][0]['comentario_atual']);
+        $this->assertArrayHasKey('roteiro_comentario', $lote['questoes'][0]);
+
+        // A resposta tenta trocar também a do aluno e a de outro caderno: só a do lote de substituição muda.
+        File::put($this->dir . '/respostas/lote-0001.json', json_encode(['lote' => 1, 'questoes' => [
+            ['id' => $comGemini->id, 'comentario' => '**Gabarito: B.** Novo e melhor.'],
+            ['id' => $doAluno->id, 'comentario' => 'não pode'],
+        ]]));
+        $imp = app(PreparoLotes::class)->importar($this->user);
+
+        $this->assertSame(1, $imp['comentarios']);
+        $this->assertStringContainsString('Novo e melhor', $comGemini->refresh()->comentario_html);
+        $this->assertSame('Antigravity · lote 1 (refeito)', $comGemini->comentario_origem);
+        $this->assertSame('<p>meu</p>', $doAluno->refresh()->comentario_html);
+        $this->assertSame('<p>fica</p>', $outroCaderno->refresh()->comentario_html);
+
+        // Caderno que não existe: erro.
+        $this->artisan('concursos:preparo-lotes', ['--caderno' => '999', '--substituir' => true])->assertFailed();
+    }
+
     public function test_lote_pela_api_para_quando_a_cota_dos_lite_acaba(): void
     {
         $this->questao();

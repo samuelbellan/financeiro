@@ -422,7 +422,7 @@ class EstudosApiController extends Controller
             'meta.estimativas' => 'nullable|array|max:30',
             'meta.estimativas.*' => 'integer|min:1|max:600',
             'meta.reforcos.*.target_activity_id' => 'nullable|integer',
-            'meta.reforcos.*.instrucao' => 'nullable|string|max:2000',
+            'meta.reforcos.*.instrucao' => 'nullable|string|max:8000',
             'meta.reforcos.*.titulo' => 'required|string|max:300',
             'meta.reforcos.*.disciplina' => 'nullable|string|max:150',
             'meta.reforcos.*.concluido' => 'required|boolean',

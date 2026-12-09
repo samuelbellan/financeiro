@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_SETTINGS, buildDaily, dayBounds, dayStats, findOverlaps, formatClock, isSuspicious,
     monthRange, rangeStats, streak, studyDayOf, timelineBlocks, timelineSlots, weekRange,
-    detectGurujaReforcoGrau, reforcoLimitMinutes, isReforcoSession, reforcoAlertStage, subjectTypeBreakdown,
+    detectGurujaReforcoGrau, richTextHtml, reforcoLimitMinutes, isReforcoSession, reforcoAlertStage, subjectTypeBreakdown,
 } from '../../../resources/js/estudos/metrics.js';
 
 const H = 3_600_000;
@@ -313,5 +313,20 @@ describe('subjectTypeBreakdown', () => {
             { subjectId: 'b', totalMs: 3000, types: [{ type: 'questoes', ms: 2000 }, { type: 'teoria', ms: 1000 }] },
             { subjectId: 'a', totalMs: 1000, types: [{ type: 'teoria', ms: 1000 }] },
         ]);
+    });
+});
+
+describe('richTextHtml', () => {
+    it('renderiza o HTML simples da instrução do reforço', () => {
+        expect(richTextHtml('<p>Erros em <strong>Princípios</strong>.</p><ol><li>Refaça</li></ol>'))
+            .toBe('<p>Erros em <strong>Princípios</strong>.</p><ol><li>Refaça</li></ol>');
+    });
+    it('escapa tags fora da lista e atributos', () => {
+        expect(richTextHtml('<p onclick="x()">a</p><script>alert(1)</script><img src=x>'))
+            .toBe('&lt;p onclick=&quot;x()&quot;&gt;a</p>&lt;script&gt;alert(1)&lt;/script&gt;&lt;img src=x&gt;');
+    });
+    it('texto puro vira parágrafo', () => {
+        expect(richTextHtml('Refaça as questões & revise')).toBe('<p>Refaça as questões &amp; revise</p>');
+        expect(richTextHtml('')).toBe('');
     });
 });

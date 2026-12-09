@@ -65,8 +65,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/FinancasController.php": {
-    "mtime": 1794164694.6733878,
-    "ast_hash": "3fbcf46d70ea24a00fd65c9277504b63",
+    "mtime": 1796740319.1845164,
+    "ast_hash": "2d23595817202962f1275281bd23f159",
     "semantic_hash": ""
   },
   "app/Http/Controllers/HomeController.php": {
@@ -125,8 +125,8 @@
     "semantic_hash": ""
   },
   "app/Models/Transacao.php": {
-    "mtime": 1792889097.9068372,
-    "ast_hash": "5acfb65cc1b69b5b85cc03d28f915567",
+    "mtime": 1796740204.2685332,
+    "ast_hash": "89dd19ea0ce27c8211ce4b7fb3d99a5f",
     "semantic_hash": ""
   },
   "app/Models/TransacaoPrevisao.php": {
@@ -160,8 +160,8 @@
     "semantic_hash": ""
   },
   "app/Services/GeminiService.php": {
-    "mtime": 1793456138.911492,
-    "ast_hash": "71ab36e45d34f36f036cfd06bbd31b01",
+    "mtime": 1796721344.484046,
+    "ast_hash": "23befd035b615e51f54ba22d3ec3e743",
     "semantic_hash": ""
   },
   "app/Services/SalaryCalculatorService.php": {
@@ -185,8 +185,8 @@
     "semantic_hash": ""
   },
   "bootstrap/app.php": {
-    "mtime": 1795540040.1093304,
-    "ast_hash": "59c5254d67d468974a9ceef8b6ca223b",
+    "mtime": 1796077505.0428796,
+    "ast_hash": "00d27b5c13f092406cf0596bc8a7f22b",
     "semantic_hash": ""
   },
   "bootstrap/providers.php": {
@@ -240,8 +240,8 @@
     "semantic_hash": ""
   },
   "config/services.php": {
-    "mtime": 1795546992.8399642,
-    "ast_hash": "ab9322ae1fd9dae5733175992a088296",
+    "mtime": 1796721344.4880505,
+    "ast_hash": "c126f36613130fd77ad8f02e62aca38b",
     "semantic_hash": ""
   },
   "config/session.php": {
@@ -440,27 +440,27 @@
     "semantic_hash": ""
   },
   "resources/views/financas/cartoes.blade.php": {
-    "mtime": 1795902819.391898,
-    "ast_hash": "1de3bff5c16615331c93ac8056e33322",
+    "mtime": 1796740747.3946257,
+    "ast_hash": "275fa79f96afa5c5eb11b9d9a9ea314f",
     "semantic_hash": ""
   },
   "resources/views/financas/categorias.blade.php": {
-    "mtime": 1795902820.680954,
-    "ast_hash": "63747df9658b666419a6eca7913a7146",
+    "mtime": 1796740747.4168231,
+    "ast_hash": "c59322e55528056c59437a7fa6324e30",
     "semantic_hash": ""
   },
   "resources/views/financas/index.blade.php": {
-    "mtime": 1795902818.1231105,
-    "ast_hash": "5952021a2e886a1fff05ace757292688",
+    "mtime": 1796740747.3519428,
+    "ast_hash": "c207f61386f3b07f819adfa00e6c2a1c",
     "semantic_hash": ""
   },
   "resources/views/home.blade.php": {
-    "mtime": 1795902816.765361,
-    "ast_hash": "bd25a999f087e84023ff9addb1e0c8f8",
+    "mtime": 1796758864.537961,
+    "ast_hash": "39ac995a5dcdc905702899e513f90414",
     "semantic_hash": ""
   },
   "resources/views/salary/index.blade.php": {
-    "mtime": 1795902823.32746,
+    "mtime": 1796758864.5515604,
     "ast_hash": "80bf556d5b4f31dfa4b80d5d35e883bc",
     "semantic_hash": ""
   },
@@ -475,8 +475,8 @@
     "semantic_hash": ""
   },
   "routes/web.php": {
-    "mtime": 1795902809.7902813,
-    "ast_hash": "3d06cfd1d696fd231ebc3e06421f39e3",
+    "mtime": 1796758864.5275893,
+    "ast_hash": "be309e35555e47e72288253beca5e785",
     "semantic_hash": ""
   },
   "tests/Feature/ExampleTest.php": {
@@ -500,8 +500,8 @@
     "semantic_hash": ""
   },
   "vite.config.js": {
-    "mtime": 1795862074.8568423,
-    "ast_hash": "a8500d75b86a0ea2160f0082b70039a4",
+    "mtime": 1796375928.4122343,
+    "ast_hash": "e192f57e20055cb424914cde21e64a6d",
     "semantic_hash": ""
   },
   ".agents/rules/graphify.md": {
@@ -580,8 +580,8 @@
     "semantic_hash": ""
   },
   "resources/views/financas/mercado.blade.php": {
-    "mtime": 1795902821.9465415,
-    "ast_hash": "8ec0ce3736fc8b663dba81ce52d6ec1e",
+    "mtime": 1796740747.435421,
+    "ast_hash": "bc0eb90e7bf902156a26990bb2bb8c1a",
     "semantic_hash": ""
   },
   "tests/Feature/MercadoModuleTest.php": {
@@ -665,8 +665,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/FinancialSummaryAndCardLimitsTest.php": {
-    "mtime": 1793461885.6396842,
-    "ast_hash": "f639533931468136fdd1c387b6804683",
+    "mtime": 1796077924.2480369,
+    "ast_hash": "1ad9e027fe1165a621bc2735db6ef1c8",
     "semantic_hash": ""
   },
   "resources/views/exports/resumo_financeiro_pdf.blade.php": {
@@ -800,8 +800,8 @@
     "semantic_hash": ""
   },
   "app/Services/StatementImportService.php": {
-    "mtime": 1794487673.9764903,
-    "ast_hash": "ac6ae49b6982b25d7fb7c0a7e3970dd1",
+    "mtime": 1796721344.4870458,
+    "ast_hash": "230553afc5b624f67c37189ca4fa6a2a",
     "semantic_hash": ""
   },
   "resources/views/components/import-extrato-modal.blade.php": {
@@ -815,8 +815,8 @@
     "semantic_hash": ""
   },
   "app/Services/CreditCardReconciliationService.php": {
-    "mtime": 1793459689.0687165,
-    "ast_hash": "df00aa16ea78040835a3f8913a21d9eb",
+    "mtime": 1796721344.4830458,
+    "ast_hash": "ffd52fcee36b27825ba260bb98729251",
     "semantic_hash": ""
   },
   "resources/views/components/conciliacao-fatura-modal.blade.php": {
@@ -860,8 +860,8 @@
     "semantic_hash": ""
   },
   "app/Services/TransactionDeduplicationService.php": {
-    "mtime": 1794487671.1838224,
-    "ast_hash": "d03d7cd5213cc9dedaadb4fabea55243",
+    "mtime": 1796740135.8144698,
+    "ast_hash": "8b6356f0a064abf1f1c9b313edc36549",
     "semantic_hash": ""
   },
   "resources/views/components/duplicidades-transacoes-modal.blade.php": {
@@ -930,13 +930,13 @@
     "semantic_hash": ""
   },
   "resources/js/estudos/main.js": {
-    "mtime": 1795861986.2230606,
-    "ast_hash": "42224cb422009c76e473f16c3c564764",
+    "mtime": 1796501725.0792587,
+    "ast_hash": "6c570a80c34b67d6b9e2a0fcd885bfb7",
     "semantic_hash": ""
   },
   "resources/js/estudos/metrics.js": {
-    "mtime": 1794817975.8918397,
-    "ast_hash": "170664e8f742dd3b45c26fb0bb87817a",
+    "mtime": 1796501725.0803106,
+    "ast_hash": "c516cfd97edc339d974a90772aea964b",
     "semantic_hash": ""
   },
   "resources/js/estudos/sync.js": {
@@ -970,8 +970,8 @@
     "semantic_hash": ""
   },
   "tests/js/estudos/metrics.test.js": {
-    "mtime": 1794817975.8969934,
-    "ast_hash": "695994fb5e07f6aed9e6a33f9dcc39da",
+    "mtime": 1796501725.082152,
+    "ast_hash": "ff9bffbdd3765a9f9312f7a2b64616e2",
     "semantic_hash": ""
   },
   "tests/js/estudos/trends.test.js": {
@@ -1155,8 +1155,8 @@
     "semantic_hash": ""
   },
   "resources/js/estudos/widget.js": {
-    "mtime": 1794817975.8929884,
-    "ast_hash": "01ffdb2000cb028603cc18d8744a56f6",
+    "mtime": 1796466073.6178746,
+    "ast_hash": "67bb8e5a3302a153470d7e462c08fbec",
     "semantic_hash": ""
   },
   "resources/views/estudos/midia/slide.blade.php": {
@@ -1215,8 +1215,8 @@
     "semantic_hash": ""
   },
   "tests/js/estudos/widget.test.js": {
-    "mtime": 1794817975.8979928,
-    "ast_hash": "820e1a7eb044032802d4512139e582ec",
+    "mtime": 1796466073.618936,
+    "ast_hash": "f6a8b0c70c3905563b1e02c03e23d5be",
     "semantic_hash": ""
   },
   ".claude/skills/post-estudos/SKILL.md": {
@@ -1335,8 +1335,8 @@
     "semantic_hash": ""
   },
   "app/Services/GurujaComandoResumoService.php": {
-    "mtime": 1795341129.9543452,
-    "ast_hash": "46c9ce991e3ca7cf3299fadc53fb6e87",
+    "mtime": 1796721344.485045,
+    "ast_hash": "54d2a4091b48f324e7abc033fa1db64a",
     "semantic_hash": ""
   },
   "database/migrations/2026_11_08_120000_create_study_api_tokens_table.php": {
@@ -1860,8 +1860,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/ImportarTecApiCommand.php": {
-    "mtime": 1795542992.975382,
-    "ast_hash": "bda37de6d29ebcd1d561c735dd84f4ff",
+    "mtime": 1796552491.7142718,
+    "ast_hash": "4fc608a63ad3145c94fad01e1d8f7f76",
     "semantic_hash": ""
   },
   "app/Console/Commands/LerCadernoTecCommand.php": {
@@ -1895,18 +1895,18 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/LeisController.php": {
-    "mtime": 1795778590.1524265,
-    "ast_hash": "7cfb389bb278bded0ec0204a3ed014c0",
+    "mtime": 1796161439.6560857,
+    "ast_hash": "b6468844dd2cf7d6b16900ac1da84e0f",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/LivroController.php": {
-    "mtime": 1795776229.4599533,
-    "ast_hash": "844abd0630c6f8b229dbc6c6970cdee9",
+    "mtime": 1796722323.6751423,
+    "ast_hash": "001b9380ccdd970700ff7cbbd3b80cbe",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/MaterialController.php": {
-    "mtime": 1795791923.9944866,
-    "ast_hash": "a46c1cf398a14cf9ec93bd58f8efa1ed",
+    "mtime": 1796607409.3631291,
+    "ast_hash": "dae41cff97c40fabd85433a466ebbd11",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/MetaController.php": {
@@ -1925,8 +1925,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/RefazerController.php": {
-    "mtime": 1795860846.2000914,
-    "ast_hash": "ce39628b0988af6799166965330416b3",
+    "mtime": 1796722323.676141,
+    "ast_hash": "60df98cc2b6af0b4e417bc2b047ab7ad",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/SimuladosController.php": {
@@ -1935,8 +1935,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/UsoController.php": {
-    "mtime": 1795505272.48111,
-    "ast_hash": "a7e0601a8d0ca87b2e0135f4316128c9",
+    "mtime": 1796724060.5172312,
+    "ast_hash": "eb086174ecf9f533798022553f20a40c",
     "semantic_hash": ""
   },
   "app/Http/Middleware/EnsureConcursosHabilitado.php": {
@@ -2030,8 +2030,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialCapitulo.php": {
-    "mtime": 1795459195.1928031,
-    "ast_hash": "1b3749acb88335c457c42687237b7c3d",
+    "mtime": 1796550542.5016198,
+    "ast_hash": "e578e5d1c2bbec543ed5cfe7e22a4172",
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialPonto.php": {
@@ -2040,8 +2040,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialQuestao.php": {
-    "mtime": 1795807133.744676,
-    "ast_hash": "4cfafdd511c7dd78b174b65627f20023",
+    "mtime": 1796458096.0714228,
+    "ast_hash": "cb212a5dcbec3eb9c82ecb61c48632b1",
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialSecao.php": {
@@ -2050,8 +2050,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/MaterialTentativa.php": {
-    "mtime": 1795425663.0517018,
-    "ast_hash": "3e9d6d67c622f7d6ceb96ab84298eb3f",
+    "mtime": 1796263158.048425,
+    "ast_hash": "bb223d4abe90a0c867cb2f51e68cf2c7",
     "semantic_hash": ""
   },
   "app/Models/Concursos/Meta.php": {
@@ -2105,8 +2105,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/UsoEvento.php": {
-    "mtime": 1795766014.2806075,
-    "ast_hash": "a0dc747d359a8b28fa4e37c8a24661b8",
+    "mtime": 1796724060.5202372,
+    "ast_hash": "134689e69203280ec9b630cb77d79fee",
     "semantic_hash": ""
   },
   "app/Services/Concursos/ArvoreAssuntosImportador.php": {
@@ -2150,13 +2150,13 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Leis/AcervoLeis.php": {
-    "mtime": 1795425663.0537064,
-    "ast_hash": "037bf49aec077a1585a29da644e1502c",
+    "mtime": 1796208282.9107952,
+    "ast_hash": "5021e8129286cec372206d11b3a7161b",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Leis/Citacoes.php": {
-    "mtime": 1795459195.1953917,
-    "ast_hash": "e30a43ea2b56a689feba6babf8ad90e8",
+    "mtime": 1796161439.657086,
+    "ast_hash": "adc5caeb38d57fe6117c95501d48ff42",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Leis/Jurisprudencia.php": {
@@ -2175,8 +2175,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Documento.php": {
-    "mtime": 1795900689.0764244,
-    "ast_hash": "b2629ac1c01b3c047ac067a8c8bb1f29",
+    "mtime": 1796631088.9400632,
+    "ast_hash": "238af17a24043effb0539d9c841cf18c",
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/Grifador.php": {
@@ -2185,8 +2185,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/MarkdownLivro.php": {
-    "mtime": 1795552066.429993,
-    "ast_hash": "387899846acfb0e2a9ed2ede297ba413",
+    "mtime": 1796552491.7174377,
+    "ast_hash": "104f1721dde36f4472146ae3d88a8e2a",
     "semantic_hash": ""
   },
   "app/Services/Concursos/MaterialImportador.php": {
@@ -2195,8 +2195,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/MaterialQuestoesImportador.php": {
-    "mtime": 1795776481.7250075,
-    "ast_hash": "4709b5ff682d15c75b9611180e5b7ae0",
+    "mtime": 1796286755.503937,
+    "ast_hash": "26bcb4523b3ce472c48ab848bda11a3c",
     "semantic_hash": ""
   },
   "app/Services/Concursos/MotorMeta.php": {
@@ -2220,8 +2220,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/TecApiImportador.php": {
-    "mtime": 1795467811.7060077,
-    "ast_hash": "df6705ab4e4d5e0ff3fbdde74e00a061",
+    "mtime": 1796552491.7179573,
+    "ast_hash": "c57da9000d75983fab24909f41341368",
     "semantic_hash": ""
   },
   "app/Services/Concursos/TecCadernoParser.php": {
@@ -2255,12 +2255,12 @@
     "semantic_hash": ""
   },
   "config/concursos.php": {
-    "mtime": 1795778796.5827508,
-    "ast_hash": "2a97d0695816135cd98e3adec3cd5c5f",
+    "mtime": 1796262066.4591646,
+    "ast_hash": "bee5c6b09d9a99a6349f5cab7c110e4f",
     "semantic_hash": ""
   },
   "config/modulos.php": {
-    "mtime": 1795902774.0750704,
+    "mtime": 1796550468.1312735,
     "ast_hash": "f15b295e9a40640116ba9c39f21d7da8",
     "semantic_hash": ""
   },
@@ -2350,13 +2350,13 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro.js": {
-    "mtime": 1795901195.9483716,
-    "ast_hash": "ea2ae232f28c08a40a68cb6af0672be8",
+    "mtime": 1796550542.5071402,
+    "ast_hash": "0124bb39802552bc582c607ab18842e8",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/editor.js": {
-    "mtime": 1795900667.6697934,
-    "ast_hash": "8c27aee08795083bf5bde84bf31979cd",
+    "mtime": 1796332513.3705719,
+    "ast_hash": "4b6e99c5bec0a830a6b3c7048e63ddeb",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/extensoes.js": {
@@ -2365,8 +2365,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/util.js": {
-    "mtime": 1795459195.2067752,
-    "ast_hash": "9b94c195536c420367b60bc5d0c1186f",
+    "mtime": 1796123070.8977325,
+    "ast_hash": "b531afc488e0d17d2284fd96c957606a",
     "semantic_hash": ""
   },
   "resources/schemas/concursos/comum.schema.json": {
@@ -2420,8 +2420,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/layout.blade.php": {
-    "mtime": 1795862073.4435716,
-    "ast_hash": "a2597fd1df1d6da7c6dfb1f35ec499dd",
+    "mtime": 1796724060.5242362,
+    "ast_hash": "df3a1a61c20786e78c8cccd55668a9dd",
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/acervo.blade.php": {
@@ -2440,13 +2440,13 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/index.blade.php": {
-    "mtime": 1795767104.416938,
-    "ast_hash": "753f3bc69cd1a90ffd5c5caf9c158f47",
+    "mtime": 1796122575.469421,
+    "ast_hash": "5dc20ce86fee11614f036a1d7c2fbd85",
     "semantic_hash": ""
   },
   "resources/views/concursos/leis/show.blade.php": {
-    "mtime": 1795778590.1785853,
-    "ast_hash": "8b31ce2930219600d18f6d657ec7136f",
+    "mtime": 1796466293.4007192,
+    "ast_hash": "8d069317bad0f9130daeafb709727bb4",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/_sumario.blade.php": {
@@ -2455,8 +2455,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/imprimir.blade.php": {
-    "mtime": 1795900706.8757403,
-    "ast_hash": "9ee2197991c905db9119e5fd1c7996cf",
+    "mtime": 1796459273.4962523,
+    "ast_hash": "a589daadd3aab7849a1a15fb07590410",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/index.blade.php": {
@@ -2465,13 +2465,13 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/livro.blade.php": {
-    "mtime": 1795901195.9473724,
-    "ast_hash": "419645360c406d6553fd7774739442d4",
+    "mtime": 1796722323.679149,
+    "ast_hash": "20f3416350c37f4b5a52bf712f950594",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/refazer.blade.php": {
-    "mtime": 1795860896.2561915,
-    "ast_hash": "f824754d4f13a9aa9aa46831dfb0785a",
+    "mtime": 1796721344.4920456,
+    "ast_hash": "367f76ece311b3cd540ad5b10a2e91b6",
     "semantic_hash": ""
   },
   "resources/views/concursos/meta/index.blade.php": {
@@ -2500,8 +2500,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/questoes/show.blade.php": {
-    "mtime": 1795466725.2631433,
-    "ast_hash": "9af227af6fe1209789f0e7fef5fad332",
+    "mtime": 1796290505.9633453,
+    "ast_hash": "986cc69271af1741f8a371e473bbe37c",
     "semantic_hash": ""
   },
   "resources/views/concursos/simulados/index.blade.php": {
@@ -2530,8 +2530,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/converter_tec.py": {
-    "mtime": 1795683141.8504696,
-    "ast_hash": "a3da0d6b7b4ce451c235b25650adb9e1",
+    "mtime": 1796552491.7194872,
+    "ast_hash": "3615458784d635dab597cdedd39370a4",
     "semantic_hash": ""
   },
   "scripts/concursos/extrair_caderno_erros.py": {
@@ -2570,18 +2570,18 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosBaseTeoricaTest.php": {
-    "mtime": 1795552156.5713274,
-    "ast_hash": "ebaea2c78c75c1eb377a7948b69a7072",
+    "mtime": 1796552491.720488,
+    "ast_hash": "d06197e661556413d53a8aecef48f317",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosLivroTest.php": {
-    "mtime": 1795900706.8767452,
-    "ast_hash": "8ddfa77171bc775645c6fa15e636e626",
+    "mtime": 1796631088.9450626,
+    "ast_hash": "9d03acaae1773c3789dbfe808e05d0ad",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosMaterialTest.php": {
-    "mtime": 1795860905.8453653,
-    "ast_hash": "24dc201db26ff23f345b8092770ae957",
+    "mtime": 1796721344.4980428,
+    "ast_hash": "350057fd3095c692e63ca670d41decbd",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosQuestoesTest.php": {
@@ -2590,13 +2590,13 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosTecApiTest.php": {
-    "mtime": 1795469572.6072474,
-    "ast_hash": "c78153fabc4ff1145c0e18cb5ba0d537",
+    "mtime": 1796552491.7219942,
+    "ast_hash": "c8c4c2c7a0fd04b5eed44d7acfa2babb",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosUsoTest.php": {
-    "mtime": 1795505434.6939902,
-    "ast_hash": "fda4111408137cd538f047ce51dbe608",
+    "mtime": 1796724060.5322332,
+    "ast_hash": "cdd96180d08186785f40306d8f769397",
     "semantic_hash": ""
   },
   "tests/Feature/CuradoriaSubtopicosTest.php": {
@@ -2695,8 +2695,8 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/ImportarGrifosCommand.php": {
-    "mtime": 1795705425.4159448,
-    "ast_hash": "620f5478cfd456affea93483cb1e4505",
+    "mtime": 1796552491.7132254,
+    "ast_hash": "bed037d8da48244bd8d1dfcf10e2b4f6",
     "semantic_hash": ""
   },
   "app/Console/Commands/ImportarTodasCommand.php": {
@@ -2710,8 +2710,8 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/VadeMecumController.php": {
-    "mtime": 1795778590.1554248,
-    "ast_hash": "3c52531af00dec79acd226162d0e0b2a",
+    "mtime": 1796333602.4396634,
+    "ast_hash": "00eb49083c16c6ddf74c747b0c476d7a",
     "semantic_hash": ""
   },
   "app/Http/Controllers/ContaController.php": {
@@ -2750,8 +2750,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/Livro/GrifosQuestoes.php": {
-    "mtime": 1795705425.4219453,
-    "ast_hash": "f40ebebf6c0411503b854664dc48b4fa",
+    "mtime": 1796552491.7163906,
+    "ast_hash": "133c1cb22d2f460439a67ef571db180c",
     "semantic_hash": ""
   },
   "app/Support/Dados.php": {
@@ -2810,8 +2810,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/caneta.js": {
-    "mtime": 1795900654.9716837,
-    "ast_hash": "e70c1c5d74a8b7206a5741cb1e7b1696",
+    "mtime": 1796376722.4351058,
+    "ast_hash": "f2aaedc44550af504545008be2951f22",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/leitura.js": {
@@ -2820,8 +2820,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/painel.js": {
-    "mtime": 1795776231.8035626,
-    "ast_hash": "78b53177b6e2cc0c152b2f1280f178a7",
+    "mtime": 1796631106.549785,
+    "ast_hash": "c8edc2504aa63d443725dd21856613bb",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/pdf-aula.js": {
@@ -2830,8 +2830,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/rascunho.js": {
-    "mtime": 1795776896.4402885,
-    "ast_hash": "ea4d693836461ac0c4a79cf797d870ac",
+    "mtime": 1796377167.2132177,
+    "ast_hash": "51806c0d3b198cdf4627595e505c14cd",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/_estilo.blade.php": {
@@ -2840,8 +2840,8 @@
     "semantic_hash": ""
   },
   "resources/views/concursos/material/revisoes.blade.php": {
-    "mtime": 1795864629.5691562,
-    "ast_hash": "6d803600e8b5d6503895b393e704054f",
+    "mtime": 1796721344.4930446,
+    "ast_hash": "e3e031bb972ef767c5bf407986fe1908",
     "semantic_hash": ""
   },
   "resources/views/conta/senha.blade.php": {
@@ -2865,8 +2865,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/validar_grifos.py": {
-    "mtime": 1795683141.8514712,
-    "ast_hash": "8a95c86edc4634cb3d64bbaaab7cb2b7",
+    "mtime": 1796552718.4734266,
+    "ast_hash": "80af155f4c04c6b58cea4a9204266444",
     "semantic_hash": ""
   },
   "tests/Feature/BackupDriveCommandTest.php": {
@@ -2875,13 +2875,13 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosGrifosQuestoesTest.php": {
-    "mtime": 1795705425.4359455,
-    "ast_hash": "3f8597771450e1251ecff08273d4db92",
+    "mtime": 1796552491.720488,
+    "ast_hash": "1c479fb329dcde0040ded9b5e49fc43d",
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosVadeMecumTest.php": {
-    "mtime": 1795778590.1942992,
-    "ast_hash": "622e41c1ed0d1aca1e036f427b406892",
+    "mtime": 1796161439.6611,
+    "ast_hash": "cc808305376b3df5e8425caf7c2bcfd2",
     "semantic_hash": ""
   },
   "tests/Feature/SemNuvemTest.php": {
@@ -2915,8 +2915,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/TecCadernosNovos.php": {
-    "mtime": 1795776305.0930612,
-    "ast_hash": "1f0bcb4914b1a8162e9509a3377c16d6",
+    "mtime": 1796552718.4719112,
+    "ast_hash": "057e06d27c4729cde1ec4e79bfa9d8c4",
     "semantic_hash": ""
   },
   ".agents/scratch/gen.py": {
@@ -2945,13 +2945,13 @@
     "semantic_hash": ""
   },
   "app/Console/Commands/TecDatasCommand.php": {
-    "mtime": 1795792555.8774588,
-    "ast_hash": "d760ebbe15d63e1ecce08762b790159a",
+    "mtime": 1795944839.4956787,
+    "ast_hash": "85e3a5f09c59b1d9c061f6e7bf235e7a",
     "semantic_hash": ""
   },
   "app/Console/Commands/TecNovosCommand.php": {
-    "mtime": 1795792560.0318775,
-    "ast_hash": "b047aa3bc414d73c3f655c8e7b7c4895",
+    "mtime": 1796249087.8333993,
+    "ast_hash": "021a8abe035cfdf31858fac10f269917",
     "semantic_hash": ""
   },
   "app/Console/Commands/TrechosImportarCommand.php": {
@@ -2965,8 +2965,8 @@
     "semantic_hash": ""
   },
   "app/Models/Concursos/LeiNota.php": {
-    "mtime": 1795777043.4171574,
-    "ast_hash": "a0d9e1115354e59d8427750021a70725",
+    "mtime": 1796333453.3024027,
+    "ast_hash": "d189c1fc46b72aab5aae6d2b35b00427",
     "semantic_hash": ""
   },
   "app/Services/AvisoBackup.php": {
@@ -2975,8 +2975,8 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/ComentarioGemini.php": {
-    "mtime": 1795778194.0742235,
-    "ast_hash": "62f863ecc43da2383ef3012d4c945367",
+    "mtime": 1796721344.4760454,
+    "ast_hash": "48037c743c635098cf6978f4020162bc",
     "semantic_hash": ""
   },
   "app/Services/Concursos/DesempenhoQuestoes.php": {
@@ -2985,18 +2985,18 @@
     "semantic_hash": ""
   },
   "app/Services/Concursos/HtmlComentario.php": {
-    "mtime": 1795859585.9661396,
-    "ast_hash": "c8c74cee97d494595b2d0a70e00db64e",
+    "mtime": 1796631088.939061,
+    "ast_hash": "1f1086bbea5ba3c5ec4f6f531e12173f",
     "semantic_hash": ""
   },
   "app/Services/Concursos/TecDatas.php": {
-    "mtime": 1795792594.676776,
-    "ast_hash": "36b2380b510bc9555f9f3769b36a6201",
+    "mtime": 1796080606.6956487,
+    "ast_hash": "95fa5ce3a07a18e6118faeef51e30883",
     "semantic_hash": ""
   },
   "app/Services/Concursos/TrechosErrados.php": {
-    "mtime": 1795776962.3381941,
-    "ast_hash": "4d008686e38fb6f93a67c3f5f8f01add",
+    "mtime": 1796721344.4800441,
+    "ast_hash": "6d5070159f0f9be5ed3d1f6c5deabc70",
     "semantic_hash": ""
   },
   "app/Services/FlashcardSrsService.php": {
@@ -3040,8 +3040,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/lei-notas.js": {
-    "mtime": 1795777110.0373158,
-    "ast_hash": "f3ef8fde9ed323738cfee6c871e754a2",
+    "mtime": 1796466293.3967202,
+    "ast_hash": "6ff38ff8a351cbf05ad4dbcd72e1ae92",
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/formatacao.js": {
@@ -3050,13 +3050,13 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/nota-ponto-no.js": {
-    "mtime": 1795778590.1741774,
-    "ast_hash": "67f81e0f536f9bc0ff27f132ab69f0f3",
+    "mtime": 1796395545.3289194,
+    "ast_hash": "d7ea1f3ed1509925714016d884087867",
     "semantic_hash": ""
   },
   "resources/js/concursos/nota-ponto.js": {
-    "mtime": 1795776953.6786623,
-    "ast_hash": "e6b7079fc8be77cbc01cc6ae68b250dc",
+    "mtime": 1796630235.9316313,
+    "ast_hash": "561315ff19c6d99bf933a624bcbb4bb0",
     "semantic_hash": ""
   },
   "resources/js/concursos/segurar.js": {
@@ -3065,13 +3065,13 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/tinta.js": {
-    "mtime": 1795776903.8774161,
-    "ast_hash": "7d090e04c997a80e79a161ebb66f118d",
+    "mtime": 1796332430.1158307,
+    "ast_hash": "b8bab78526d2096aea1c2205988d581f",
     "semantic_hash": ""
   },
   "resources/views/concursos/material/_questoes_painel.blade.php": {
-    "mtime": 1795792588.896327,
-    "ast_hash": "17dd4af56026a1e298665fe5a8257e5e",
+    "mtime": 1796380598.482783,
+    "ast_hash": "deadeea65e9cf83dea7e9bcbf88bbe8c",
     "semantic_hash": ""
   },
   "scratch/gerar_respostas.py": {
@@ -3095,8 +3095,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/vigiar_tec.js": {
-    "mtime": 1795792522.2446103,
-    "ast_hash": "f215572794c5ae2d85a00544959a4365",
+    "mtime": 1796197442.617521,
+    "ast_hash": "30b721ea2d9c6b6f01506903a9fd1e97",
     "semantic_hash": ""
   },
   "scripts/import_flashcards_apkg.py": {
@@ -3110,8 +3110,8 @@
     "semantic_hash": ""
   },
   "tests/Feature/ConcursosTecNovosTest.php": {
-    "mtime": 1795776532.0315695,
-    "ast_hash": "e10e7e80564d1351f4fc52c02f4ad3f6",
+    "mtime": 1796552718.4744263,
+    "ast_hash": "f74eedf8f253cc544146f011db351efc",
     "semantic_hash": ""
   },
   "tests/Feature/EstudosFlashcardsTest.php": {
@@ -3130,8 +3130,8 @@
     "semantic_hash": ""
   },
   "resources/schemas/concursos/prompts/gemini-trechos-errados.md": {
-    "mtime": 1795776980.3837745,
-    "ast_hash": "72ad9148b2eb5e7149e946e4d17ed535",
+    "mtime": 1795945897.632123,
+    "ast_hash": "b5090496946c8da11c5ff9eed75130cf",
     "semantic_hash": ""
   },
   "scratch/dump_final.txt": {
@@ -3140,8 +3140,8 @@
     "semantic_hash": ""
   },
   "scripts/concursos/PROMPT-antigravity-cadernos-novos.md": {
-    "mtime": 1795864884.6600208,
-    "ast_hash": "35be92965ecb4b2f73e538b16839452f",
+    "mtime": 1796197442.6195476,
+    "ast_hash": "b97b85194f01b91811809a4a7bb6e8ab",
     "semantic_hash": ""
   },
   "public/img/flashcards-media/00012f45b4043b2a.jpg": {
@@ -4625,18 +4625,18 @@
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/FlashcardsController.php": {
-    "mtime": 1795862069.199653,
-    "ast_hash": "b1a310be91ef9efc52d39086289853b0",
+    "mtime": 1796461515.243107,
+    "ast_hash": "c39d3cd49549e58d43b9f2364fbd0c72",
     "semantic_hash": ""
   },
   "resources/js/concursos/flashcards.js": {
-    "mtime": 1795887456.899372,
-    "ast_hash": "9c80321acc6be685026c3a59a59408fe",
+    "mtime": 1796459273.4922562,
+    "ast_hash": "a23a83aaa91dbf34fdbf268a4f1118b0",
     "semantic_hash": ""
   },
   "resources/views/concursos/flashcards/index.blade.php": {
-    "mtime": 1795887463.131367,
-    "ast_hash": "dd9ce2c1423629e18698bce08e54cf4c",
+    "mtime": 1796459273.4952533,
+    "ast_hash": "1354cd1c0420b92afd8bb8494e30dc00",
     "semantic_hash": ""
   },
   "app/Http/Controllers/Concursos/TecVigiaController.php": {
@@ -4650,8 +4650,8 @@
     "semantic_hash": ""
   },
   "resources/js/concursos/livro/tinta-bloco.js": {
-    "mtime": 1795900629.1147592,
-    "ast_hash": "847a66edd66b070bdb018ffefc3ffb12",
+    "mtime": 1796376734.163604,
+    "ast_hash": "1877b5439973a2f24ebef4360d9142d6",
     "semantic_hash": ""
   },
   "scripts/concursos/extensao-tec/manifest.json": {
@@ -4662,6 +4662,951 @@
   "scripts/concursos/extensao-tec/vigia.js": {
     "mtime": 1795864606.9640546,
     "ast_hash": "6475cb554bb9f12e07f1762305e102c0",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/IndexarLeisCommand.php": {
+    "mtime": 1796122575.463142,
+    "ast_hash": "f3631eb8a558882dac11d9e75966f7cb",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Api/FinancasNotificacoesController.php": {
+    "mtime": 1796077505.0353298,
+    "ast_hash": "e9d4fec85ff418e759b32f791d6d884e",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/MidiasController.php": {
+    "mtime": 1796395545.3194134,
+    "ast_hash": "2b4aa622b6927d63b58785bbd5432512",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/FinancasAppController.php": {
+    "mtime": 1796077505.036869,
+    "ast_hash": "f7df211f1fb4bca91a8344fd08b36b12",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/LeiFavorita.php": {
+    "mtime": 1796122575.4652343,
+    "ast_hash": "0eb0723c18ac64933ba586d352df69c2",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/MaterialRodada.php": {
+    "mtime": 1796607409.3661351,
+    "ast_hash": "5384c1f637c446754ac7daa646da1567",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/Midia.php": {
+    "mtime": 1796395545.321414,
+    "ast_hash": "d156b599a0669cd5f8efecabe8446038",
+    "semantic_hash": ""
+  },
+  "app/Models/FinancasDispositivo.php": {
+    "mtime": 1796077505.0378754,
+    "ast_hash": "9acc5bc14b78eb13ae66b27d388ea972",
+    "semantic_hash": ""
+  },
+  "app/Models/FinancasNotificacao.php": {
+    "mtime": 1796077505.0378754,
+    "ast_hash": "e29a701b5667c8adeaadaa0c867ab34c",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/Leis/IndiceLeis.php": {
+    "mtime": 1796208294.5109413,
+    "ast_hash": "eff0c1d3dac6826872e2890aa79cb67b",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/PreparoQuestao.php": {
+    "mtime": 1795948486.1049874,
+    "ast_hash": "a0f892b047e33e219691190b12aba086",
+    "semantic_hash": ""
+  },
+  "app/Services/LancamentoRapidoService.php": {
+    "mtime": 1796077505.040876,
+    "ast_hash": "79a64a2265b5a976e2dad41959aeda14",
+    "semantic_hash": ""
+  },
+  "app/Services/NotificacaoBancariaService.php": {
+    "mtime": 1796077505.040876,
+    "ast_hash": "e6b4afab5a7d8d213e31b142e1675dc6",
+    "semantic_hash": ""
+  },
+  "app/Services/PainelMobileService.php": {
+    "mtime": 1796077505.0418758,
+    "ast_hash": "c30ad918fb46539aacec131999832d18",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_01_100000_create_financas_notificacoes_tables.php": {
+    "mtime": 1796077505.0438793,
+    "ast_hash": "1dc7aeab6b579add2bd096e30ba28807",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_29_000001_add_cadernos_tec_to_material_questoes.php": {
+    "mtime": 1795944972.0883062,
+    "ast_hash": "438a8d920d12893da0045d06949eac6b",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_29_000002_create_material_rodadas.php": {
+    "mtime": 1795948689.0216753,
+    "ast_hash": "70c2f8a223f92c38af8aca380d153fb2",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_29_000003_add_tinta_to_material_questoes.php": {
+    "mtime": 1795981530.6156254,
+    "ast_hash": "282b2f16f9d0a8aaf3671f518690ea0b",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_11_30_000001_add_modo_teste_to_material_rodadas.php": {
+    "mtime": 1796080606.696647,
+    "ast_hash": "a58d76cc9e7eae730c9c7adefc51f8ec",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_01_000001_create_concursos_midias.php": {
+    "mtime": 1796118153.5547998,
+    "ast_hash": "d997a09934480b61c0ca105d32d236df",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_01_000002_create_lei_favoritas.php": {
+    "mtime": 1796122575.4678502,
+    "ast_hash": "b4b77fcaf6bd47a17927586d17b0e685",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/build.gradle": {
+    "mtime": 1796077505.0478895,
+    "ast_hash": "b6ececfa2a364fd2a52e198225bae872",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/capacitor.build.gradle": {
+    "mtime": 1796077505.0488875,
+    "ast_hash": "c2def0c6e4206c4a2e1de6ef6c8d009d",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java": {
+    "mtime": 1796077505.0518856,
+    "ast_hash": "c777a4127ae7213f7da22c4105bdfeab",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/java/br/samu/financas/Armazem.java": {
+    "mtime": 1796077505.055886,
+    "ast_hash": "dec5adbc94eb8438686482eb262c2784",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/java/br/samu/financas/Enviador.java": {
+    "mtime": 1796077505.055886,
+    "ast_hash": "e465e82daf38c8c00f57607fd554c872",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/java/br/samu/financas/LeitorNotificacoes.java": {
+    "mtime": 1796077505.0568886,
+    "ast_hash": "46401be377e275b4924d3f46592bc988",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/java/br/samu/financas/MainActivity.java": {
+    "mtime": 1796077505.0578878,
+    "ast_hash": "cdd519a2d7f6f963a2ee475f158467bb",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/java/br/samu/financas/NotificacoesBancoPlugin.java": {
+    "mtime": 1796077505.0588865,
+    "ast_hash": "64059856c67e49b10145a3dc98a9ce5a",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/test/java/com/getcapacitor/myapp/ExampleUnitTest.java": {
+    "mtime": 1796077505.095397,
+    "ast_hash": "3f8a2768101e4de10f606ea4516fd339",
+    "semantic_hash": ""
+  },
+  "mobile/android/build.gradle": {
+    "mtime": 1796077505.0963976,
+    "ast_hash": "7f78ed82e3572a8411139bcde77ed922",
+    "semantic_hash": ""
+  },
+  "mobile/android/capacitor.settings.gradle": {
+    "mtime": 1796077505.097399,
+    "ast_hash": "7e44c776e1fdcbc628d65648f351a243",
+    "semantic_hash": ""
+  },
+  "mobile/android/gradlew": {
+    "mtime": 1796077505.1013982,
+    "ast_hash": "1def6fea490817ad2829c02ac91d65cf",
+    "semantic_hash": ""
+  },
+  "mobile/android/settings.gradle": {
+    "mtime": 1796077505.1023998,
+    "ast_hash": "c609df618dbeec637255380c9f707ccf",
+    "semantic_hash": ""
+  },
+  "mobile/android/variables.gradle": {
+    "mtime": 1796077505.1033976,
+    "ast_hash": "0b4a03daa618138b294af83c637217a6",
+    "semantic_hash": ""
+  },
+  "mobile/package.json": {
+    "mtime": 1796077505.1063993,
+    "ast_hash": "a1c830affe3ef2b8c4435e19308ed409",
+    "semantic_hash": ""
+  },
+  "public/financas-sw.js": {
+    "mtime": 1796077505.1083977,
+    "ast_hash": "9b1e3fb37ec1cb9d37c0c968e16a84e4",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/dispositivo.js": {
+    "mtime": 1796161439.6585906,
+    "ast_hash": "016102a1706546a1862f9f1baea80a28",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/grifos-lei.js": {
+    "mtime": 1796122808.3519623,
+    "ast_hash": "ed1377b3baaf66690c41083aad55bc2b",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/questao-tinta.js": {
+    "mtime": 1796674477.8663013,
+    "ast_hash": "1d55a534220885cdb2fa0aed5ffe583f",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/leis/_card.blade.php": {
+    "mtime": 1796122575.4688966,
+    "ast_hash": "801d542f56091fb37d49c2a73a2564e9",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/rodada.blade.php": {
+    "mtime": 1796263318.9151886,
+    "ast_hash": "769de53423a3fad0ba0b22ff3c34c33f",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/midias/index.blade.php": {
+    "mtime": 1796395545.3349338,
+    "ast_hash": "4e5745e317c7fd50e10a4be1c9176295",
+    "semantic_hash": ""
+  },
+  "resources/views/financas/app.blade.php": {
+    "mtime": 1796077505.112398,
+    "ast_hash": "5061b206a6d5e944e20688843c3b530d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosMidiasTest.php": {
+    "mtime": 1796395545.3379295,
+    "ast_hash": "ba9e9bb048db3d2311c0a24d95265162",
+    "semantic_hash": ""
+  },
+  "tests/Feature/FinancasAppTest.php": {
+    "mtime": 1796077505.114398,
+    "ast_hash": "f8da1152cc34e2da822deb59e8b279c6",
+    "semantic_hash": ""
+  },
+  "tests/Feature/FinancasNotificacoesTest.php": {
+    "mtime": 1796077505.114398,
+    "ast_hash": "8f914088a815f5fa530f5ee15bd8b7ec",
+    "semantic_hash": ""
+  },
+  "mobile/README.md": {
+    "mtime": 1796077505.0448794,
+    "ast_hash": "58c3adc46cbe1729af12386fa79481f6",
+    "semantic_hash": ""
+  },
+  "mobile/www/index.html": {
+    "mtime": 1796077505.1073983,
+    "ast_hash": "f0a91d0f929565457092260da1876a79",
+    "semantic_hash": ""
+  },
+  "mobile/www/offline.html": {
+    "mtime": 1796077505.1083977,
+    "ast_hash": "4ad2ebdd617ab25360c8db8d6b8c49d6",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-land-hdpi/splash.png": {
+    "mtime": 1796077505.0603917,
+    "ast_hash": "f7a80786dd355bd39014e58027aa6e19",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-land-mdpi/splash.png": {
+    "mtime": 1796077505.0613992,
+    "ast_hash": "acc976d4a36479233371a53021525c0c",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-land-xhdpi/splash.png": {
+    "mtime": 1796077505.0623977,
+    "ast_hash": "b8c72969bc1f78aab71a76035360d4af",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-land-xxhdpi/splash.png": {
+    "mtime": 1796077505.0633993,
+    "ast_hash": "f87e988387b07d843905f38b084929fb",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-land-xxxhdpi/splash.png": {
+    "mtime": 1796077505.0643978,
+    "ast_hash": "055a69553b16b0bf5f72094a2e459fc7",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-port-hdpi/splash.png": {
+    "mtime": 1796077505.066399,
+    "ast_hash": "5eb10d16c81338abe8bbc033d49638a8",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-port-mdpi/splash.png": {
+    "mtime": 1796077505.067399,
+    "ast_hash": "d855a76a5070c8e6fcfd83a27549bdce",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-port-xhdpi/splash.png": {
+    "mtime": 1796077505.0683985,
+    "ast_hash": "df100b2a36bdb98b711cca58941728de",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-port-xxhdpi/splash.png": {
+    "mtime": 1796077505.0693982,
+    "ast_hash": "2c1b668364e815256f67b71dcdfa4d6e",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable-port-xxxhdpi/splash.png": {
+    "mtime": 1796077505.0713983,
+    "ast_hash": "b5b1b22b59abe686c1df0d74a423d034",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/drawable/splash.png": {
+    "mtime": 1796077505.0753982,
+    "ast_hash": "acc976d4a36479233371a53021525c0c",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-hdpi/ic_launcher.png": {
+    "mtime": 1796077505.0793982,
+    "ast_hash": "6ffcaa999bc63697176718d5365091f8",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png": {
+    "mtime": 1796077505.0803976,
+    "ast_hash": "c593086b05cd9ec99baacedb657379d9",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png": {
+    "mtime": 1796077505.0814018,
+    "ast_hash": "78f514fb7e6174eab3bd4d24f68c3f16",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-mdpi/ic_launcher.png": {
+    "mtime": 1796077505.082401,
+    "ast_hash": "eb0552dc39e2146ce48a7a72650be0e3",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png": {
+    "mtime": 1796077505.082401,
+    "ast_hash": "d86504c5f997428f99c3bdbacba5b989",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png": {
+    "mtime": 1796077505.0833972,
+    "ast_hash": "bee12afd31f36ff5e2f64592beaecff0",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": {
+    "mtime": 1796077505.0843985,
+    "ast_hash": "327ca0750af7b183dfcf9a6699337ba5",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png": {
+    "mtime": 1796077505.0843985,
+    "ast_hash": "983f3a2483c32cf968b20b87a92afe06",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png": {
+    "mtime": 1796077505.0853977,
+    "ast_hash": "bed4e09623850c2e2008de182194ec99",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": {
+    "mtime": 1796077505.0863974,
+    "ast_hash": "9dedd6531986af4feacd6405894a96ee",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png": {
+    "mtime": 1796077505.0873976,
+    "ast_hash": "f5cce33b7b1c6607468f6cd7de4a154d",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png": {
+    "mtime": 1796077505.0873976,
+    "ast_hash": "2193d264764a6a6f9321623b84c8f283",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": {
+    "mtime": 1796077505.0883963,
+    "ast_hash": "d465c78efe28e1ac9dbf027627e08042",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png": {
+    "mtime": 1796077505.0893981,
+    "ast_hash": "df4e389bb2c6f854dd1ad0c0e54ec9d4",
+    "semantic_hash": ""
+  },
+  "mobile/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png": {
+    "mtime": 1796077505.0893981,
+    "ast_hash": "aa743fec74cb392fc902792b143ee955",
+    "semantic_hash": ""
+  },
+  "public/img/financas/icon-192.png": {
+    "mtime": 1796077505.1103983,
+    "ast_hash": "0e36854d3f71b81d545947237b7bff08",
+    "semantic_hash": ""
+  },
+  "public/img/financas/icon-512.png": {
+    "mtime": 1796077505.1113977,
+    "ast_hash": "c9bcd79f5ad75cb58d5f1365e49339f6",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/BuscaController.php": {
+    "mtime": 1796292022.5874653,
+    "ast_hash": "2b23a5346d81368fe9a9790e416187ae",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/MaterialTinta.php": {
+    "mtime": 1796674477.8633008,
+    "ast_hash": "feb49f0a48c8e4e1c615575ce44db174",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/Busca/PciConcursos.php": {
+    "mtime": 1796292022.5894945,
+    "ast_hash": "74da271d831fd5a2ca5711ecc2e5cd1e",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/EstatisticasResolucao.php": {
+    "mtime": 1796263397.2344866,
+    "ast_hash": "55dfa50716655198f1125e2cd0defd4f",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/Narracao/TextoFalado.php": {
+    "mtime": 1796291750.9555943,
+    "ast_hash": "c17b646c98d9902c03fe9aa91b2fbe9b",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/PainelRevisoes.php": {
+    "mtime": 1796262066.4591646,
+    "ast_hash": "020a548e31d945ee77257188edfd58d4",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_02_000001_add_meu_tinta_to_material_questoes.php": {
+    "mtime": 1796250935.1477487,
+    "ast_hash": "a285ba7e54b2c280e17754980575f786",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_02_000002_create_material_tintas.php": {
+    "mtime": 1796250935.148755,
+    "ast_hash": "12891d846037d4bbd1bb7bbe0634f310",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_03_000001_add_estatisticas_to_material_tentativas.php": {
+    "mtime": 1796263157.872648,
+    "ast_hash": "3c27a1647f3f01259f732d4d0cd9b195",
+    "semantic_hash": ""
+  },
+  "public/js/concursos-voz.js": {
+    "mtime": 1796290505.9583387,
+    "ast_hash": "7d6d55e4dd2ea817a125f35701d2941c",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/tinta-area.js": {
+    "mtime": 1796607692.2369905,
+    "ast_hash": "745687b76f72df736280ca49aaf10043",
+    "semantic_hash": ""
+  },
+  "resources/js/estudos/familia-3d-faces.js": {
+    "mtime": 1796248951.6453016,
+    "ast_hash": "679900ffd4d2d0de6a630d2488971f7d",
+    "semantic_hash": ""
+  },
+  "resources/js/estudos/familia-3d-page.js": {
+    "mtime": 1796248951.645829,
+    "ast_hash": "6a4f26b79d5e84f632ccc32b0876bb10",
+    "semantic_hash": ""
+  },
+  "resources/js/estudos/familia-3d-scene.js": {
+    "mtime": 1796248951.6470072,
+    "ast_hash": "9e718a0fd4f09428d9337c7f363af4ed",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/busca/index.blade.php": {
+    "mtime": 1796292022.6253326,
+    "ast_hash": "1a5dc3026b56460655336a23650ced2d",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/_estatisticas.blade.php": {
+    "mtime": 1796264233.3526242,
+    "ast_hash": "9e4dd8f8ac59d5b4932bddb92915a4e9",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/_leitura_ctrl.blade.php": {
+    "mtime": 1796292087.4224591,
+    "ast_hash": "7d62fd05fa97ba1923fd070b36621670",
+    "semantic_hash": ""
+  },
+  "resources/views/estudos/familia-3d.blade.php": {
+    "mtime": 1796248951.6480155,
+    "ast_hash": "a60ab065652fc8031f1d1c2f87929bae",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosBuscaTest.php": {
+    "mtime": 1796292022.6283295,
+    "ast_hash": "213496fc12cfe34b04c1a17558a82bee",
+    "semantic_hash": ""
+  },
+  "tools/blender/build_familia_3d.py": {
+    "mtime": 1796248951.6550145,
+    "ast_hash": "288a071b33bfcf981756557c9ede8956",
+    "semantic_hash": ""
+  },
+  "tools/blender/characters.py": {
+    "mtime": 1796248951.6560147,
+    "ast_hash": "83fa2956e252d4968a61899a1a62ad71",
+    "semantic_hash": ""
+  },
+  "tools/blender/mesh_utils.py": {
+    "mtime": 1796248951.6854486,
+    "ast_hash": "b1b25b0c50b94f990b96f4cf321742e1",
+    "semantic_hash": ""
+  },
+  "tools/blender/room_props.py": {
+    "mtime": 1796248951.6977458,
+    "ast_hash": "dd4ba1e265e69a6f703b7c61a937b25d",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures.py": {
+    "mtime": 1796248951.6987457,
+    "ast_hash": "adb8f84b32396b2ed3fdc2a5a3b775a5",
+    "semantic_hash": ""
+  },
+  "tools/blender/previews/preview_stage0.png": {
+    "mtime": 1796248951.689977,
+    "ast_hash": "89c2f6e08d4bb5d71e9a0c104904ac3a",
+    "semantic_hash": ""
+  },
+  "tools/blender/previews/preview_stage3.png": {
+    "mtime": 1796248951.6941662,
+    "ast_hash": "ec1ea2fc3c4fed2f2e2bbf7079d715ad",
+    "semantic_hash": ""
+  },
+  "tools/blender/previews/preview_stage6.png": {
+    "mtime": 1796248951.696747,
+    "ast_hash": "a60afc54f2e0a2d3640284b669bb208f",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_BabyOnesie.png": {
+    "mtime": 1796248951.6987457,
+    "ast_hash": "d301c17913bfa772a89610b4fbf53974",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_BookPages.png": {
+    "mtime": 1796248951.6997452,
+    "ast_hash": "cd2c8c9174087286b314f7fc139dc364",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_DeskWood.png": {
+    "mtime": 1796248951.7007458,
+    "ast_hash": "fa52860c6ef0bb6568bcbf1c6ec78fdd",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_Face_Baby.png": {
+    "mtime": 1796248951.7017457,
+    "ast_hash": "eb9a3a9832a16128eba7dd77f0a14ed2",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_Face_Dad_Smile.png": {
+    "mtime": 1796248951.70275,
+    "ast_hash": "d9340e8476a8848349e3ec3c7d05c381",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_Face_Son_Cheer.png": {
+    "mtime": 1796248951.7037475,
+    "ast_hash": "021e124326681bdf9f18c4ff01e01a04",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_Face_Wife_Smile.png": {
+    "mtime": 1796248951.7037475,
+    "ast_hash": "f98903633734a52b3565a169292b1e66",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_LaptopScreen.png": {
+    "mtime": 1796248951.704752,
+    "ast_hash": "e744068cb7581752e277747a4ae67370",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_PencilCase.png": {
+    "mtime": 1796248951.704752,
+    "ast_hash": "daa76ed87872f5e5a6c81056291f1bf3",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_PhotoFrame1.png": {
+    "mtime": 1796248951.7057467,
+    "ast_hash": "1c5524695763c03d47f8fcd0d23f6239",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_PhotoFrame2.png": {
+    "mtime": 1796248951.7057467,
+    "ast_hash": "cc153b45fb665d5cb9f7c26d20f88c30",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_ShelfWood.png": {
+    "mtime": 1796248951.7067459,
+    "ast_hash": "4a173c38ed7d56c6238d3bf8a1f4dd5a",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_Sign_ForcaPai.png": {
+    "mtime": 1796248951.712745,
+    "ast_hash": "9ed0f9c80fcf0ff7bda2f5341c14e0f5",
+    "semantic_hash": ""
+  },
+  "tools/blender/textures_baked/Tex_SonShirt.png": {
+    "mtime": 1796248951.712745,
+    "ast_hash": "761aed3e3f52461c3b90e405d30ca59b",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/MaterialAnexarPdfsCommand.php": {
+    "mtime": 1796328087.094535,
+    "ast_hash": "d33502311158bc8578aa800fe6b7ad06",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/AcompanharController.php": {
+    "mtime": 1796582819.7282243,
+    "ast_hash": "ac58ec50d59177ff498920ede7049f0c",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/NotaAudioController.php": {
+    "mtime": 1796630235.9294922,
+    "ast_hash": "eb624dc94ca814d5afad2ebc60568df5",
+    "semantic_hash": ""
+  },
+  "app/Models/Concursos/NotaAudio.php": {
+    "mtime": 1796395545.3224142,
+    "ast_hash": "7ab8084640b3423e8acc9e1330034a11",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/EdicaoAudio.php": {
+    "mtime": 1796395545.3234131,
+    "ast_hash": "1be0664969b612aa965644c93ea4b1d6",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/RaciocinioGemini.php": {
+    "mtime": 1796721344.4790442,
+    "ast_hash": "ef89e5b645c42a2317b54795363e76e9",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/TranscricaoGemini.php": {
+    "mtime": 1796721344.4790442,
+    "ast_hash": "ba9cb151071b7c0068ddd8ccd1c2590e",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_03_000001_add_pdf_extras_to_material_capitulos.php": {
+    "mtime": 1796328046.5380347,
+    "ast_hash": "f6277fad41a418be508bd9ae10f06cd8",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_03_000002_create_nota_audios.php": {
+    "mtime": 1796333453.2509005,
+    "ast_hash": "dd959c59d22c710b00e669681df099f3",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_03_000003_add_minhas_notas_to_material_capitulos.php": {
+    "mtime": 1796379395.011377,
+    "ast_hash": "d12fca45067de5fbef0c0bd8c848661b",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_04_000001_add_notas_to_material_questoes.php": {
+    "mtime": 1796375833.0858376,
+    "ast_hash": "9d979f4c6f0c96b6c884684ad156bbee",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_04_000001_add_trecho_verificacao_to_midias.php": {
+    "mtime": 1796395545.3244128,
+    "ast_hash": "dddd00b3a3f037d0614de5af3c81e504",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_04_000002_add_meu_audios_to_material_questoes.php": {
+    "mtime": 1796377475.153484,
+    "ast_hash": "2e4c8f7d7458e3d1a3685f338a262902",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_04_000002_add_verificacao_to_nota_audios.php": {
+    "mtime": 1796395545.3254135,
+    "ast_hash": "b85ec2cd870cdf3e46abec48c9e70dad",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/minhas-notas.js": {
+    "mtime": 1796631088.9440615,
+    "ast_hash": "f9eb4ed400fd078315a809b7de30a345",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/pena.js": {
+    "mtime": 1796377167.2111187,
+    "ast_hash": "fe9d81779f0b8899b96dc9a82a557a9b",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/questao-notas.js": {
+    "mtime": 1796377499.7302139,
+    "ast_hash": "18b8e6690c9c92f2f8b6795dea6b27b4",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosNotaFaladaTest.php": {
+    "mtime": 1796630235.9346452,
+    "ast_hash": "51100ef3461381f79c7a41d6261cad61",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/OndeErroCommand.php": {
+    "mtime": 1796459273.482251,
+    "ast_hash": "a2e7d1de676749a067e346a47aa19747",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/OndeErroCartoes.php": {
+    "mtime": 1796459273.489252,
+    "ast_hash": "e125c77b9aa703e6798c86e06895c1c5",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/OndeErroGemini.php": {
+    "mtime": 1796721344.4770443,
+    "ast_hash": "27ca53c0c70c23b5fc5cc72d8d44eb45",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/VerificacaoGemini.php": {
+    "mtime": 1796721344.4820478,
+    "ast_hash": "0da895a79b3648efad1d9d24739ca64a",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_05_000001_add_onde_erro_to_study_flashcards.php": {
+    "mtime": 1796458096.0729847,
+    "ast_hash": "659af8a95d417461c1ae36d8956075db",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_04_000003_add_meu_verificacao_to_material_questoes.php": {
+    "mtime": 1796419660.454893,
+    "ast_hash": "141f094801f4f6dd2dfe528def287492",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_05_000001_add_cards_gerados_em_to_material_questoes.php": {
+    "mtime": 1796458096.0739915,
+    "ast_hash": "dae978276d871235a4597367fd894f9f",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosOndeErroTest.php": {
+    "mtime": 1796465195.8103192,
+    "ast_hash": "5dd3c8ec3e94e8f63ff76a6144e6bbf9",
+    "semantic_hash": ""
+  },
+  "tests/Unit/OndeErroGeminiTest.php": {
+    "mtime": 1796457497.2316985,
+    "ast_hash": "ed6ccd562ad5dd6810e0a061e4e2bb17",
+    "semantic_hash": ""
+  },
+  "docs/brief-gemini-onde-erro-backend.md": {
+    "mtime": 1796457497.2306418,
+    "ast_hash": "55453eb73f21fc1f889af77e247392bf",
+    "semantic_hash": ""
+  },
+  "docs/plano-onde-erro-flashcards.md": {
+    "mtime": 1796461515.250108,
+    "ast_hash": "de364e22542ecfa72702d98a1957140f",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/OndeErroController.php": {
+    "mtime": 1796461515.2441065,
+    "ast_hash": "208be1cc05522a90fe4b50597acc90e1",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/OndeErroVinculos.php": {
+    "mtime": 1796465195.8093197,
+    "ast_hash": "379105bd9359cf5c9fc7c597aa0cdb48",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_05_000002_add_teoria_id_to_material_capitulos.php": {
+    "mtime": 1796461515.2491086,
+    "ast_hash": "5dc1fad3821aa19d4c9d2377c20e3df8",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/onde-erro.js": {
+    "mtime": 1796461515.2531064,
+    "ast_hash": "05e456c050ef2469cc1684a98a1a9a03",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/lei-refs-parser.js": {
+    "mtime": 1796466293.3977206,
+    "ast_hash": "ff7633099b22d94946e5f6dfc601b8cc",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/lei-refs.js": {
+    "mtime": 1796466293.3997185,
+    "ast_hash": "d106a50d78ccb453b4ad7ece60ba815b",
+    "semantic_hash": ""
+  },
+  "tests/js/concursos/lei-refs.test.js": {
+    "mtime": 1796466293.4027202,
+    "ast_hash": "2f21a523a9bc6760d22a8038d7bbd0f7",
+    "semantic_hash": ""
+  },
+  "docs/vinculos-onde-erro-sugeridos.md": {
+    "mtime": 1796461988.671626,
+    "ast_hash": "f429f93df8bf75a1546313c6410fd15f",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/ImportarOQueCaiCommand.php": {
+    "mtime": 1796722323.6721437,
+    "ast_hash": "e6ca00d8bbbbcfc81310cc393c920b5a",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_06_000001_add_o_que_cai_to_material_capitulos.php": {
+    "mtime": 1796550542.5026193,
+    "ast_hash": "9c92a701f6cfe9a35a50863c7bcf03c6",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/_o_que_cai.blade.php": {
+    "mtime": 1796722323.6781425,
+    "ast_hash": "3c351f8e7888a82879b2ead853e4a9a9",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosOQueCaiTest.php": {
+    "mtime": 1796722323.681148,
+    "ast_hash": "ca9edaa7acd67fa8e7ce647784aeed9a",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/ImportarQuestoesPdfCommand.php": {
+    "mtime": 1796722323.6741412,
+    "ast_hash": "19c4f03d6761b2f22c66818225518abf",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/PreparoApiCommand.php": {
+    "mtime": 1796721344.4720466,
+    "ast_hash": "fdf2ef23185cc2833c8f8857ea13dbc4",
+    "semantic_hash": ""
+  },
+  "app/Console/Commands/PreparoLotesCommand.php": {
+    "mtime": 1796721344.4720466,
+    "ast_hash": "4dfb26c44ad78dae2b5983a03027a853",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Concursos/PreparoController.php": {
+    "mtime": 1796721344.4730456,
+    "ast_hash": "6afe6069a4e1e9bf6fa8e4bfa2f857e9",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/MeuUso.php": {
+    "mtime": 1796724060.5222342,
+    "ast_hash": "9bddf269831c23157ea25dce11b70a06",
+    "semantic_hash": ""
+  },
+  "app/Services/Concursos/PreparoLotes.php": {
+    "mtime": 1796721344.478044,
+    "ast_hash": "ff1dddc2206127be25be5954f9aee4ec",
+    "semantic_hash": ""
+  },
+  "app/Services/GeminiCota.php": {
+    "mtime": 1796721344.484046,
+    "ast_hash": "fec44713a5ccc67c83f614d859612c61",
+    "semantic_hash": ""
+  },
+  "app/Services/OpenRouter.php": {
+    "mtime": 1796721344.4860466,
+    "ast_hash": "6ee20f2bbe34370ea3588ef266a92990",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_07_000001_add_guardada_em_to_material_tintas.php": {
+    "mtime": 1796674477.8643036,
+    "ast_hash": "0a378f9ad5f55252e8c8119c598362dc",
+    "semantic_hash": ""
+  },
+  "database/migrations/concursos/2026_12_08_000001_add_comentario_origem_to_material_questoes.php": {
+    "mtime": 1796721344.4890463,
+    "ast_hash": "fd2ab6ddfff6594d5f2622b1445c2f6d",
+    "semantic_hash": ""
+  },
+  "resources/js/concursos/livro/colar-html.js": {
+    "mtime": 1796631088.9410608,
+    "ast_hash": "de9b89ad64bbd37b6e106327228861f1",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/_em_andamento.blade.php": {
+    "mtime": 1796607409.3681402,
+    "ast_hash": "7a0873a7cb12afeac213a97fb8f1a68e",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/material/preparo.blade.php": {
+    "mtime": 1796721344.4910452,
+    "ast_hash": "a1261ab7b23fcc1dd92243e92ab67814",
+    "semantic_hash": ""
+  },
+  "resources/views/concursos/uso/meu.blade.php": {
+    "mtime": 1796724060.525237,
+    "ast_hash": "04b0cf383495006a55130b090d22c9a6",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/pdf_questoes.py": {
+    "mtime": 1796722323.6801496,
+    "ast_hash": "30c1b0ffa19d54dfe264b630e764c48a",
+    "semantic_hash": ""
+  },
+  "scripts/preparo-noturno-setup.ps1": {
+    "mtime": 1796721344.4960463,
+    "ast_hash": "34dfb92315384c35ffc964e57327eba4",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ConcursosPreparoLotesTest.php": {
+    "mtime": 1796721344.4980428,
+    "ast_hash": "37824ffda9347328ac0a46874ecd4aaa",
+    "semantic_hash": ""
+  },
+  ".agents/skills/comentarios-pendentes/SKILL.md": {
+    "mtime": 1796721344.4700475,
+    "ast_hash": "706879aeacb10e478461b4b24e611999",
+    "semantic_hash": ""
+  },
+  ".agents/skills/o-que-cai/SKILL.md": {
+    "mtime": 1796722323.670144,
+    "ast_hash": "d274177dd534bf3028e0d65c351d0f1d",
+    "semantic_hash": ""
+  },
+  ".agents/skills/tec-pendentes/SKILL.md": {
+    "mtime": 1796637959.191536,
+    "ast_hash": "0f56baae5db3d0870592a888f4cc24fd",
+    "semantic_hash": ""
+  },
+  ".claude/skills/comentarios-pendentes/SKILL.md": {
+    "mtime": 1796721344.471047,
+    "ast_hash": "706879aeacb10e478461b4b24e611999",
+    "semantic_hash": ""
+  },
+  ".claude/skills/o-que-cai/SKILL.md": {
+    "mtime": 1796722323.6711442,
+    "ast_hash": "d274177dd534bf3028e0d65c351d0f1d",
+    "semantic_hash": ""
+  },
+  "scripts/concursos/PROMPT-antigravity-comentarios.md": {
+    "mtime": 1796721344.495047,
+    "ast_hash": "a8ce130d6dc97ac89a2b582ed36da668",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/InvestimentosController.php": {
+    "mtime": 1796740198.3557923,
+    "ast_hash": "d05cb5e1f56dcbb7592477a93ba12594",
+    "semantic_hash": ""
+  },
+  "app/Models/Investimento.php": {
+    "mtime": 1796740114.5798583,
+    "ast_hash": "751d66c3e05227ee25d3f596593cfca7",
+    "semantic_hash": ""
+  },
+  "app/Models/InvestimentoMovimento.php": {
+    "mtime": 1796740198.356799,
+    "ast_hash": "2c5d272c849d529dfd7178f59b2c6832",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_12_08_100000_create_investimentos_tables.php": {
+    "mtime": 1796740154.5371003,
+    "ast_hash": "845acf198f020b26a4bcc3526c88ad61",
+    "semantic_hash": ""
+  },
+  "resources/views/financas/investimentos.blade.php": {
+    "mtime": 1796740304.6659732,
+    "ast_hash": "d9b8f0e863811daf5d349eeae429b7dc",
+    "semantic_hash": ""
+  },
+  "tests/Feature/InvestimentosTest.php": {
+    "mtime": 1796740366.6449363,
+    "ast_hash": "7fa3a85212200cd6f65123c8131fcc6e",
     "semantic_hash": ""
   }
 }
