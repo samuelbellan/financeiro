@@ -119,8 +119,11 @@ def questao_saida(q):
     enun, fig = html_texto(q['enunciado'])
     alts = [html_texto(x)[0] for x in q['alternativas']]
     ce = q['tipo'] == 'CERTO_ERRADO'
+    gab_ia = False
     if q.get('correta') is None:  # não resolvida no TEC
         gab = gabarito_do_comentario(q, ce)
+        if not gab and q.get('gabaritoIa'):  # caderno só com as questões: gabarito dado pelo Gemini
+            gab, gab_ia = q['gabaritoIa'], True
     elif ce:
         gab = 'C' if q['correta'] == 1 else 'E'
     else:
@@ -135,6 +138,9 @@ def questao_saida(q):
         enun += f"\n\n(Esta questão tem {'figura' if fig == 1 else str(fig) + ' figuras'}: veja no TEC, #{q['id']}.)"
     origem = ' · '.join(str(x) for x in [q.get('banca'), q.get('ano'), q.get('orgao'), q.get('cargo')] if x)
     feita = f"No TEC você marcou {marcada}; gabarito {gab}." if marcada else f"Ainda não feita no TEC; gabarito {gab or '?'}."
+    if gab_ia:
+        feita = (f"Ainda não feita no TEC. Gabarito {gab} dado pelo Gemini, não é o oficial: confira "
+                 f"(certeza {q.get('gabaritoIaCerteza') or '?'}).")
     com = [feita + (' Questão marcada como desatualizada no TEC.' if q.get('desatualizada') else '')]
     if q.get('assunto'):
         com.append(f"Assunto: {q['assunto']}")
@@ -204,7 +210,7 @@ def main():
         num = numero_caderno(d['caderno'])
         if num:
             cadernos.append((num, d))
-    cadernos.sort(key=lambda x: (x[0], 'Teste' in x[1]['caderno'], int(x[1]['cadernoId'])))
+    cadernos.sort(key=lambda x: (x[0], 'Teste' in x[1]['caderno'], (0, int(x[1]['cadernoId'])) if str(x[1]['cadernoId']).isdigit() else (1, 0)))
 
     if a.todas:
         return gerar_todas(a, cadernos)
