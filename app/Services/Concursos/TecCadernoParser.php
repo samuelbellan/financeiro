@@ -20,7 +20,9 @@ namespace App\Services\Concursos;
 class TecCadernoParser
 {
     private const RE_ANCORA = '~^(?:https?://)?www\.tecconcursos\.com\.br/questoes/(\d+)\s*$~u';
-    private const RE_RODAPE = '~^https?://www\.tecconcursos\.com\.br/questoes/cadernos/(\d+)/imprimir\s+\d+/\d+\s*$~u';
+    // Rodapé: ".../questoes/cadernos/<id>/imprimir 1/7" (antigo) ou ".../caderno/<hash>/imprimir 1/7" (dez/2026,
+    // caderno aberto por link compartilhado, sem id numérico).
+    private const RE_RODAPE = '~^https?://www\.tecconcursos\.com\.br/(?:questoes/cadernos/(\d+)|caderno/\w+)/imprimir\s+\d+/\d+\s*$~u';
     private const RE_TOPO_PAGINA = '~^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} ~u';
     private const RE_URL_CURTA = '~^https?://www\.tecconcursos\.com\.br/s/\S+$~u';
     private const RE_CABECALHO_PROVA = '~^(.+?) - (.+)/(\d{4})$~u';
@@ -89,11 +91,15 @@ class TecCadernoParser
                 if ($linha === '') {
                     continue;
                 }
-                if ($j === 0 && preg_match(self::RE_TOPO_PAGINA, $linha)) {
+                // Topo da página ("09/12/2026, 04:08 Caderno ..."): às vezes o texto sai fora de ordem e ele
+                // aparece no meio, junto do rodapé.
+                if (($j === 0 && preg_match(self::RE_TOPO_PAGINA, $linha)) || preg_match('~^\d{2}/\d{2}/\d{4}, \d{2}:\d{2} Caderno ~u', $linha)) {
                     continue;
                 }
                 if (preg_match(self::RE_RODAPE, $linha, $m)) {
-                    $cadernoId ??= $m[1];
+                    if (($m[1] ?? '') !== '') {
+                        $cadernoId ??= $m[1];
+                    }
                     continue;
                 }
                 $linhas[] = $linha;
