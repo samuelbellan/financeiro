@@ -92,6 +92,7 @@ class MaterialRodada extends ConcursosModel
                     'feitas' => $feitas, 'de' => count($r->questoes ?? []), 'teste' => $teste, 'caderno_tec' => $r->caderno_tec,
                     'quando' => \Illuminate\Support\Carbon::parse($ultima)->timezone(config('concursos.fuso')),
                     'url' => route('concursos.material.rodada', [$r->material_id, $r]),
+                    'descartar' => route('concursos.material.rodada.descartar', [$r->material_id, $r]),
                 ];
             })
             ->sortByDesc(fn ($r) => $r['quando']->timestamp)->take($n)->values();
