@@ -144,11 +144,59 @@ class PreparoLotes
         return ['lotes' => $feitos, 'questoes' => $questoes->count()];
     }
 
-    /** Uma questão no lote: os dados e só as tarefas que faltam. */
-    public static function item(MaterialQuestao $q): array
+    /**
+     * Lotes para REESCREVER o comentário de todas as questões de um caderno do TEC (o que já existe
+     * é trocado na importação). Ficam de fora o comentário escrito pelo aluno e o que já está num
+     * lote aberto. O lote leva "substituir": true; a skill comentarios-pendentes sabe o que fazer.
+     *
+     * @return array{lotes: int, questoes: int, caderno: ?string}
+     */
+    public function exportarCaderno(User $user, string $caderno, int $tamanho = 25): array
+    {
+        File::ensureDirectoryExists(self::pasta('lotes'));
+        File::ensureDirectoryExists(self::pasta('respostas'));
+        $materiais = Material::where('user_id', $user->id)->pluck('id');
+        $pular = array_flip(self::idsEmLote());
+        $nome = null;
+        $questoes = collect();
+        $consulta = MaterialQuestao::whereIn('material_id', $materiais)->whereNotNull('cadernos_tec')
+            ->orderBy('material_id')->orderBy('secao_id')->orderBy('ordem')->orderBy('id');
+        foreach ($consulta->lazy(500) as $q) {
+            $c = collect($q->cadernos_tec ?? [])->first(fn ($c) => (string) ($c['id'] ?? '') === $caderno);
+            if (!$c) {
+                continue;
+            }
+            $nome ??= $c['nome'] ?? null;
+            if (!isset($pular[$q->id]) && $q->comentario_fonte !== 'aluno') {
+                $questoes->push($q);
+            }
+        }
+        $num = collect(File::glob(self::pasta('lotes') . '/lote-*.json'))
+            ->merge(File::glob(self::pasta('importadas') . '/lote-*.json'))
+            ->map(fn ($f) => (int) preg_replace('/\D/', '', basename($f)))->max() ?? 0;
+        $feitos = 0;
+        foreach ($questoes->chunk(max(1, $tamanho)) as $parte) {
+            $num++;
+            $feitos++;
+            File::put(sprintf('%s/lote-%04d.json', self::pasta('lotes'), $num), json_encode([
+                'lote' => $num,
+                'substituir' => true,
+                'caderno' => ['id' => $caderno, 'nome' => $nome],
+                'questoes' => $parte->map(fn ($q) => self::item($q, substituir: true))->values(),
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
+
+        return ['lotes' => $feitos, 'questoes' => $questoes->count(), 'caderno' => $nome];
+    }
+
+    /** Uma questão no lote: os dados e só as tarefas que faltam (no modo substituir, sempre o comentário). */
+    public static function item(MaterialQuestao $q, bool $substituir = false): array
     {
         $ce = $q->tipo === 'CE';
         $falta = self::falta($q);
+        if ($substituir && !in_array('comentario', $falta, true)) {
+            array_unshift($falta, 'comentario');
+        }
         $marcou = ComentarioGemini::marcou($q);
         $gab = $ce ? ($q->gabarito === 'C' ? 'CERTO' : 'ERRADO') : $q->gabarito;
 
@@ -164,6 +212,9 @@ class PreparoLotes
             'aluno_marcou' => $marcou,
             'desatualizada' => str_contains((string) $q->comentario, 'desatualizada') ?: null,
             'anotacoes_do_caderno' => ComentarioGemini::semComentarioReal($q->comentario) ? null : mb_substr((string) $q->comentario, 0, 1500),
+            'comentario_atual' => $substituir && $q->comentario_html
+                ? mb_substr(trim(html_entity_decode(strip_tags(preg_replace('/<\/(p|li|blockquote|h\d)>/i', "\n", $q->comentario_html)))), 0, 2500)
+                : null,
             'roteiro_comentario' => in_array('comentario', $falta, true) ? trim(ComentarioGemini::roteiro($q)) : null,
             'erradas' => in_array('trechos', $falta, true) ? ($ce ? ['E'] : array_keys(TrechosErrados::textosErrados($q))) : null,
         ], fn ($v) => $v !== null && $v !== '');
@@ -187,6 +238,9 @@ class PreparoLotes
                 $r['erros'][] = basename($arq) . ': não é um JSON com "questoes" (' . json_last_error_msg() . ')';
                 continue;
             }
+            // A marca "substituir" vem do lote gravado pelo app (não da resposta), para a resposta não trocar o que não devia.
+            $loteArq = isset($json['lote']) ? sprintf('%s/lote-%04d.json', self::pasta('lotes'), (int) $json['lote']) : null;
+            $substituir = $loteArq && File::exists($loteArq) && !empty(json_decode((string) File::get($loteArq), true)['substituir']);
             foreach ($json['questoes'] as $resp) {
                 $q = MaterialQuestao::whereIn('material_id', $materiais)->find((int) ($resp['id'] ?? 0));
                 if (!$q) {
@@ -194,8 +248,9 @@ class PreparoLotes
                     continue;
                 }
                 $md = trim((string) ($resp['comentario'] ?? ''));
-                if ($md !== '' && PreparoQuestao::faltaComentario($q)) {
-                    ComentarioGemini::salvarMarkdown($q, $md, 'Antigravity · lote ' . ($json['lote'] ?? basename($arq, '.json')));
+                $pode = $substituir ? $q->comentario_fonte !== 'aluno' : PreparoQuestao::faltaComentario($q);
+                if ($md !== '' && $pode) {
+                    ComentarioGemini::salvarMarkdown($q, $md, 'Antigravity · lote ' . ($json['lote'] ?? basename($arq, '.json')) . ($substituir ? ' (refeito)' : ''));
                     $r['comentarios']++;
                 }
                 if (is_array($resp['itens'] ?? null) && $resp['itens'] && PreparoQuestao::faltaTrechos($q)) {
@@ -206,7 +261,7 @@ class PreparoLotes
             $r['arquivos']++;
             $nome = basename($arq);
             File::move($arq, self::pasta('importadas') . '/resposta-' . $nome);
-            $lote = isset($json['lote']) ? sprintf('%s/lote-%04d.json', self::pasta('lotes'), (int) $json['lote']) : self::pasta('lotes') . '/' . $nome;
+            $lote = $loteArq ?? self::pasta('lotes') . '/' . $nome;
             if (File::exists($lote)) {
                 File::move($lote, self::pasta('importadas') . '/' . basename($lote));
             }

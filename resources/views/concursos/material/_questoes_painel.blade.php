@@ -169,6 +169,14 @@
                                 @if ($c['erradas'] || ($r && $r['aberta']))<a href="{{ $cad('todas') }}">Refazer tudo</a>@endif
                                 <a href="{{ $cad('todas', 'teste') }}" title="Gabarito só no fim, com cronômetro">Teste</a>
                                 @if (!$c['app'] || $l['feitas'])<a href="{{ $cad('todas', 'ver') }}" title="Só visualizar as já resolvidas, com o resultado">Ver</a>@endif
+                                @php
+                                    $promptAg = "Use a skill comentarios-pendentes no modo substituir para o caderno do TEC \"{$c['titulo']}\" (id {$c['id']}, {$c['total']} questões): "
+                                        . "rode `php artisan concursos:preparo-lotes --caderno={$c['id']} --substituir`, responda todos os lotes gerados reescrevendo do zero o comentário de cada questão "
+                                        . "(mesmo as que já têm), com a mesma qualidade e estrutura dos comentários atuais — **Gabarito**, **Fundamento** com a lei citada em >, "
+                                        . "**Alternativas** (ou **Onde está o erro**/**Atenção** em Certo/Errado), **Por que a X engana** quando eu marquei outra e **Macete** — "
+                                        . "usando o comentario_atual só como apoio e corrigindo o que estiver errado. Depois rode `php artisan concursos:preparo-lotes --importar` e me diga quantas foram refeitas.";
+                                @endphp
+                                <a href="#" data-copiar-prompt="{{ $promptAg }}" title="Copia o prompt para o Antigravity substituir os comentários das questões deste caderno">Prompt p/ Antigravity</a>
                             </div>
                         </div>
                     </div>
@@ -457,6 +465,16 @@
             const t = buscaCad.value.trim().toLowerCase();
             document.querySelectorAll('.cad-item').forEach(el => { el.hidden = t && !el.dataset.texto.includes(t); });
         });
+
+        // Prompt do Antigravity para substituir os comentários do caderno.
+        document.querySelectorAll('[data-copiar-prompt]').forEach(a => a.addEventListener('click', ev => {
+            ev.preventDefault();
+            navigator.clipboard.writeText(a.dataset.copiarPrompt).then(() => {
+                const antes = a.textContent;
+                a.textContent = 'Copiado ✓';
+                setTimeout(() => { a.textContent = antes; }, 1800);
+            }, () => prompt('Copie o prompt:', a.dataset.copiarPrompt));
+        }));
 
         // Atalhos de período (refeita no app).
         const form = document.getElementById('montar');
