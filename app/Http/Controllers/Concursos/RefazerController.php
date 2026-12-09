@@ -17,6 +17,7 @@ use App\Services\Concursos\DesempenhoQuestoes;
 use App\Services\Concursos\EstatisticasResolucao;
 use App\Services\Concursos\HtmlComentario;
 use App\Services\Concursos\Livro\Documento;
+use App\Services\Concursos\Livro\RevisaoResumo;
 use App\Services\Concursos\PreparoQuestao;
 use App\Services\Concursos\TrechosErrados;
 use App\Services\Concursos\VerificacaoGemini;
@@ -582,6 +583,7 @@ class RefazerController extends Controller
             : $respostas->map(fn ($t) => $t->tempo_seg);
         $itens = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()->values()
             ->map(fn (MaterialQuestao $q, int $n) => [
+                'id' => $q->id,
                 'n' => $n + 1,
                 'assunto' => $q->assuntoTec() ?? $q->ponto?->titulo ?? $q->capitulo?->titulo ?? '—',
                 'resposta' => self::nomeOpcao($q, $respostas[$q->id]->resposta ?? null),
@@ -700,6 +702,7 @@ class RefazerController extends Controller
 
         $lacuna = $atual ?? new MaterialLacuna(['material_id' => $questao->material_id, 'questao_id' => $questao->id]);
         $lacuna->capitulo_id = MaterialLacuna::teoriaDa($questao);
+        $lacuna->tipo = 'faltou';
         if (array_key_exists('nota', $dados)) {
             $lacuna->nota = $dados['nota'];
         }
@@ -708,9 +711,24 @@ class RefazerController extends Controller
         return response()->json(['lacuna' => self::lacunaDaTela($lacuna)]);
     }
 
+    /**
+     * Fim da bateria → "Revisar o resumo": as erradas viram pedidos "verificar" (as "📌 Faltou no resumo"
+     * já são pedidos) e volta o prompt para o Antigravity (skill revisar-resumo).
+     */
+    public function revisarResumo(Request $request, Material $material, RevisaoResumo $revisao): JsonResponse
+    {
+        abort_unless($material->user_id === $request->user()->id, 404);
+        $dados = $request->validate([
+            'erradas' => ['array', 'max:500'], 'erradas.*' => ['integer'],
+            'questoes' => ['array', 'max:500'], 'questoes.*' => ['integer'],
+        ]);
+
+        return response()->json($revisao->registrar($material, $dados['erradas'] ?? [], $dados['questoes'] ?? []));
+    }
+
     private static function lacunaDaTela(?MaterialLacuna $l): ?array
     {
-        return $l ? ['nota' => $l->nota, 'resolvida' => $l->resolvida_em?->toDateString(), 'onde' => $l->resolucao] : null;
+        return $l ? ['nota' => $l->nota, 'tipo' => $l->tipo, 'resolvida' => $l->resolvida_em?->toDateString(), 'onde' => $l->resolucao] : null;
     }
 
     private function daRodada(Request $request, Material $material, MaterialRodada $rodada): void

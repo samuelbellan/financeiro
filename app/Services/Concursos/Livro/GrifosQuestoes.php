@@ -54,7 +54,9 @@ class GrifosQuestoes
                 ->orderBy('ordem')->orderBy('id')->get()->keyBy('id');
             $docs = $capitulos->map(fn ($c) => $this->tirarAutomaticos($this->documento->limpar($c->conteudo)))->all();
             $capIds = $capitulos->keys()->all();
-            MaterialGrifoQuestao::whereIn('capitulo_id', $capIds)->delete();
+            // Só as ligações dos grifos automáticos: as dos grifos "l…" (revisão do resumo, RevisaoResumo) ficam.
+            MaterialGrifoQuestao::whereIn('capitulo_id', $capIds)
+                ->where(fn ($q) => $q->where('marca', 'like', 'q%')->orWhere('marca', 'like', 'g%'))->delete();
             MaterialAnotacao::whereIn('id', MaterialAnotacao::whereIn('capitulo_id', $capIds)->get(['id', 'marca'])
                 ->filter(fn ($a) => preg_match(self::AUTOMATICO, $a->marca))->pluck('id'))->delete();
 
@@ -201,7 +203,7 @@ class GrifosQuestoes
             $nota = (string) $a->nota;
             $sua = match (true) {
                 str_contains($nota, self::SEPARADOR) => trim(explode(self::SEPARADOR, $nota, 2)[0]),
-                (bool) preg_match(self::AUTOMATICO, $a->marca) => '',
+                (bool) preg_match(self::AUTOMATICO, $a->marca), (bool) preg_match('/^l[0-9a-f]{12}$/', $a->marca) => '', // "l…": revisão do resumo
                 default => trim($nota),
             };
             $a->nota = Str::limit($sua !== '' ? $sua.self::SEPARADOR.$g['linhas'] : $g['linhas'], 4990);

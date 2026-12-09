@@ -77,6 +77,10 @@
         @endif
         <a class="btn" href="{{ route('concursos.material.rodada', [$material, $rodada]) }}">{{ $teste ? 'Ver a correção questão a questão' : 'Rever as questões' }}</a>
     </div>
+    @include('concursos.material._revisar_resumo', [
+        'revErradas' => $itens->where('acertou', false)->pluck('id')->values()->all(),
+        'revQuestoes' => $itens->pluck('id')->values()->all(),
+    ])
 
     <form class="nova" method="POST" action="{{ route('concursos.material.rodada.refazer', [$material, $rodada]) }}" data-nova>
         @csrf
