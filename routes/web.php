@@ -287,6 +287,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::put('/material/questoes/{questao}/notas/{nota}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarNota'])->whereNumber('questao')->where('nota', '[a-z0-9-]{1,40}')->name('material.questoes.nota');
         Route::post('/material/questoes/{questao}/favorita', [\App\Http\Controllers\Concursos\RefazerController::class, 'favoritar'])->whereNumber('questao')->name('material.questoes.favorita');
         Route::post('/material/questoes/{questao}/lacuna', [\App\Http\Controllers\Concursos\RefazerController::class, 'lacuna'])->whereNumber('questao')->name('material.questoes.lacuna');
+        Route::post('/material/{material}/revisar-resumo', [\App\Http\Controllers\Concursos\RefazerController::class, 'revisarResumo'])->whereNumber('material')->name('material.revisar-resumo');
         Route::post('/material/tentativas/{tentativa}/motivo', [\App\Http\Controllers\Concursos\RefazerController::class, 'motivo'])->whereNumber('tentativa')->name('material.tentativas.motivo');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');

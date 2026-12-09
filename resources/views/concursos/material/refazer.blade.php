@@ -510,6 +510,7 @@
             <a class="btn" href="{{ route('concursos.material.refazer', $material) }}">Voltar às Questões</a>
             <a class="btn" href="{{ route('concursos.material.show', $material) }}">Ir ao resumo</a>
         </div>
+        @include('concursos.material._revisar_resumo')
     </div>
     <div class="marcador" data-marcador hidden role="toolbar" aria-label="Formatar o trecho selecionado">
         <button type="button" data-m="bold" title="Negrito"><b>B</b></button>
@@ -1572,7 +1573,7 @@
 
     // ---- Faltou no resumo: pedido para escrever a seção depois (em lote, por capítulo) ----
     function pintarLacuna(q) {
-        const b = $('[data-lacuna]'), l = q.lacuna;
+        const b = $('[data-lacuna]'), l = q.lacuna?.tipo === 'verificar' && !q.lacuna.resolvida ? null : q.lacuna;
         b.hidden = !q.lacuna_url;
         b.classList.toggle('resolvida', !!l?.resolvida);
         b.setAttribute('aria-pressed', String(!!l && !l.resolvida));
@@ -1585,7 +1586,7 @@
         const q = fila[i], antes = q.lacuna ?? null;
         if (antes?.resolvida) return;
         const corpo = new FormData(); corpo.append('_token', token);
-        if (antes) {
+        if (antes && antes.tipo !== 'verificar') {
             if (!confirm('Tirar o pedido "Faltou no resumo" desta questão?')) return;
             corpo.append('liga', '0');
         } else {
@@ -1691,6 +1692,8 @@
             if (r.ponto) { const a = document.createElement('a'); a.href = r.ponto.url; a.textContent = txt; li.append(a); } else li.textContent = txt;
             return li;
         }));
+        const rr = $('[data-revisar-resumo]');
+        if (rr) { rr.dataset.erradas = JSON.stringify(erros.map(({ q }) => q.id)); rr.dataset.questoes = JSON.stringify(fila.map(q => q.id)); }
         if (!erros.length) $('[data-fim-lista]').replaceChildren(Object.assign(document.createElement('li'), { textContent: 'Nenhum erro nesta rodada.' }));
     }
 
