@@ -383,8 +383,24 @@ class TransactionDeduplicationService
             $copyValorOfx = (empty($keep->valor_original_ofx) && !empty($duplicate->valor_original_ofx)) ? $duplicate->valor_original_ofx : null;
             $memoDuplicata = "Mesclado com lançamento duplicado (ID #{$duplicate->id}: '{$duplicate->descricao}' de {$duplicate->data->format('d/m/Y')})";
 
+            // 3b. Se a duplicata é um aporte/resgate de investimento, o vínculo passa para a que fica
+            //     (senão o movimento do investimento sumiria junto com ela).
+            $movDuplicata = \App\Models\InvestimentoMovimento::where('transacao_id', $duplicate->id)->first();
+            if ($movDuplicata) {
+                $movDuplicata->transacao_id = null;
+                $movDuplicata->save();
+            }
+
             // 4. Excluir o lançamento duplicado primeiro para liberar índices UNIQUE (ex: uq_conta_fitid)
             $duplicate->delete();
+
+            if ($movDuplicata && !\App\Models\InvestimentoMovimento::where('transacao_id', $keep->id)->exists()) {
+                $movDuplicata->transacao_id = $keep->id;
+                $movDuplicata->transacao_criada = false;
+                $movDuplicata->save();
+            } elseif ($movDuplicata) {
+                $movDuplicata->delete();
+            }
 
             // 5. Aplicar os dados bancários na transação que fica
             if ($copyContaId) $keep->conta_id = $copyContaId;

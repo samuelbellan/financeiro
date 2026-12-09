@@ -112,6 +112,16 @@ Route::middleware(['auth', 'modulos'])->group(function () {
     Route::delete('/financas/{transacao}', [FinancasController::class, 'destroy'])->name('financas.destroy');
 
     // Categorias & Subcategorias
+    // Investimentos (CDB etc.) — aporte/resgate ligados à conta corrente
+    Route::get('/financas/investimentos', [\App\Http\Controllers\InvestimentosController::class, 'index'])->name('investimentos.index');
+    Route::post('/financas/investimentos', [\App\Http\Controllers\InvestimentosController::class, 'store'])->name('investimentos.store');
+    Route::post('/financas/investimentos/vincular', [\App\Http\Controllers\InvestimentosController::class, 'vincular'])->name('investimentos.vincular');
+    Route::delete('/financas/investimentos/movimentos/{movimento}', [\App\Http\Controllers\InvestimentosController::class, 'destroyMovimento'])->whereNumber('movimento')->name('investimentos.movimentos.destroy');
+    Route::put('/financas/investimentos/{investimento}', [\App\Http\Controllers\InvestimentosController::class, 'update'])->whereNumber('investimento')->name('investimentos.update');
+    Route::post('/financas/investimentos/{investimento}/valor', [\App\Http\Controllers\InvestimentosController::class, 'atualizarValor'])->whereNumber('investimento')->name('investimentos.valor');
+    Route::post('/financas/investimentos/{investimento}/movimentos', [\App\Http\Controllers\InvestimentosController::class, 'storeMovimento'])->whereNumber('investimento')->name('investimentos.movimentos.store');
+    Route::delete('/financas/investimentos/{investimento}', [\App\Http\Controllers\InvestimentosController::class, 'destroy'])->whereNumber('investimento')->name('investimentos.destroy');
+
     Route::get('/financas/categorias', [CategoriasController::class, 'index'])->name('categorias.index');
     Route::post('/financas/categorias', [CategoriasController::class, 'store'])->name('categorias.store');
     Route::post('/financas/subcategorias', [CategoriasController::class, 'storeSub'])->name('subcategorias.store');

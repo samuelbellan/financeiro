@@ -66,12 +66,20 @@ class FinancasController extends Controller
             ->selectRaw("SUM(CASE WHEN tipo = 'receita' THEN valor ELSE -valor END) as total")
             ->value('total') ?? 0;
 
+        // Aportes/resgates de investimento mexem no saldo, mas não são receita/despesa do mês.
+        $idsInvestimento = \App\Models\InvestimentoMovimento::where('user_id', $user->id)
+            ->whereNotNull('transacao_id')
+            ->pluck('transacao_id')
+            ->flip();
+
         $receitasMes = Transacao::where('user_id', $user->id)
+            ->semInvestimento()
             ->where('tipo', 'receita')
             ->whereBetween('data', [$dataInicio, $dataFim])
             ->sum('valor');
 
         $despesasMes = Transacao::where('user_id', $user->id)
+            ->semInvestimento()
             ->where('tipo', 'despesa')
             ->whereBetween('data', [$dataInicio, $dataFim])
             ->sum('valor');
@@ -182,6 +190,7 @@ class FinancasController extends Controller
 
         foreach ($transacoes as $t) {
             if (empty($t->categoria)) continue;
+            if (isset($idsInvestimento[$t->id])) continue;
 
             $matched = false;
             foreach ($previsoes as $p) {
@@ -291,6 +300,7 @@ class FinancasController extends Controller
 
             foreach ($transacoesMes as $t) {
                 if (empty($t->categoria)) continue;
+                if (isset($idsInvestimento[$t->id])) continue;
 
                 $matched = false;
                 foreach ($previsoesMes as $p) {
@@ -348,6 +358,7 @@ class FinancasController extends Controller
         }
 
         $despesasPeriodo = Transacao::where('user_id', $user->id)
+            ->semInvestimento()
             ->where('tipo', 'despesa')
             ->whereBetween('data', [$dataInicio, $dataFim])
             ->get();
@@ -377,7 +388,17 @@ class FinancasController extends Controller
         $duplicidades = TransactionDeduplicationService::detectDuplicates($user->id, (int)$mes, (int)$ano, $dataInicio, $dataFim);
         $duplicateTransactionIds = collect($duplicidades)->flatMap(fn($d) => [$d['t1']['id'], $d['t2']['id']])->unique()->values()->toArray();
 
+        $investimentosAtivos = \App\Models\Investimento::where('user_id', $user->id)->where('ativo', true)->get();
+        $totalInvestido = (float) $investimentosAtivos->sum('valor_atual');
+        $movInvestMes = \App\Models\InvestimentoMovimento::where('user_id', $user->id)
+            ->whereBetween('data', [$dataInicio, $dataFim])
+            ->get();
+        $aportesMes = (float) $movInvestMes->where('tipo', 'aporte')->sum('valor');
+        $resgatesMes = (float) $movInvestMes->where('tipo', 'resgate')->sum('valor');
+        $idsInvestimento = $idsInvestimento->keys()->all();
+
         return view('financas.index', compact(
+            'totalInvestido', 'aportesMes', 'resgatesMes', 'idsInvestimento',
             'transacoes', 'saldo', 'receitasMes', 'despesasMes', 'cartoes', 
             'previsoes', 'mes', 'ano', 'categorias', 'totalPrevistoReceita', 
             'totalPrevistoDespesa', 'faturasPorCartao', 'totalFaturas',
