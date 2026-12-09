@@ -94,6 +94,8 @@
     .selos button.on[data-selo=errada] { background: var(--no-soft); color: var(--no); border-color: var(--no); }
     .opt.travada .selos button { cursor: default; }
     [data-favorita][aria-pressed=true] { color: #b7791f; border-color: #e0b04a; background: color-mix(in srgb, #f6c344 18%, var(--card)); }
+    [data-lacuna][aria-pressed=true] { color: #6b46c1; border-color: #9f7aea; background: color-mix(in srgb, #9f7aea 16%, var(--card)); }
+    [data-lacuna].resolvida { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
     .cron-q { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
     .cron-q.parado { color: var(--ink); font-weight: 600; }
     .motivo { margin: 0 0 12px; animation: surgir .3s var(--mola); }
@@ -103,7 +105,7 @@
     .motivo button:hover { border-color: var(--no); }
     .motivo button.on { background: var(--no); border-color: var(--no); color: #fff; }
     .motivo .desc { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.2em; }
-    #quiz.so-ver [data-certeza], #quiz.so-ver [data-responder-box], #quiz.so-ver [data-cron-q] { display: none !important; }
+    #quiz.so-ver [data-certeza], #quiz.so-ver [data-responder-box], #quiz.so-ver [data-cron-q], #quiz.so-ver [data-pausar] { display: none !important; }
     .res { border-radius: 10px; padding: 10px 14px; margin: 14px 0 10px; font-weight: 700; animation: surgir .3s var(--mola); }
     .res.ok::before { content: '✓'; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; animation: carimbo .45s var(--mola); }
     @keyframes carimbo { from { transform: scale(0) rotate(-30deg); } }
@@ -210,6 +212,14 @@
     .rodada-topo .dir { display: flex; align-items: center; gap: 8px; }
     .cron { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 3px 12px; background: var(--card); }
     .cron.alerta { color: var(--no); border-color: var(--no); }
+    .cron.pausado, .cron-q.pausado { color: var(--muted); text-decoration: line-through; }
+    .pausa-veu[hidden] { display: none; }
+    .pausa-veu { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg, #f6f5f2); color: var(--ink); text-align: center; padding: 24px; }
+    .pausa-veu .caixa { display: grid; gap: 12px; justify-items: center; }
+    .pausa-veu .icone { font-size: 56px; line-height: 1; }
+    .pausa-veu h2 { margin: 0; font-size: 26px; }
+    .pausa-veu p { margin: 0; color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; }
+    .pausa-veu .btn { font-size: 18px; padding: 10px 26px; }
     .mapa { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
     .mapa button { min-width: 34px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
     .mapa button.resp { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
@@ -315,6 +325,7 @@
                 <span><b>Teste:</b> {{ $rodada['titulo'] }} · {{ $rodada['tipo'] }} · gabarito só na entrega</span>
                 <span class="dir">
                     <span class="cron" data-cron title="Tempo de prova (só conta com a página aberta)">⏱ 0:00</span>
+                    <button type="button" class="btn mini" data-pausar title="Pausar o cronômetro (ex.: ir ao banheiro); a questão fica escondida até retomar">⏸ Pausar</button>
                     <button type="button" class="btn mini main" data-entregar>Entregar</button>
                 </span>
             </div>
@@ -344,8 +355,10 @@
         <div class="meta" data-meta></div>
         <div class="q-topo" data-q-topo>
             <span class="cron-q" data-cron-q title="Tempo nesta questão (só conta com a página aberta)" aria-live="off"></span>
+            <button type="button" class="btn mini" data-pausar data-pausar-q title="Pausar o cronômetro (ex.: ir ao banheiro); a questão fica escondida até retomar">⏸ Pausar</button>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
             <button type="button" class="btn mini" data-favorita aria-pressed="false" title="Favoritar: aparece em ★ Favoritas, no filtro das questões e no capítulo do resumo">☆ Favoritar</button>
+            <button type="button" class="btn mini" data-lacuna aria-pressed="false" hidden title="O assunto desta questão não está no resumo: guarda o pedido para escrever a seção depois, junto com as outras do mesmo tema">📌 Faltou no resumo</button>
             <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações<span class="selo" data-meu-selo hidden></span></button>
             <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
             @include('concursos.material._leitura_ctrl', ['chave' => 'concursos.leitura.questoes'])
@@ -621,6 +634,7 @@
         escolher(null, false);
         pintarSelos(q);
         pintarFavorita(q);
+        pintarLacuna(q);
         $('[data-motivo]').hidden = true;
         pintarCronQ();
         if (teste) {
@@ -1556,6 +1570,37 @@
         } catch (err) { q.favorita = antes; if (fila[i] === q) pintarFavorita(q); alert('Não consegui salvar a estrela.'); }
     });
 
+    // ---- Faltou no resumo: pedido para escrever a seção depois (em lote, por capítulo) ----
+    function pintarLacuna(q) {
+        const b = $('[data-lacuna]'), l = q.lacuna;
+        b.hidden = !q.lacuna_url;
+        b.classList.toggle('resolvida', !!l?.resolvida);
+        b.setAttribute('aria-pressed', String(!!l && !l.resolvida));
+        b.textContent = l?.resolvida ? '✓ Já no resumo' : l ? '📌 Pedido no resumo' : '📌 Faltou no resumo';
+        b.title = l?.resolvida ? `Escrito em ${l.resolvida}${l.onde ? ' · ' + l.onde : ''}`
+            : l ? `Pedido guardado${l.nota ? ': ' + l.nota : ''}. Clique para tirar.`
+            : 'O assunto desta questão não está no resumo: guarda o pedido para escrever a seção depois, junto com as outras do mesmo tema';
+    }
+    $('[data-lacuna]').addEventListener('click', async () => {
+        const q = fila[i], antes = q.lacuna ?? null;
+        if (antes?.resolvida) return;
+        const corpo = new FormData(); corpo.append('_token', token);
+        if (antes) {
+            if (!confirm('Tirar o pedido "Faltou no resumo" desta questão?')) return;
+            corpo.append('liga', '0');
+        } else {
+            const nota = prompt('Faltou no resumo. Quer dizer o que faltou? (opcional)', '');
+            if (nota === null) return;
+            corpo.append('liga', '1'); corpo.append('nota', nota.trim());
+        }
+        try {
+            const resp = await fetch(q.lacuna_url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error();
+            q.lacuna = (await resp.json()).lacuna;
+        } catch (err) { q.lacuna = antes; alert('Não consegui salvar o pedido.'); }
+        if (fila[i] === q) pintarLacuna(q);
+    });
+
     // ---- Causa do erro (depois de errar) ----
     let motivoR = null;
     function pintarMotivo(r) {
@@ -1581,6 +1626,7 @@
 
     // ---- Cronômetro da questão: só anda com a página visível e para ao responder ----
     const segQ = new Map(), parados = new Set();
+    const pausa = { desde: 0 }; // pausado (banheiro etc.): nenhum cronômetro anda; ver "Pausar" mais abaixo
     function pintarCronQ() {
         const q = fila[i], c = $('[data-cron-q]');
         const s = teste ? (marcadas.get(q.id)?.seg ?? 0) : (segQ.get(q.id) ?? 0);
@@ -1588,9 +1634,10 @@
         c.hidden = feita && !segQ.has(q.id); // já feita antes de abrir a página: o tempo dela está no resultado
         c.textContent = '⏱ ' + fmt(s);
         c.classList.toggle('parado', feita);
+        c.classList.toggle('pausado', !!pausa.desde);
     }
     if (!teste) setInterval(() => {
-        if (document.visibilityState !== 'visible') return;
+        if (pausa.desde || document.visibilityState !== 'visible') return;
         const q = fila[i];
         if (!q || feitas.has(q.id) || parados.has(q.id) || $('#quiz').hidden) return;
         segQ.set(q.id, (segQ.get(q.id) ?? 0) + 1);
@@ -1673,6 +1720,7 @@
         const lim = teste.limite ? teste.limite * 60 : null;
         c.textContent = '⏱ ' + (lim ? `${fmt(lim - tempo)} restantes` : fmt(tempo));
         c.classList.toggle('alerta', !!lim && lim - tempo <= 300);
+        c.classList.toggle('pausado', !!pausa.desde);
     }
     function dadosTeste() {
         const respostas = {};
@@ -1712,7 +1760,7 @@
         pintarCron();
         // Só conta com a página visível; o tempo de cada questão vai junto com a resposta.
         setInterval(() => {
-            if (entregando || document.visibilityState !== 'visible') return;
+            if (entregando || pausa.desde || document.visibilityState !== 'visible') return;
             tempo++;
             const q = fila[i];
             const m = marcadas.get(q.id) ?? { r: null, certeza: null, seg: 0 };
@@ -1725,8 +1773,39 @@
         addEventListener('pagehide', () => salvarTeste(true));
     }
 
+    // ---- Pausar: para o cronômetro (total do teste e da questão) e cobre a questão até retomar.
+    // Fica lembrado neste aparelho: recarregar a página ou voltar depois continua pausado.
+    const chavePausa = 'refazer-pausa:' + (rodada ? 'rodada-' + rodada.id : location.pathname);
+    const veu = document.createElement('div');
+    veu.className = 'pausa-veu'; veu.hidden = true;
+    veu.setAttribute('role', 'dialog'); veu.setAttribute('aria-modal', 'true'); veu.setAttribute('aria-label', 'Cronômetro pausado');
+    veu.innerHTML = '<div class="caixa"><div class="icone" aria-hidden="true">⏸</div><h2>Cronômetro pausado</h2>'
+        + '<p data-pausa-txt></p><button type="button" class="btn main" data-retomar>▶ Retomar</button></div>';
+    document.body.append(veu);
+    if (teste) $('[data-pausar-q]')?.remove(); // no teste o botão fica ao lado do cronômetro da prova
+    function pintarPausa() {
+        veu.hidden = !pausa.desde;
+        document.documentElement.style.overflow = pausa.desde ? 'hidden' : '';
+        document.querySelectorAll('[data-pausar]').forEach(b => { b.setAttribute('aria-pressed', String(!!pausa.desde)); });
+        if (pausa.desde) veu.querySelector('[data-pausa-txt]').textContent = `Parado há ${fmt((Date.now() - pausa.desde) / 1000)} · o tempo não está contando`;
+        if (teste) pintarCron();
+        pintarCronQ();
+    }
+    function pausar(ligar) {
+        pausa.desde = ligar ? Date.now() : 0;
+        try { ligar ? localStorage.setItem(chavePausa, String(pausa.desde)) : localStorage.removeItem(chavePausa); } catch (err) { /* sem armazenamento */ }
+        if (ligar && teste) salvarTeste(); // o servidor fica com o tempo de antes da pausa
+        pintarPausa();
+        if (ligar) veu.querySelector('[data-retomar]').focus();
+    }
+    try { pausa.desde = +localStorage.getItem(chavePausa) || 0; } catch (err) { /* sem armazenamento */ }
+    document.querySelectorAll('[data-pausar]').forEach(b => b.addEventListener('click', () => pausar(true)));
+    veu.querySelector('[data-retomar]').addEventListener('click', () => pausar(false));
+    setInterval(() => { if (pausa.desde) pintarPausa(); }, 1000);
+
     $('[data-prox]').addEventListener('click', proxima);
     document.addEventListener('keydown', e => {
+        if (pausa.desde) return; // pausado: as teclas não respondem nem trocam de questão (o "Retomar" tem o foco)
         if (dlg.open || qed.aberto || e.target.closest('input, select, textarea, [contenteditable=true]')) return;
         if (e.key === 'Enter') { e.preventDefault(); return teste ? avancarTeste() : respondida ? proxima() : responder(escolhida); }
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); return irPara(i + (e.key === 'ArrowLeft' ? -1 : 1)); }
@@ -1872,6 +1951,7 @@
     }
 
     mostrar();
+    pintarPausa();
 })();
 </script>
 @vite(['resources/js/concursos/questao-tinta.js', 'resources/js/concursos/questao-notas.js'])

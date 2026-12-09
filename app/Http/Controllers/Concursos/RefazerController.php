@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Concursos;
 use App\Http\Controllers\Controller;
 use App\Models\Concursos\Material;
 use App\Models\Concursos\MaterialCapitulo;
+use App\Models\Concursos\MaterialLacuna;
 use App\Models\Concursos\MaterialPonto;
 use App\Models\Concursos\MaterialQuestao;
 use App\Models\Concursos\MaterialRodada;
@@ -397,7 +398,7 @@ class RefazerController extends Controller
     /** Todas as questões do material, na ordem das seções, com a última tentativa preparada. */
     private function todasDo(Material $material): Collection
     {
-        return DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])
+        return DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas', 'lacuna'])
             ->where('material_id', $material->id)
             ->get()
             ->sortBy(fn ($q) => sprintf('%05d-%05d', $q->secao?->ordem ?? 0, $q->ordem))
@@ -433,7 +434,7 @@ class RefazerController extends Controller
             return redirect()->route('concursos.material.rodada.resultado', [$material, $rodada]);
         }
         $teste = $rodada->emTeste();
-        $qs = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas'])->whereKey($rodada->questoes)->get())->keyBy('id');
+        $qs = DesempenhoQuestoes::prepararUltima(MaterialQuestao::with(['secao', 'ponto', 'capitulo', 'tentativas', 'lacuna'])->whereKey($rodada->questoes)->get())->keyBy('id');
         $respostas = $teste ? collect() : $rodada->respostas();
         $fila = collect($rodada->questoes)->map(fn ($id) => $qs[$id] ?? null)->filter()
             ->map(function (MaterialQuestao $q) use ($respostas, $teste, $rodada) {
@@ -677,6 +678,39 @@ class RefazerController extends Controller
         $questao->forceFill(['favorita_em' => $liga ? now() : null])->save();
 
         return response()->json(['favorita' => $liga]);
+    }
+
+    /**
+     * "Faltou no resumo": liga/desliga o pedido da questão (com uma nota opcional). Os pedidos viram
+     * seções do resumo em lote (php artisan concursos:lacunas). Pedido já resolvido não volta a abrir.
+     */
+    public function lacuna(Request $request, MaterialQuestao $questao): JsonResponse
+    {
+        abort_unless($questao->material->user_id === $request->user()->id, 404);
+        $dados = $request->validate(['liga' => ['required', 'boolean'], 'nota' => ['nullable', 'string', 'max:2000']]);
+        $atual = MaterialLacuna::where('questao_id', $questao->id)->first();
+
+        if (!$dados['liga']) {
+            if ($atual && !$atual->resolvida_em) {
+                $atual->delete();
+            }
+
+            return response()->json(['lacuna' => self::lacunaDaTela($atual?->resolvida_em ? $atual : null)]);
+        }
+
+        $lacuna = $atual ?? new MaterialLacuna(['material_id' => $questao->material_id, 'questao_id' => $questao->id]);
+        $lacuna->capitulo_id = MaterialLacuna::teoriaDa($questao);
+        if (array_key_exists('nota', $dados)) {
+            $lacuna->nota = $dados['nota'];
+        }
+        $lacuna->save();
+
+        return response()->json(['lacuna' => self::lacunaDaTela($lacuna)]);
+    }
+
+    private static function lacunaDaTela(?MaterialLacuna $l): ?array
+    {
+        return $l ? ['nota' => $l->nota, 'resolvida' => $l->resolvida_em?->toDateString(), 'onde' => $l->resolucao] : null;
     }
 
     private function daRodada(Request $request, Material $material, MaterialRodada $rodada): void
@@ -942,7 +976,7 @@ class RefazerController extends Controller
             }
             $questao->forceFill(['enunciado_html' => null, 'alternativas_html' => null, 'original_questao' => null])->save();
 
-            return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas'])));
+            return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas', 'lacuna'])));
         }
 
         $enun = HtmlComentario::limpar($dados['enunciado'] ?? '');
@@ -976,7 +1010,7 @@ class RefazerController extends Controller
             'original_questao' => $original,
         ])->save();
 
-        return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas'])));
+        return response()->json($this->paraTela($questao->fresh(['secao', 'ponto', 'capitulo', 'tentativas', 'lacuna'])));
     }
 
     /** Pontos do resumo ligados à questão: o dela e os que citam o nº do TEC (baterias diferentes). */
@@ -1199,6 +1233,8 @@ class RefazerController extends Controller
             'antes' => $antes,
             'favorita' => $q->favorita_em !== null,
             'favoritar' => route('concursos.material.questoes.favorita', $q),
+            'lacuna' => self::lacunaDaTela($q->lacuna),
+            'lacuna_url' => route('concursos.material.questoes.lacuna', $q),
             'vezes' => $n = $q->tentativas->count(),
             'acertos' => $n ? $q->tentativas->where('acertou', true)->count() : 0,
         ];
