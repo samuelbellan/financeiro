@@ -23,7 +23,7 @@ import {
     addDays, allTimeStats, buildDaily, compareWithPrevious, comparisonSeries, dayBounds, dayGaps, dayStats, daysUntil, findOverlaps,
     formatClock, formatDuration, heatLevel, monthsBetween, hourProfile, isSuspicious, lastStopped, lastTypeFor, localInputToMs, customTypes, CUSTOM_TYPE_MAX, typeIdFromName, NO_TYPE, STUDY_TYPES, studyTypeName, monthRange, msToLocalInput,
     quarterWeeks, rangeStats, restAlertStage, restMaxGapMs, streak, studyDayOf, studyVsOther, timelineBlocks, toMs, trendBuckets, weekdayAverages,
-    weekRange, yearMonths, subjectTypeBreakdown, detectGurujaReforcoGrau, isReforcoSession, reforcoLimitMinutes, reforcoAlertStage, REFORCO_GRAUS,
+    weekRange, yearMonths, subjectTypeBreakdown, detectGurujaReforcoGrau, isReforcoSession, reforcoLimitMinutes, reforcoAlertStage, REFORCO_GRAUS, richTextHtml,
 } from './metrics.js';
 
 Chart.register(
@@ -563,7 +563,7 @@ function renderFocusCommand(session) {
     let body = '';
     if (isRef) {
         body = a.instrucao
-            ? `<p>${esc(a.instrucao)}</p>`
+            ? `<div class="gj-rich">${richTextHtml(a.instrucao)}</div>`
             : '<p class="gj-cmd-empty">Sem instrução para este reforço.</p>';
     } else if (comando?.resumo) {
         body = `<p class="gj-resumo">${esc(comando.resumo)}</p>
@@ -1155,7 +1155,7 @@ function gurujaItem(a, done) {
             const medioMin = reforcoLimitMinutes(state.settings, 'medio');
             const intensoMin = reforcoLimitMinutes(state.settings, 'intenso');
             body = `<div class="gj-reforco-box">
-                ${a.instrucao ? `<p class="gj-reforco-instrucao">${esc(a.instrucao)}</p>` : '<p class="gj-cmd-empty">Sem instrução para este reforço.</p>'}
+                ${a.instrucao ? `<div class="gj-reforco-instrucao gj-rich">${richTextHtml(a.instrucao)}</div>` : '<p class="gj-cmd-empty">Sem instrução para este reforço.</p>'}
                 <div class="gj-reforco-chips">
                     <span class="gj-reforco-label">Tempo máximo:</span>
                     <button type="button" class="reforco-chip ${selectedGrau === 'leve' ? 'active' : ''}" data-action="guruja-reforco-grau" data-key="${esc(code)}" data-grau="leve">Leve (${leveMin}m)</button>

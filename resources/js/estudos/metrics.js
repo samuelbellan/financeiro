@@ -661,6 +661,25 @@ export function reforcoLimitMinutes(settings, grau = 'medio') {
     return REFORCO_GRAUS[grau] ?? 20;
 }
 
+const RICH_TAGS = ['p', 'strong', 'b', 'em', 'i', 'u', 'ol', 'ul', 'li', 'br'];
+
+/**
+ * A instrução do reforço vem da Guruja em HTML simples (<p>, <strong>, <ol>…).
+ * Escapa tudo e só libera essas tags sem atributos; o resto continua como texto.
+ * Texto puro (sem tags) vira um único parágrafo.
+ */
+export function richTextHtml(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return '';
+    const escaped = text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const tagRe = new RegExp(`&lt;(/?)(${RICH_TAGS.join('|')})\\s*/?&gt;`, 'gi');
+    let hasTag = false;
+    const html = escaped
+        .replace(/&amp;(nbsp|amp|lt|gt|quot|#39|#\d+);/g, '&$1;')
+        .replace(tagRe, (_, slash, tag) => { hasTag = true; return `<${slash}${tag.toLowerCase()}>`; });
+    return hasTag ? html : `<p>${html}</p>`;
+}
+
 export function detectGurujaReforcoGrau(reforco) {
     if (!reforco) return 'medio';
     const text = `${reforco.titulo ?? ''} ${reforco.instrucao ?? ''}`
