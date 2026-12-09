@@ -796,6 +796,38 @@ MD;
         $this->assertTrue(\App\Models\Concursos\MaterialTentativa::sole()->acertou);
     }
 
+    public function test_revisao_de_caderno_com_outra_situacao_vira_rodada_que_da_para_acompanhar_e_descartar(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        foreach (['q111111', 'q222222'] as $chave) {
+            \App\Models\Concursos\MaterialQuestao::where('chave', $chave)->first()
+                ->forceFill(['cadernos_tec' => [['id' => '900', 'nome' => 'C01. INV', 'data' => '2026-11-20', 'errou' => true]]])->save();
+        }
+        $u = $this->actingAs($this->user);
+        $url = route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'nunca', 'iniciar' => 1]);
+        $u->get($url)->assertRedirect();
+        $u->get($url)->assertRedirect(); // recarregar volta para a mesma
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $this->assertSame([null, 'montada', 'estudo'], [$r->caderno_tec, $r->tipo, $r->modo]);
+        $this->assertStringContainsString('Nunca refeitas no app · C01. INV', $r->titulo);
+
+        // O tablet consegue acompanhar.
+        $q1 = (int) $r->questoes[0];
+        $u->postJson(route('concursos.acompanhar.salvar'), ['material' => $material->id, 'rodada' => $r->id, 'questao' => $q1, 'pos' => 1, 'total' => 2, 'aparelho' => 'pc'])->assertOk();
+        $this->assertSame($r->id, $u->getJson(route('concursos.acompanhar'))->json('ativa.rodada'));
+
+        // Respondeu uma e descartou: some de "Em andamento" e do acompanhar; a resposta fica no histórico.
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A', 'rodada' => $r->id])->assertOk();
+        $u->get(route('concursos.revisoes'))->assertSee('Em andamento')->assertSee(route('concursos.material.rodada.descartar', [$material, $r]));
+        $this->actingAs(User::factory()->create())->delete(route('concursos.material.rodada.descartar', [$material, $r]))->assertNotFound();
+        $u->actingAs($this->user)->delete(route('concursos.material.rodada.descartar', [$material, $r]))->assertRedirect();
+        $this->assertSame(0, \App\Models\Concursos\MaterialRodada::count());
+        $this->assertNull(\App\Models\Concursos\MaterialTentativa::sole()->rodada_id);
+        $this->assertNull($u->getJson(route('concursos.acompanhar'))->json('ativa'));
+        $u->get(route('concursos.revisoes'))->assertDontSee('Continuar de onde parou');
+    }
+
     public function test_revisao_montada_em_modo_teste_vira_rodada_sem_caderno(): void
     {
         $this->importarQuestoes();

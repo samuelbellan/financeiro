@@ -137,6 +137,12 @@ class RefazerController extends Controller
 
             return redirect()->route('concursos.material.rodada', [$material, $nova]);
         }
+        // Revisão de um caderno do TEC com outra situação (ex.: "Ainda erro") também vira rodada: assim o
+        // tablet consegue acompanhar (o "acompanhar" só existe numa rodada) e ela aparece em "Em andamento".
+        // As outras buscas livres seguem avulsas (a tinta delas é a "do dia", sem rodada).
+        if (($f['caderno_tec'] ?? null) && $fila->count() >= 2 && $f['modo'] === 'estudo' && !$visualizar) {
+            return $this->rodadaMontada($request, $material, $f, $todas, $fila->pluck('id')->all());
+        }
 
         return view('concursos.material.refazer', [
             'material' => $material,
@@ -315,6 +321,45 @@ class RefazerController extends Controller
                 default => true,
             };
         })->values();
+    }
+
+    /**
+     * Abre (ou retoma) a rodada de uma revisão montada. Mesmo filtro com as mesmas questões ainda em aberto:
+     * volta para ela (recarregar a página não cria outra). Mudaram as questões: as antigas do mesmo filtro
+     * que ficaram sem nenhuma resposta somem, para "Em andamento" não encher de rodadas vazias.
+     */
+    private function rodadaMontada(Request $request, Material $material, array $f, Collection $todas, array $ids): RedirectResponse
+    {
+        $caderno = ($f['caderno_tec'] ?? null) ? $this->cadernosTec($todas)->firstWhere('id', $f['caderno_tec']) : null;
+        $titulo = mb_substr('Revisão · ' . self::SITUACOES[$f['situacao']] . ($caderno ? ' · ' . $caderno['titulo'] : ''), 0, 250);
+        $abertas = MaterialRodada::where('material_id', $material->id)->where('user_id', $request->user()->id)
+            ->where('tipo', 'montada')->where('modo', 'estudo')->whereNull('terminada_em')->where('titulo', $titulo)->get();
+        $igual = $abertas->first(fn (MaterialRodada $r) => array_map('intval', $r->questoes ?? []) === array_map('intval', $ids));
+        if (!$igual) {
+            $abertas->filter(fn (MaterialRodada $r) => !$r->tentativas()->exists())->each->delete();
+            $igual = $this->novaRodada($request, $material, null, $titulo, $ids, 'montada', 'estudo', null);
+        }
+
+        return redirect()->route('concursos.material.rodada', [$material, $igual]);
+    }
+
+    /**
+     * Descarta uma rodada em andamento (some de "Em andamento"). As respostas já dadas continuam no
+     * histórico da questão, só deixam de pertencer à rodada.
+     */
+    public function descartarRodada(Request $request, Material $material, MaterialRodada $rodada): RedirectResponse|JsonResponse
+    {
+        $this->daRodada($request, $material, $rodada);
+        $userId = $request->user()->id;
+        DB::connection($rodada->getConnectionName())->transaction(function () use ($rodada) {
+            $rodada->tentativas()->update(['rodada_id' => null]);
+            $rodada->delete();
+        });
+        if ((\Illuminate\Support\Facades\Cache::get(AcompanharController::chave($userId))['rodada'] ?? null) === $rodada->id) {
+            \Illuminate\Support\Facades\Cache::forget(AcompanharController::chave($userId));
+        }
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', 'Sessão descartada.');
     }
 
     private function novaRodada(Request $request, Material $material, ?string $cadernoId, string $titulo, array $ids, string $tipo, string $modo, ?int $limite): MaterialRodada
