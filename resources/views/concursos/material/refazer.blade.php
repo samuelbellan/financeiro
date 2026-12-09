@@ -94,6 +94,8 @@
     .selos button.on[data-selo=errada] { background: var(--no-soft); color: var(--no); border-color: var(--no); }
     .opt.travada .selos button { cursor: default; }
     [data-favorita][aria-pressed=true] { color: #b7791f; border-color: #e0b04a; background: color-mix(in srgb, #f6c344 18%, var(--card)); }
+    [data-lacuna][aria-pressed=true] { color: #6b46c1; border-color: #9f7aea; background: color-mix(in srgb, #9f7aea 16%, var(--card)); }
+    [data-lacuna].resolvida { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
     .cron-q { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
     .cron-q.parado { color: var(--ink); font-weight: 600; }
     .motivo { margin: 0 0 12px; animation: surgir .3s var(--mola); }
@@ -356,6 +358,7 @@
             <button type="button" class="btn mini" data-pausar data-pausar-q title="Pausar o cronômetro (ex.: ir ao banheiro); a questão fica escondida até retomar">⏸ Pausar</button>
             <span class="editada" data-q-editada hidden>✎ editada por você</span>
             <button type="button" class="btn mini" data-favorita aria-pressed="false" title="Favoritar: aparece em ★ Favoritas, no filtro das questões e no capítulo do resumo">☆ Favoritar</button>
+            <button type="button" class="btn mini" data-lacuna aria-pressed="false" hidden title="O assunto desta questão não está no resumo: guarda o pedido para escrever a seção depois, junto com as outras do mesmo tema">📌 Faltou no resumo</button>
             <button type="button" class="btn mini" data-meu-botao aria-haspopup="dialog" title="Abrir minha página de anotações desta questão (texto e caneta)">📝 Minhas anotações<span class="selo" data-meu-selo hidden></span></button>
             <select class="btn mini tinta-antes" data-tinta-antes hidden title="Ver por cima, apagados, os rabiscos de outra vez que você fez esta questão (os de agora continuam separados)"></select>
             @include('concursos.material._leitura_ctrl', ['chave' => 'concursos.leitura.questoes'])
@@ -631,6 +634,7 @@
         escolher(null, false);
         pintarSelos(q);
         pintarFavorita(q);
+        pintarLacuna(q);
         $('[data-motivo]').hidden = true;
         pintarCronQ();
         if (teste) {
@@ -1564,6 +1568,37 @@
             const resp = await fetch(q.favoritar, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
             if (!resp.ok) throw new Error();
         } catch (err) { q.favorita = antes; if (fila[i] === q) pintarFavorita(q); alert('Não consegui salvar a estrela.'); }
+    });
+
+    // ---- Faltou no resumo: pedido para escrever a seção depois (em lote, por capítulo) ----
+    function pintarLacuna(q) {
+        const b = $('[data-lacuna]'), l = q.lacuna;
+        b.hidden = !q.lacuna_url;
+        b.classList.toggle('resolvida', !!l?.resolvida);
+        b.setAttribute('aria-pressed', String(!!l && !l.resolvida));
+        b.textContent = l?.resolvida ? '✓ Já no resumo' : l ? '📌 Pedido no resumo' : '📌 Faltou no resumo';
+        b.title = l?.resolvida ? `Escrito em ${l.resolvida}${l.onde ? ' · ' + l.onde : ''}`
+            : l ? `Pedido guardado${l.nota ? ': ' + l.nota : ''}. Clique para tirar.`
+            : 'O assunto desta questão não está no resumo: guarda o pedido para escrever a seção depois, junto com as outras do mesmo tema';
+    }
+    $('[data-lacuna]').addEventListener('click', async () => {
+        const q = fila[i], antes = q.lacuna ?? null;
+        if (antes?.resolvida) return;
+        const corpo = new FormData(); corpo.append('_token', token);
+        if (antes) {
+            if (!confirm('Tirar o pedido "Faltou no resumo" desta questão?')) return;
+            corpo.append('liga', '0');
+        } else {
+            const nota = prompt('Faltou no resumo. Quer dizer o que faltou? (opcional)', '');
+            if (nota === null) return;
+            corpo.append('liga', '1'); corpo.append('nota', nota.trim());
+        }
+        try {
+            const resp = await fetch(q.lacuna_url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error();
+            q.lacuna = (await resp.json()).lacuna;
+        } catch (err) { q.lacuna = antes; alert('Não consegui salvar o pedido.'); }
+        if (fila[i] === q) pintarLacuna(q);
     });
 
     // ---- Causa do erro (depois de errar) ----

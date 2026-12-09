@@ -76,6 +76,12 @@ class MaterialQuestao extends ConcursosModel
         return $this->belongsTo(MaterialCapitulo::class, 'capitulo_id');
     }
 
+    /** Pedido "Faltou no resumo" desta questão (um por questão). */
+    public function lacuna(): HasOne
+    {
+        return $this->hasOne(MaterialLacuna::class, 'questao_id');
+    }
+
     /** Assunto do TEC: coluna própria ou, nas importadas antes dela, a linha "Assunto:" do comentário. */
     public function assuntoTec(): ?string
     {

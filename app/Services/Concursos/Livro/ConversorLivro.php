@@ -80,19 +80,26 @@ class ConversorLivro
         });
     }
 
-    /** Capítulo (e pais) do assunto do TEC; cria o que faltar. "A, B" usa o primeiro assunto. */
+    /**
+     * Capítulo (e pais) do assunto do TEC; cria o que faltar. O nome inteiro vem primeiro (vários
+     * assuntos do TEC têm vírgula: "Objetivos, Fases e Formalidades (arts. 11 a 17…)"); só se ele não
+     * existir, "A, B" é lido como dois assuntos e vale o primeiro. Capítulo novo herda a teoria dos irmãos.
+     */
     public function capituloDoAssunto(Material $material, ?string $assuntoTec): ?MaterialCapitulo
     {
-        $nome = trim(explode(', ', (string) $assuntoTec)[0]);
-        if ($nome === '') {
+        $inteiro = trim((string) $assuntoTec);
+        if ($inteiro === '') {
             return null;
         }
-
-        $assunto = Assunto::where('nome', $nome)
-            ->when($material->disciplina_id, fn ($q, $d) => $q->orderByRaw('case when disciplina_id = ? then 0 else 1 end', [$d]))
-            ->orderBy('id')->first();
+        $nome = $inteiro;
+        $assunto = $this->assunto($material, $inteiro);
+        if (!$assunto && str_contains($inteiro, ', ')) {
+            $nome = trim(explode(', ', $inteiro)[0]);
+            $assunto = $this->assunto($material, $nome);
+        }
         if (!$assunto) {
-            return $this->capitulo($material, null, 't-' . Str::limit(Str::slug($nome), 70, ''), $nome);
+            // Sem o assunto na árvore do TEC: capítulo solto com o nome inteiro (não cortado na vírgula).
+            return $this->capitulo($material, null, 't-' . Str::limit(Str::slug($inteiro), 70, ''), $inteiro);
         }
 
         $cadeia = [$assunto];
@@ -111,8 +118,34 @@ class ConversorLivro
         foreach ($cadeia as $a) {
             $pai = $this->capitulo($material, $pai, 'a' . $a->id, $a->nome, $a->id);
         }
+        $this->herdarTeoria($pai);
 
         return $pai;
+    }
+
+    private function assunto(Material $material, string $nome): ?Assunto
+    {
+        return Assunto::where('nome', $nome)
+            ->when($material->disciplina_id, fn ($q, $d) => $q->orderByRaw('case when disciplina_id = ? then 0 else 1 end', [$d]))
+            ->orderBy('id')->first();
+    }
+
+    /**
+     * Capítulo de questões ainda sem teoria: liga à teoria mais usada pelos irmãos (mesmo pai), ou à do
+     * pai. Assim as questões de um assunto novo já aparecem na aba "Onde erro" do resumo certo; o aluno
+     * pode trocar depois no seletor de vínculos.
+     */
+    public function herdarTeoria(?MaterialCapitulo $cap): void
+    {
+        if (!$cap || $cap->teoria_id || !$cap->parent_id) {
+            return;
+        }
+        $teoria = MaterialCapitulo::where('parent_id', $cap->parent_id)->where('id', '!=', $cap->id)->whereNotNull('teoria_id')
+            ->selectRaw('teoria_id, count(*) as n')->groupBy('teoria_id')->orderByDesc('n')->value('teoria_id')
+            ?? MaterialCapitulo::whereKey($cap->parent_id)->value('teoria_id');
+        if ($teoria) {
+            $cap->update(['teoria_id' => $teoria]);
+        }
     }
 
     public function capituloDaSecao(Material $material, ?MaterialSecao $secao): ?MaterialCapitulo
