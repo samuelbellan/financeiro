@@ -182,7 +182,9 @@ export function montarTinta(cfg) {
             const cs = getComputedStyle(pai);
             const livre = pai.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
             if (livre <= 0) return; // escondida (diálogo fechado)
-            const flui = livre < minimo;
+            // No celular (marcado no layout pela tela física) a caneta nunca aparece, mesmo com a
+            // página diagramada larga ("versão para computador", app instalado).
+            const flui = livre < minimo || document.documentElement.classList.contains('celular');
             if (flui !== fluido || !area.classList.contains(flui ? 'tinta-fluida' : 'pagina-fixa')) {
                 fluido = flui;
                 area.classList.toggle('pagina-fixa', !fluido);
