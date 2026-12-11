@@ -344,6 +344,7 @@
 <nav class="abas">
     <a href="{{ route('concursos.material.show', $material) }}">Resumo</a>
     <a class="on" href="{{ route('concursos.material.refazer', $material) }}">Questões</a>
+    <a href="{{ route('concursos.glossario.index', $material) }}">Glossário</a>
 </nav>
 
 @if (!$fila)
@@ -2141,4 +2142,7 @@
 })();
 </script>
 @vite(['resources/js/concursos/questao-tinta.js', 'resources/js/concursos/questao-notas.js'])
+@if ($fila)
+    @include('concursos.glossario._janela')
+@endif
 @endsection
