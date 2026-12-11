@@ -118,6 +118,7 @@
                 'concursos.material.index' => ['Resumos', 'concursos.material.'],
                 'concursos.revisoes' => ['Revisões', 'concursos.revisoes'],
                 'concursos.flashcards.index' => ['Flashcards', 'concursos.flashcards.'],
+                'concursos.confusoes.index' => ['Confusões', 'concursos.confusoes.'],
                 'concursos.leis.index' => ['Leis', 'concursos.leis.'],
                 'concursos.midias.audios' => ['Áudios', 'concursos.midias.audios'],
                 'concursos.midias.videos' => ['Vídeos', 'concursos.midias.videos'],
@@ -127,7 +128,7 @@
             ];
             if (!auth()->user()?->temPlanoConcursos()) {
                 // Sem o planejamento dirigido, o módulo é só material de resumo, revisões, flashcards e lei seca.
-                $itensMenu = array_intersect_key($itensMenu, array_flip(['concursos.material.index', 'concursos.revisoes', 'concursos.flashcards.index', 'concursos.leis.index', 'concursos.midias.audios', 'concursos.midias.videos', 'concursos.busca.index', 'concursos.meu-uso']));
+                $itensMenu = array_intersect_key($itensMenu, array_flip(['concursos.material.index', 'concursos.revisoes', 'concursos.flashcards.index', 'concursos.confusoes.index', 'concursos.leis.index', 'concursos.midias.audios', 'concursos.midias.videos', 'concursos.busca.index', 'concursos.meu-uso']));
             }
             if (auth()->user()?->is_admin || auth()->user()?->is_owner) {
                 $itensMenu['concursos.curadoria'] = ['Curadoria', 'concursos.curadoria'];

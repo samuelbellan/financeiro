@@ -1463,4 +1463,111 @@ MD;
         $this->actingAs($this->user)->get(route('concursos.leis.show', 'li'))
             ->assertOk()->assertSee('Não consegui baixar');
     }
+
+    public function test_caderno_de_confusoes_anota_lista_e_marca_releitura(): void
+    {
+        $this->importarQuestoes();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+
+        $r = $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A'])->assertOk();
+        $url = $r->json('confusao.url');
+        $this->assertNotNull($url);
+        $t = \App\Models\Concursos\MaterialTentativa::latest('id')->first();
+        $this->actingAs($this->user)->postJson($r->json('motivo_url'), ['motivo' => 'confusao'])->assertOk();
+
+        // Marcada sem anotar: aparece como pendente no caderno.
+        $this->actingAs($this->user)->get(route('concursos.confusoes.index'))
+            ->assertOk()->assertSee('1 sem anotar')->assertSee('Direito Inventado');
+
+        $this->actingAs($this->user)->postJson($url, ['achava' => '  Prazo de dez dias ', 'verdade' => 'São cinco dias.'])
+            ->assertOk()->assertExactJson(['achava' => 'Prazo de dez dias', 'verdade' => 'São cinco dias.']);
+        $this->actingAs($this->user)->get(route('concursos.confusoes.index', ['q' => 'cinco']))
+            ->assertSee('Prazo de dez dias')->assertDontSee('1 sem anotar');
+        $this->actingAs($this->user)->get(route('concursos.confusoes.index', ['q' => 'nada-disso']))->assertSee('Nada com esses filtros');
+
+        // Acerto não oferece anotar confusão.
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B'])->assertOk()->assertJson(['confusao' => null]);
+
+        // Releitura da semana: aparece e marca como lida.
+        $this->actingAs($this->user)->get(route('concursos.confusoes.semana'))
+            ->assertOk()->assertSee('São cinco dias.')->assertSee('0 de 1 relidas');
+        $this->actingAs($this->user)->postJson(route('concursos.confusoes.relida', $t), ['lida' => 1])->assertExactJson(['relida' => true]);
+        $this->actingAs($this->user)->get(route('concursos.confusoes.semana'))->assertSee('1 de 1 relidas');
+        $this->actingAs($this->user)->get(route('concursos.confusoes.semana', ['semana' => 1]))->assertSee('Nenhuma confusão anotada');
+
+        // Só o dono e só em erros.
+        $outro = User::factory()->create();
+        $this->actingAs($outro)->postJson($url, ['achava' => 'x'])->assertNotFound();
+        $this->actingAs($outro)->get(route('concursos.confusoes.index'))->assertDontSee('Prazo de dez dias');
+        $certa = \App\Models\Concursos\MaterialTentativa::latest('id')->first();
+        $this->actingAs($this->user)->postJson(route('concursos.confusoes.salvar', $certa), ['achava' => 'x'])->assertNotFound();
+    }
+
+    public function test_resultado_da_bateria_mostra_campos_da_confusao(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $rodada = \App\Models\Concursos\MaterialRodada::create(['material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '900', 'titulo' => 'x', 'questoes' => [$q1->id, $q2->id], 'tipo' => 'todas', 'modo' => 'estudo']);
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'A', 'rodada' => $rodada->id])->assertOk();
+        $t = \App\Models\Concursos\MaterialTentativa::latest('id')->first();
+        $t->update(['motivo_erro' => 'confusao', 'confusao_achava' => 'Achava dez.']);
+
+        $this->actingAs($this->user)->get(route('concursos.material.rodada.resultado', [$material, $rodada]))
+            ->assertOk()->assertSee('Achava dez.')->assertSee(route('concursos.confusoes.salvar', $t), false);
+        $this->assertStringContainsString('/rodadas/' . $rodada->id . '?q=' . $q1->id, $t->fresh()->urlQuestao());
+    }
+
+    public function test_erros_da_quinzena_viram_rodada_que_pede_explicacao(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $q1->update(['resultado_tec' => 'certa', 'data_tec' => today()->subDays(3)]);
+        $q2->update(['resultado_tec' => 'errada', 'data_tec' => today()->subDays(20)]); // fora da quinzena
+
+        // Errei q1 no app há 5 dias: entra; q2 só errou no TEC há 20 dias: fica de fora.
+        \App\Models\Concursos\MaterialTentativa::create(['questao_id' => $q1->id, 'user_id' => $this->user->id, 'resposta' => 'A', 'acertou' => false, 'created_at' => now()->subDays(5)]);
+
+        $this->actingAs($this->user)->get(route('concursos.material.refazer', $material))
+            ->assertSee('Erros da quinzena:')->assertSee('1 questão errada');
+
+        $ir = $this->actingAs($this->user)->get(route('concursos.material.refazer', [$material, 'situacao' => 'quinzena', 'explicar' => 1, 'qtd' => 200, 'iniciar' => 1]));
+        $rodada = \App\Models\Concursos\MaterialRodada::latest('id')->first();
+        $ir->assertRedirect(route('concursos.material.rodada', [$material, $rodada]));
+        $this->assertTrue($rodada->explicar);
+        $this->assertSame([$q1->id], array_map('intval', $rodada->questoes));
+        $this->actingAs($this->user)->get(route('concursos.material.rodada', [$material, $rodada]))->assertOk()->assertSee('"explicar":true', false);
+
+        $r = $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B', 'rodada' => $rodada->id])
+            ->assertOk()->assertJson(['acertou' => true, 'explicacao' => null]);
+        $this->actingAs($this->user)->postJson($r->json('explicacao_url'), ['explicacao' => ' São cinco dias pelo art. 2. '])
+            ->assertExactJson(['explicacao' => 'São cinco dias pelo art. 2.']);
+        $this->assertSame('São cinco dias pelo art. 2.', \App\Models\Concursos\MaterialTentativa::latest('id')->first()->explicacao);
+
+        // A rodada fechou (era uma questão só); outro usuário não grava.
+        $this->assertNotNull($rodada->fresh()->terminada_em);
+        $this->actingAs(User::factory()->create())->postJson($r->json('explicacao_url'), ['explicacao' => 'x'])->assertNotFound();
+    }
+
+    public function test_regra_primeiro_guarda_a_regra_com_a_resposta_e_mostra_no_resultado(): void
+    {
+        $this->importarQuestoes();
+        $material = Material::first();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $rodada = \App\Models\Concursos\MaterialRodada::create(['material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '900', 'titulo' => 'x', 'questoes' => [$q1->id, $q2->id], 'tipo' => 'todas', 'modo' => 'estudo']);
+
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => 'B', 'rodada' => $rodada->id, 'regra' => '  Prazo do art. 2: cinco dias. '])
+            ->assertOk()->assertJson(['acertou' => true, 'regra' => 'Prazo do art. 2: cinco dias.']);
+        $this->actingAs($this->user)->postJson(route('concursos.material.questoes.responder', $q2), ['resposta' => 'C', 'rodada' => $rodada->id])
+            ->assertOk()->assertJson(['regra' => null]);
+
+        $this->actingAs($this->user)->get(route('concursos.material.rodada.resultado', [$material, $rodada]))
+            ->assertOk()->assertSee('Prazo do art. 2: cinco dias.');
+        $this->actingAs($this->user)->get(route('concursos.material.rodada', [$material, $rodada]))
+            ->assertOk()->assertSee('Regra primeiro')->assertSee('"regra":"Prazo do art. 2: cinco dias."', false);
+    }
 }

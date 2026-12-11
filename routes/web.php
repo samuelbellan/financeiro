@@ -289,7 +289,13 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::post('/material/questoes/{questao}/favorita', [\App\Http\Controllers\Concursos\RefazerController::class, 'favoritar'])->whereNumber('questao')->name('material.questoes.favorita');
         Route::post('/material/questoes/{questao}/lacuna', [\App\Http\Controllers\Concursos\RefazerController::class, 'lacuna'])->whereNumber('questao')->name('material.questoes.lacuna');
         Route::post('/material/{material}/revisar-resumo', [\App\Http\Controllers\Concursos\RefazerController::class, 'revisarResumo'])->whereNumber('material')->name('material.revisar-resumo');
+        Route::post('/material/tentativas/{tentativa}/explicacao', [\App\Http\Controllers\Concursos\RefazerController::class, 'explicacao'])->whereNumber('tentativa')->name('material.tentativas.explicacao');
         Route::post('/material/tentativas/{tentativa}/motivo', [\App\Http\Controllers\Concursos\RefazerController::class, 'motivo'])->whereNumber('tentativa')->name('material.tentativas.motivo');
+        // Caderno de confusões ("eu achava" / "na verdade") e a releitura da semana
+        Route::get('/confusoes', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'index'])->name('confusoes.index');
+        Route::get('/confusoes/semana', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'semana'])->name('confusoes.semana');
+        Route::post('/confusoes/{tentativa}', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'salvar'])->whereNumber('tentativa')->name('confusoes.salvar');
+        Route::post('/confusoes/{tentativa}/relida', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'relida'])->whereNumber('tentativa')->name('confusoes.relida');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');

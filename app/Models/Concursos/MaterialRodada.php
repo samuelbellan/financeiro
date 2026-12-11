@@ -17,7 +17,7 @@ class MaterialRodada extends ConcursosModel
 {
     protected $table = 'material_rodadas';
 
-    protected $casts = ['questoes' => 'array', 'respostas' => 'array', 'terminada_em' => 'datetime', 'limite_min' => 'integer', 'tempo_seg' => 'integer'];
+    protected $casts = ['questoes' => 'array', 'respostas' => 'array', 'terminada_em' => 'datetime', 'limite_min' => 'integer', 'tempo_seg' => 'integer', 'explicar' => 'boolean'];
 
     public const TIPOS = [
         'erradas_tec' => 'erradas no TEC',

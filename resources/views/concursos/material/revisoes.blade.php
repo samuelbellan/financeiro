@@ -115,6 +115,12 @@
     <a class="btn" href="{{ route('concursos.material.preparo') }}" title="Comentários e trechos errados das questões em lote (Antigravity ou API de madrugada)">Comentários em lote</a>
 </div>
 @include('concursos.material._em_andamento')
+@if ($releitura)
+    <div class="acompanhar">
+        <div><b>☕ Domingo: meia hora de releitura</b><br><span>{{ $releitura }} {{ $releitura === 1 ? 'confusão anotada' : 'confusões anotadas' }} nesta semana ainda sem reler.</span></div>
+        <div class="acoes"><a class="btn main" href="{{ route('concursos.confusoes.semana') }}">Reler agora</a></div>
+    </div>
+@endif
 <div class="acompanhar" data-acompanhar hidden>
     <div><b>📖 Você está com <q data-ac-titulo></q> aberta</b><br><span data-ac-info></span></div>
     <div class="acoes">

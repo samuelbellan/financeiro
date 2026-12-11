@@ -74,6 +74,9 @@
     .filtros fieldset legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 4px; }
     .filtros .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .filtros .atalhos { display: flex; gap: 4px; flex-wrap: wrap; }
+    .quinzena { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+    .chk-explicar span { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+    .quinzena > span { flex: 1; min-width: 220px; }
     .filtros .atalhos button { border: 0; background: none; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; padding: 0 4px 0 0; }
 </style>
 
@@ -100,6 +103,13 @@
             <a class="chip dominado" href="{{ $url(['situacao' => 'dominado', 'iniciar' => 1]) }}">{{ $p['estados']['dominado'] }} dominadas</a>
             <span class="chip neutro">{{ $p['total'] }} questões</span>
         </div>
+        @if ($p['quinzena'] ?? 0)
+            <div class="quinzena">
+                <span><b>🔁 Erros da quinzena:</b> {{ $p['quinzena'] }} {{ $p['quinzena'] === 1 ? 'questão errada' : 'questões erradas' }} nos últimos 15 dias (app ou TEC).
+                    <span class="muted">Explique o gabarito antes de abrir o comentário.</span></span>
+                <a class="btn" href="{{ $url(['situacao' => 'quinzena', 'explicar' => 1, 'qtd' => 200, 'iniciar' => 1]) }}">Refazer explicando</a>
+            </div>
+        @endif
     </div>
 
     {{-- Visão geral --}}
@@ -309,6 +319,9 @@
             </label>
             <label>Limite do teste (min)
                 <input type="number" name="limite" min="1" max="600" value="{{ $f['limite'] ?? '' }}" placeholder="sem limite" data-limite>
+            </label>
+            <label class="chk-explicar" title="Depois de responder, o comentário só abre depois de você escrever por que o gabarito é aquele (só no modo Estudo)">
+                <span><input type="checkbox" name="explicar" value="1" @checked(request()->boolean('explicar'))> Explicar antes do comentário</span>
             </label>
             <button class="btn main" type="submit">Começar</button>
         </div>
