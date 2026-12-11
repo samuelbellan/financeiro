@@ -594,6 +594,10 @@ class RefazerController extends Controller
                 'tec_n' => $q->id_externo,
                 'seg' => $tempos[$q->id] ?? null,
                 'motivo' => isset($respostas[$q->id]) ? (MaterialTentativa::MOTIVOS[$respostas[$q->id]->motivo_erro][0] ?? null) : null,
+                'motivo_chave' => $respostas[$q->id]->motivo_erro ?? null,
+                'motivo_url' => isset($respostas[$q->id]) && $respostas[$q->id]->acertou === false
+                    ? route('concursos.material.tentativas.motivo', $respostas[$q->id]) : null,
+                'ver' => route('concursos.material.rodada', [$material, $rodada]) . '?q=' . $q->id,
                 'favorita' => $q->favorita_em !== null,
             ]);
         $rodadas = ($rodada->caderno_tec
@@ -618,7 +622,38 @@ class RefazerController extends Controller
             'rodadas' => $rodadas,
             'estatisticas' => EstatisticasResolucao::de($qs->values(), fn ($t) => isset($primeiras[$t->id])),
             'caderno' => $rodada->caderno_tec ? $this->cadernosTec($this->todasDo($material))->firstWhere('id', $rodada->caderno_tec) : null,
+            'naoFeitas' => count($this->naoFeitas($material, $rodada)),
         ]);
+    }
+
+    /** As erradas da rodada (no teste entregue, também as em branco). */
+    private function erradasDa(MaterialRodada $rodada): array
+    {
+        $respostas = $rodada->respostas();
+        $branco = $rodada->modo === 'teste' && $rodada->terminada_em !== null; // em branco no teste conta como errada
+
+        return array_values(array_filter($rodada->questoes, fn ($id) => isset($respostas[$id]) ? !$respostas[$id]->acertou : $branco));
+    }
+
+    /**
+     * As que ficaram por fazer: as da rodada sem resposta nela (fora do teste entregue, onde já contam como
+     * erradas) e, num caderno do TEC, as do caderno que nunca foram respondidas no app.
+     */
+    private function naoFeitas(Material $material, MaterialRodada $rodada): array
+    {
+        $ids = [];
+        if (!($rodada->modo === 'teste' && $rodada->terminada_em !== null)) {
+            $respostas = $rodada->respostas();
+            $ids = array_values(array_filter($rodada->questoes, fn ($id) => !isset($respostas[$id])));
+        }
+        if ($rodada->caderno_tec) {
+            $doCaderno = MaterialQuestao::where('material_id', $material->id)->whereDoesntHave('tentativas')->get()
+                ->filter(fn ($q) => collect($q->cadernos_tec ?? [])->firstWhere('id', $rodada->caderno_tec) !== null)
+                ->sortBy('ordem')->pluck('id')->all();
+            $ids = array_merge($ids, array_diff($doCaderno, $ids));
+        }
+
+        return array_map('intval', $ids);
     }
 
     /**
@@ -629,7 +664,7 @@ class RefazerController extends Controller
     {
         $this->daRodada($request, $material, $rodada);
         $dados = $request->validate([
-            'quais' => ['required', Rule::in(['erradas', 'todas', 'erradas_tec', 'certas_tec', 'todas_caderno'])],
+            'quais' => ['required', Rule::in(['erradas', 'erradas_nf', 'todas', 'erradas_tec', 'certas_tec', 'todas_caderno'])],
             'modo' => ['nullable', Rule::in(['estudo', 'teste'])],
             'limite' => ['nullable', 'integer', 'min:1', 'max:600'],
         ]);
@@ -640,13 +675,18 @@ class RefazerController extends Controller
             $ids = $this->doCaderno($this->todasDo($material), $rodada->caderno_tec, $tipo)->pluck('id')->all();
         } else {
             $tipo = 'refazer_' . $quais;
-            $respostas = $rodada->respostas();
-            $branco = $rodada->modo === 'teste' && $rodada->terminada_em !== null; // em branco no teste conta como errada
-            $ids = $quais === 'todas' ? $rodada->questoes
-                : array_values(array_filter($rodada->questoes, fn ($id) => isset($respostas[$id]) ? !$respostas[$id]->acertou : $branco));
+            $ids = match ($quais) {
+                'todas' => $rodada->questoes,
+                'erradas_nf' => array_values(array_unique(array_merge(array_map('intval', $this->erradasDa($rodada)), $this->naoFeitas($material, $rodada)))),
+                default => $this->erradasDa($rodada),
+            };
         }
         if ($ids === []) {
-            return back()->with('status', $quais === 'erradas' ? 'Você não errou nenhuma nesta rodada.' : 'Não há questões ' . MaterialRodada::TIPOS[$tipo] . '.');
+            return back()->with('status', $quais === 'erradas_nf' ? 'Não há erradas nem questões por fazer.' : ($quais === 'erradas' ? 'Você não errou nenhuma nesta rodada.' : 'Não há questões ' . MaterialRodada::TIPOS[$tipo] . '.'));
+        }
+        if ($rodada->caderno_tec) { // rodada aberta e nunca respondida (só deu uma olhada): sai do caminho
+            MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)->whereNull('terminada_em')
+                ->whereKeyNot($rodada->id)->get()->filter(fn (MaterialRodada $r) => !$r->tentativas()->exists() && empty($r->respostas))->each->delete();
         }
         if ($rodada->caderno_tec && ($aberta = MaterialRodada::where('material_id', $material->id)->where('caderno_tec', $rodada->caderno_tec)->whereNull('terminada_em')->latest('id')->first())) {
             return redirect()->route('concursos.material.rodada', [$material, $aberta])

@@ -24,6 +24,7 @@ class MaterialRodada extends ConcursosModel
         'certas_tec' => 'certas no TEC',
         'todas' => 'todas do caderno',
         'refazer_erradas' => 'as que errei na rodada anterior',
+        'refazer_erradas_nf' => 'as que errei e as que não fiz',
         'refazer_todas' => 'de novo, todas da rodada anterior',
         'montada' => 'revisão montada',
     ];
