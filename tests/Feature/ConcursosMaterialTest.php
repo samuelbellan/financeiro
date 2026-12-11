@@ -687,6 +687,51 @@ MD;
         $this->assertCount(2, \App\Models\Concursos\MaterialRodada::latest('id')->first()->questoes);
     }
 
+    public function test_nova_rodada_com_as_erradas_e_as_que_nao_fiz_do_caderno(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $q2 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q222222')->first();
+        $u = $this->actingAs($this->user);
+
+        // Rodada só com a errada no TEC (q1), respondida errada; q2 nunca foi feita no app.
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'erradas_tec', 'modo' => 'estudo', 'iniciar' => 1]))->assertRedirect();
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $errada = $q1->tipo === 'CE' ? ($q1->gabarito === 'C' ? 'E' : 'C') : ($q1->gabarito === 'A' ? 'B' : 'A');
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => $errada, 'rodada' => $r->id])->assertOk();
+        $r->forceFill(['terminada_em' => now()])->save();
+
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()
+            ->assertSee('as que errei + as que não fiz (2)', false)->assertSee('Erradas + as 1 que não fiz');
+        // Uma rodada aberta e nunca respondida do caderno não atrapalha: some.
+        $vazia = \App\Models\Concursos\MaterialRodada::create(['material_id' => $material->id, 'user_id' => $this->user->id, 'caderno_tec' => '900', 'titulo' => 'x', 'questoes' => [$q1->id, $q2->id], 'tipo' => 'todas', 'modo' => 'estudo']);
+        $u->post(route('concursos.material.rodada.refazer', [$material, $r]), ['quais' => 'erradas_nf'])->assertRedirect();
+        $this->assertNull(\App\Models\Concursos\MaterialRodada::find($vazia->id));
+        $nova = \App\Models\Concursos\MaterialRodada::latest('id')->first();
+        $this->assertSame([$q1->id, $q2->id], array_map('intval', $nova->questoes));
+        $this->assertSame('refazer_erradas_nf', $nova->tipo);
+    }
+
+    public function test_resultado_da_rodada_abre_a_questao_e_muda_o_por_que_errei(): void
+    {
+        $material = $this->cadernoComCertaEErrada();
+        $q1 = \App\Models\Concursos\MaterialQuestao::where('chave', 'q111111')->first();
+        $u = $this->actingAs($this->user);
+        $u->get(route('concursos.material.refazer', [$material, 'caderno_tec' => '900', 'situacao' => 'erradas_tec', 'modo' => 'estudo', 'iniciar' => 1]))->assertRedirect();
+        $r = \App\Models\Concursos\MaterialRodada::sole();
+        $errada = $q1->tipo === 'CE' ? ($q1->gabarito === 'C' ? 'E' : 'C') : ($q1->gabarito === 'A' ? 'B' : 'A');
+        $u->postJson(route('concursos.material.questoes.responder', $q1), ['resposta' => $errada, 'rodada' => $r->id])->assertOk();
+        $r->forceFill(['terminada_em' => now()])->save();
+        $t = \App\Models\Concursos\MaterialTentativa::where('questao_id', $q1->id)->latest('id')->first();
+
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertOk()
+            ->assertSee(route('concursos.material.rodada', [$material, $r]) . '?q=' . $q1->id, false)
+            ->assertSee(route('concursos.material.tentativas.motivo', $t), false);
+        $u->postJson(route('concursos.material.tentativas.motivo', $t), ['motivo' => 'atencao'])->assertOk();
+        $u->get(route('concursos.material.rodada.resultado', [$material, $r]))->assertSee('<option value="atencao" title', false)
+            ->assertSee('value="atencao" title="Sabia, mas errei por descuido (&quot;dei mole&quot;)." selected', false);
+    }
+
     public function test_so_visualizar_mostra_as_resolvidas_com_o_resultado_sem_criar_rodada(): void
     {
         $material = $this->cadernoComCertaEErrada();

@@ -27,6 +27,12 @@
     .nova select, .nova input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
     .nova input { width: 110px; }
     .tempo { color: var(--muted); font-size: 14px; margin: -6px 0 14px; }
+    table.res a.ir { color: inherit; text-decoration: none; }
+    table.res a.ir:hover { color: var(--accent, #2563eb); text-decoration: underline; }
+    .motivo-sel { border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 8px; padding: 4px 6px; font: inherit; font-size: 13px; max-width: 170px; }
+    .motivo-sel.vazio { color: var(--muted); }
+    .motivo-sel.salvo { border-color: var(--ok); }
+    .motivo-sel.falhou { border-color: var(--no); }
 @endsection
 
 @section('content')
@@ -75,6 +81,12 @@
                 <button class="btn {{ $faltam && !$teste ? '' : 'main' }}" type="submit">Refazer as {{ $teste ? $erradas + $faltam : $erradas }} que errei{{ $teste && $faltam ? ' ou deixei em branco' : '' }}</button>
             </form>
         @endif
+        @if ($naoFeitas)
+            <form method="POST" action="{{ route('concursos.material.rodada.refazer', [$material, $rodada]) }}">
+                @csrf <input type="hidden" name="quais" value="erradas_nf">
+                <button class="btn" type="submit">Erradas + as {{ $naoFeitas }} que não fiz</button>
+            </form>
+        @endif
         <a class="btn" href="{{ route('concursos.material.rodada', [$material, $rodada]) }}">{{ $teste ? 'Ver a correção questão a questão' : 'Rever as questões' }}</a>
     </div>
     @include('concursos.material._revisar_resumo', [
@@ -87,6 +99,7 @@
         <label>Nova rodada com
             <select name="quais">
                 <option value="erradas">as que errei nesta{{ $teste ? ' (e as em branco)' : '' }}</option>
+                @if ($naoFeitas)<option value="erradas_nf" selected>as que errei + as que não fiz ({{ ($teste ? $erradas + $faltam : $erradas) + $naoFeitas }})</option>@endif
                 <option value="todas">todas desta rodada ({{ $n }})</option>
                 @if ($caderno)
                     @if ($caderno['erradas'])<option value="erradas_tec">as erradas no TEC ({{ $caderno['erradas'] }})</option>@endif
@@ -117,8 +130,8 @@
         <tbody>
             @foreach ($itens as $it)
                 <tr>
-                    <td class="n">{{ $it['n'] }}</td>
-                    <td>{{ $it['assunto'] }}</td>
+                    <td class="n"><a href="{{ $it['ver'] }}" title="Abrir a questão nesta bateria">{{ $it['n'] }}</a></td>
+                    <td><a class="ir" href="{{ $it['ver'] }}" title="Abrir a questão nesta bateria (comentários, anotações…)">{{ $it['assunto'] }}</a></td>
                     <td>
                         @if ($it['acertou'] === null)<span class="sit falta">{{ $teste ? 'em branco' : 'não fiz' }}</span>
                         @elseif ($it['acertou'])<span class="sit ok">✓ acertei</span>
@@ -128,7 +141,16 @@
                     <td class="opc">{{ $it['gabarito'] }}</td>
                     <td class="opc">{{ $it['certeza'] ?? '—' }}</td>
                     <td class="opc n">{{ $it['seg'] ? $dur($it['seg']) : '—' }}</td>
-                    <td class="opc">{{ $it['motivo'] ?? ($it['acertou'] === false ? '—' : '') }}</td>
+                    <td class="opc">
+                        @if ($it['motivo_url'])
+                            <select class="motivo-sel{{ $it['motivo_chave'] ? '' : ' vazio' }}" data-motivo-url="{{ $it['motivo_url'] }}" aria-label="Por que errei a questão {{ $it['n'] }}">
+                                <option value="">—</option>
+                                @foreach (\App\Models\Concursos\MaterialTentativa::MOTIVOS as $k => [$nome, $desc])
+                                    <option value="{{ $k }}" title="{{ $desc }}" @selected($it['motivo_chave'] === $k)>{{ $nome }}</option>
+                                @endforeach
+                            </select>
+                        @else{{ $it['motivo'] ?? ($it['acertou'] === false ? '—' : '') }}@endif
+                    </td>
                     <td>@if ($it['favorita'])<span title="favorita" style="color:#b7791f">★</span> @endif @if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener" title="Abrir no TEC">{{ $it['tec_n'] }}</a>@endif</td>
                 </tr>
             @endforeach
@@ -167,6 +189,26 @@
     const modo = f?.querySelector('[data-modo]'), limite = f?.querySelector('[data-limite]');
     const ajustar = () => { if (limite) limite.disabled = modo.value !== 'teste'; };
     modo?.addEventListener('change', ajustar); ajustar();
+
+    // "Por que errei" direto na tabela: salva ao trocar
+    const token = @json(csrf_token());
+    document.querySelectorAll('[data-motivo-url]').forEach(sel => {
+        let antes = sel.value;
+        sel.addEventListener('change', async () => {
+            sel.classList.remove('salvo', 'falhou');
+            const corpo = new FormData(); corpo.append('_token', token); if (sel.value) corpo.append('motivo', sel.value);
+            try {
+                const r = await fetch(sel.dataset.motivoUrl, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+                if (!r.ok) throw new Error(r.status);
+                antes = sel.value;
+                sel.classList.toggle('vazio', !sel.value);
+                sel.classList.add('salvo');
+            } catch (err) {
+                sel.value = antes; sel.classList.add('falhou');
+                alert('Não consegui salvar a causa do erro.');
+            }
+        });
+    });
 })();
 </script>
 @endsection
