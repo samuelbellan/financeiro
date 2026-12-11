@@ -39,6 +39,13 @@ class MaterialQuestao extends ConcursosModel
         return $this->caixa >= 1 && $this->caixa <= 3 ? 'revisando' : 'dominado';
     }
 
+    /** Errei desde a data: no app (alguma tentativa) ou no TEC (resolvida nesse período). */
+    public function erradaDesde(\DateTimeInterface $desde): bool
+    {
+        return $this->tentativas->contains(fn ($t) => !$t->acertou && $t->created_at >= $desde)
+            || ($this->resultado_tec === 'errada' && $this->data_tec !== null && $this->data_tec >= $desde);
+    }
+
     public function naFilaHoje(): bool
     {
         return $this->caixa >= 1 && $this->caixa <= 3 && $this->revisar_em && $this->revisar_em->lte(today());

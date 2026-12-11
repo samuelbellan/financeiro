@@ -28,7 +28,7 @@ class MaterialTentativa extends ConcursosModel
         'errada' => '✗ Certeza que está errada',
     ];
 
-    protected $casts = ['acertou' => 'boolean', 'created_at' => 'datetime', 'selos' => 'array', 'tempo_seg' => 'integer'];
+    protected $casts = ['acertou' => 'boolean', 'created_at' => 'datetime', 'selos' => 'array', 'tempo_seg' => 'integer', 'confusao_relida_em' => 'datetime'];
 
     /** Só letras da questão e selos conhecidos; vazio vira null. */
     public static function limparSelos(mixed $selos, array $letras): ?array
@@ -47,5 +47,21 @@ class MaterialTentativa extends ConcursosModel
     public function questao(): BelongsTo
     {
         return $this->belongsTo(MaterialQuestao::class, 'questao_id');
+    }
+
+    public function rodada(): BelongsTo
+    {
+        return $this->belongsTo(MaterialRodada::class, 'rodada_id');
+    }
+
+    /** Onde rever a questão: na bateria em que errei (se ainda existe) ou sozinha no Refazer. */
+    public function urlQuestao(): string
+    {
+        $q = $this->questao;
+        if ($this->rodada_id && $this->rodada) {
+            return route('concursos.material.rodada', [$q->material_id, $this->rodada_id]) . '?q=' . $q->id;
+        }
+
+        return route('concursos.material.refazer', [$q->material_id, 'ids' => $q->id, 'situacao' => 'todas', 'iniciar' => 1]);
     }
 }

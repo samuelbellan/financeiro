@@ -49,6 +49,7 @@ class RefazerController extends Controller
         'errei_app' => 'Errei no app (alguma vez)',
         'reincidentes' => 'Errei 2+ vezes no app',
         'chute' => 'Acertei no chute',
+        'quinzena' => 'Errei nos últimos 15 dias',
         'favoritas' => '★ Favoritas',
         'todas' => 'Todas',
     ];
@@ -74,6 +75,7 @@ class RefazerController extends Controller
             'tec' => ['nullable', 'string', 'max:8000'], // números do TEC (selo "N questões" de uma seção do resumo)
             'modo' => ['nullable', Rule::in(['estudo', 'teste', 'ver'])], // teste: gabarito só na entrega, com cronômetro; ver: só as já resolvidas, com o resultado
             'limite' => ['nullable', 'integer', 'min:1', 'max:600'], // minutos (teste)
+            'explicar' => ['nullable', 'boolean'], // explicar o gabarito antes de ver o comentário (vira rodada)
         ]) + ['situacao' => 'fila', 'ordem' => 'caderno', 'qtd' => 20];
         $f['modo'] ??= 'estudo';
 
@@ -113,6 +115,7 @@ class RefazerController extends Controller
                 'certas_tec' => $q->resultado_tec === 'certa',
                 'nunca' => $q->ultimaTentativa === null,
                 'favoritas' => $q->favorita_em !== null,
+                'quinzena' => $q->erradaDesde(self::inicioQuinzena()),
                 default => true,
             })
             ->values();
@@ -143,7 +146,11 @@ class RefazerController extends Controller
         // tablet consegue acompanhar (o "acompanhar" só existe numa rodada) e ela aparece em "Em andamento".
         // As outras buscas livres seguem avulsas (a tinta delas é a "do dia", sem rodada).
         if (($f['caderno_tec'] ?? null) && $fila->count() >= 2 && $f['modo'] === 'estudo' && !$visualizar) {
-            return $this->rodadaMontada($request, $material, $f, $todas, $fila->pluck('id')->all());
+            return $this->rodadaMontada($request, $material, $f, $todas, $fila->pluck('id')->all(), $request->boolean('explicar'));
+        }
+        // "Explicar primeiro" (ex.: erros da quinzena) precisa de rodada: é ela que guarda o modo.
+        if ($fila->isNotEmpty() && $f['modo'] === 'estudo' && !$visualizar && $request->boolean('explicar')) {
+            return $this->rodadaMontada($request, $material, $f, $todas, $fila->pluck('id')->all(), true);
         }
 
         return view('concursos.material.refazer', [
@@ -206,6 +213,7 @@ class RefazerController extends Controller
             'rodada' => ['nullable', 'integer'],
             'selos' => ['nullable', 'string', 'max:500'], // JSON {letra: certeza|acho|errada}
             'tempo' => ['nullable', 'integer', 'min:0', 'max:86400'],
+            'regra' => ['nullable', 'string', 'max:2000'], // modo "Regra primeiro": o conceito escrito antes de marcar
         ]);
         $rodada = isset($dados['rodada']) ? MaterialRodada::find($dados['rodada']) : null;
         abort_if($rodada && ($rodada->user_id !== $request->user()->id || !$rodada->tem($questao->id)), 404);
@@ -225,6 +233,7 @@ class RefazerController extends Controller
             'rodada_id' => $rodada?->id,
             'selos' => MaterialTentativa::limparSelos(json_decode($dados['selos'] ?? '', true), $questao->opcoes()),
             'tempo_seg' => $dados['tempo'] ?? null,
+            'regra' => trim($dados['regra'] ?? '') ?: null,
         ]);
         $questao->registrarResposta($acertou, $dados['certeza'] ?? null);
         $rodada?->fecharSeCompleta();
@@ -252,6 +261,16 @@ class RefazerController extends Controller
             // Errou: a tela oferece marcar a causa do erro nesta tentativa.
             'motivo' => $tentativa?->motivo_erro,
             'motivo_url' => $tentativa && !$acertou ? route('concursos.material.tentativas.motivo', $tentativa) : null,
+            // Confusão conceitual: "eu achava que…" / "na verdade…" (Caderno de confusões).
+            'confusao' => $tentativa && !$acertou ? [
+                'achava' => $tentativa->confusao_achava,
+                'verdade' => $tentativa->confusao_verdade,
+                'url' => route('concursos.confusoes.salvar', $tentativa),
+            ] : null,
+            // Modo "explicar primeiro": o que escrevi antes de ver o comentário.
+            'explicacao' => $tentativa?->explicacao,
+            'regra' => $tentativa?->regra, // modo "Regra primeiro"
+            'explicacao_url' => $tentativa ? route('concursos.material.tentativas.explicacao', $tentativa) : null,
             'gabarito' => $questao->gabarito,
             'comentario' => $questao->comentario,
             'comentario_html' => $questao->comentario_html,
@@ -330,16 +349,16 @@ class RefazerController extends Controller
      * volta para ela (recarregar a página não cria outra). Mudaram as questões: as antigas do mesmo filtro
      * que ficaram sem nenhuma resposta somem, para "Em andamento" não encher de rodadas vazias.
      */
-    private function rodadaMontada(Request $request, Material $material, array $f, Collection $todas, array $ids): RedirectResponse
+    private function rodadaMontada(Request $request, Material $material, array $f, Collection $todas, array $ids, bool $explicar = false): RedirectResponse
     {
         $caderno = ($f['caderno_tec'] ?? null) ? $this->cadernosTec($todas)->firstWhere('id', $f['caderno_tec']) : null;
-        $titulo = mb_substr('Revisão · ' . self::SITUACOES[$f['situacao']] . ($caderno ? ' · ' . $caderno['titulo'] : ''), 0, 250);
+        $titulo = mb_substr('Revisão · ' . self::SITUACOES[$f['situacao']] . ($caderno ? ' · ' . $caderno['titulo'] : '') . ($explicar ? ' · explicando' : ''), 0, 250);
         $abertas = MaterialRodada::where('material_id', $material->id)->where('user_id', $request->user()->id)
-            ->where('tipo', 'montada')->where('modo', 'estudo')->whereNull('terminada_em')->where('titulo', $titulo)->get();
+            ->where('tipo', 'montada')->where('modo', 'estudo')->whereNull('terminada_em')->where('titulo', $titulo)->where('explicar', $explicar)->get();
         $igual = $abertas->first(fn (MaterialRodada $r) => array_map('intval', $r->questoes ?? []) === array_map('intval', $ids));
         if (!$igual) {
             $abertas->filter(fn (MaterialRodada $r) => !$r->tentativas()->exists())->each->delete();
-            $igual = $this->novaRodada($request, $material, null, $titulo, $ids, 'montada', 'estudo', null);
+            $igual = $this->novaRodada($request, $material, null, $titulo, $ids, 'montada', 'estudo', null, $explicar);
         }
 
         return redirect()->route('concursos.material.rodada', [$material, $igual]);
@@ -364,7 +383,7 @@ class RefazerController extends Controller
         return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', 'Sessão descartada.');
     }
 
-    private function novaRodada(Request $request, Material $material, ?string $cadernoId, string $titulo, array $ids, string $tipo, string $modo, ?int $limite): MaterialRodada
+    private function novaRodada(Request $request, Material $material, ?string $cadernoId, string $titulo, array $ids, string $tipo, string $modo, ?int $limite, bool $explicar = false): MaterialRodada
     {
         return MaterialRodada::create([
             'material_id' => $material->id,
@@ -375,7 +394,14 @@ class RefazerController extends Controller
             'tipo' => $tipo,
             'modo' => $modo,
             'limite_min' => $modo === 'teste' ? $limite : null,
+            'explicar' => $explicar && $modo === 'estudo',
         ]);
+    }
+
+    /** Começo da janela "últimos 15 dias" (hoje e os 14 anteriores). */
+    public static function inicioQuinzena(): \Illuminate\Support\Carbon
+    {
+        return today()->subDays(14);
     }
 
     /**
@@ -461,6 +487,7 @@ class RefazerController extends Controller
                 'titulo' => $rodada->titulo,
                 'tipo' => $rodada->rotuloTipo(),
                 'modo' => $rodada->modo,
+                'explicar' => $rodada->explicar,
                 'resultado' => route('concursos.material.rodada.resultado', [$material, $rodada]),
                 'agora' => AcompanharController::agoraMs(), // a caneta de outro aparelho depois disto é buscada
                 'teste' => $teste ? [
@@ -597,6 +624,12 @@ class RefazerController extends Controller
                 'motivo_chave' => $respostas[$q->id]->motivo_erro ?? null,
                 'motivo_url' => isset($respostas[$q->id]) && $respostas[$q->id]->acertou === false
                     ? route('concursos.material.tentativas.motivo', $respostas[$q->id]) : null,
+                'confusao_url' => isset($respostas[$q->id]) && $respostas[$q->id]->acertou === false
+                    ? route('concursos.confusoes.salvar', $respostas[$q->id]) : null,
+                'achava' => $respostas[$q->id]->confusao_achava ?? null,
+                'regra' => $respostas[$q->id]->regra ?? null,
+                'explicacao' => $respostas[$q->id]->explicacao ?? null,
+                'verdade' => $respostas[$q->id]->confusao_verdade ?? null,
                 'ver' => route('concursos.material.rodada', [$material, $rodada]) . '?q=' . $q->id,
                 'favorita' => $q->favorita_em !== null,
             ]);
@@ -700,6 +733,16 @@ class RefazerController extends Controller
     private static function nomeOpcao(MaterialQuestao $q, ?string $x): ?string
     {
         return $q->tipo === 'CE' && $x !== null ? ($x === 'C' ? 'Certo' : 'Errado') : $x;
+    }
+
+    /** Modo "explicar primeiro": guarda a explicação do gabarito escrita antes de abrir o comentário. */
+    public function explicacao(Request $request, MaterialTentativa $tentativa): JsonResponse
+    {
+        abort_unless($tentativa->user_id === $request->user()->id, 404);
+        $dados = $request->validate(['explicacao' => ['nullable', 'string', 'max:4000']]);
+        $tentativa->update(['explicacao' => trim($dados['explicacao'] ?? '') ?: null]);
+
+        return response()->json(['explicacao' => $tentativa->explicacao]);
     }
 
     /** Causa do erro de uma tentativa errada (vazio desmarca). */
@@ -1120,6 +1163,7 @@ class RefazerController extends Controller
             'semana' => $naFila->filter(fn ($q) => $q->revisar_em && $q->revisar_em->gt(today()) && $q->revisar_em->lte(today()->addDays(7)))->count(),
             'estados' => $todas->countBy(fn ($q) => $q->estado())->all() + ['errando' => 0, 'revisando' => 0, 'dominado' => 0],
             'total' => $todas->count(),
+            'quinzena' => $todas->filter(fn ($q) => $q->erradaDesde(self::inicioQuinzena()))->count(),
         ];
     }
 

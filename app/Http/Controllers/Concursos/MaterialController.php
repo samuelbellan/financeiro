@@ -53,8 +53,13 @@ class MaterialController extends Controller
         $feitos = $painel->feitos($cadernos, $questoes);
         $semana = $painel->semana($userId, $cadernos, $questoes, $porId, min(520, max(0, $request->integer('semana'))));
         $emAndamento = MaterialRodada::emAndamento($userId);
+        // Domingo: lembrete da releitura das confusões anotadas na semana (só as ainda não relidas).
+        $releitura = now()->isSunday() ? \App\Models\Concursos\MaterialTentativa::where('user_id', $userId)
+            ->where('acertou', false)->whereNull('confusao_relida_em')
+            ->where(fn ($w) => $w->where('motivo_erro', 'confusao')->orWhereNotNull('confusao_achava')->orWhereNotNull('confusao_verdade'))
+            ->where('created_at', '>=', now()->startOfWeek(\Illuminate\Support\Carbon::MONDAY))->count() : 0;
 
-        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'desempenho', 'adicionados', 'feitos', 'semana', 'emAndamento'));
+        return view('concursos.material.revisoes', compact('materiais', 'contagens', 'desempenho', 'adicionados', 'feitos', 'semana', 'emAndamento', 'releitura'));
     }
 
     public function store(Request $request): RedirectResponse

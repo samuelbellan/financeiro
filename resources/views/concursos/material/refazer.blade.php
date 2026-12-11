@@ -105,6 +105,37 @@
     .motivo button:hover { border-color: var(--no); }
     .motivo button.on { background: var(--no); border-color: var(--no); color: #fff; }
     .motivo .desc { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; min-height: 1.2em; }
+    .regra-box { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; border: 2px dashed var(--accent); background: var(--accent-soft); }
+    .regra-box[hidden], .regra-box [hidden] { display: none; }
+    .regra-box label { display: block; font-size: 14px; margin-bottom: 6px; }
+    .regra-box textarea { width: 100%; box-sizing: border-box; min-height: 52px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1.5; }
+    .regra-box .acoes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+    .regra-box.dita { border-style: solid; border-width: 0 0 0 4px; }
+    .regra-dita { font-size: 14.5px; white-space: pre-line; }
+    .regra-dita .btn { margin-left: 4px; padding: 1px 7px; }
+    .regra-box.chamar { animation: chamar .5s; }
+    @keyframes chamar { 25%, 75% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+    #quiz.regra-travado [data-opts] .opt { opacity: .5; cursor: not-allowed; }
+    [data-regra-modo][aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    #quiz.so-ver [data-regra-modo] { display: none !important; }
+    .explicar { margin: 0 0 12px; padding: 12px 14px; border-radius: 10px; border: 2px dashed var(--accent); background: var(--accent-soft); animation: surgir .3s var(--mola); }
+    .explicar[hidden], .minha-exp[hidden] { display: none; }
+    .explicar label { display: block; font-size: 14px; margin-bottom: 6px; }
+    .explicar textarea { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1.5; }
+    .explicar .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .minha-exp { margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; border-left: 4px solid var(--accent); background: var(--accent-soft); }
+    .minha-exp span { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-bottom: 4px; }
+    .minha-exp p { margin: 0; white-space: pre-line; font-size: 14.5px; }
+    .confusao { margin: 10px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); animation: surgir .3s var(--mola); }
+    .confusao[hidden] { display: none; }
+    .confusao label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 4px; }
+    .confusao label + textarea { margin-bottom: 10px; }
+    .confusao textarea { width: 100%; box-sizing: border-box; min-height: 44px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; }
+    .confusao textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+    .confusao .rodape { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+    .confusao .rodape a { color: var(--accent); }
+    .confusao .estado.ok { color: var(--ok); }
+    .confusao .estado.falhou { color: var(--no); }
     #quiz.so-ver [data-certeza], #quiz.so-ver [data-responder-box], #quiz.so-ver [data-cron-q], #quiz.so-ver [data-pausar] { display: none !important; }
     .res { border-radius: 10px; padding: 10px 14px; margin: 14px 0 10px; font-weight: 700; animation: surgir .3s var(--mola); }
     .res.ok::before { content: '✓'; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: var(--ok); color: #fff; font-size: 12px; animation: carimbo .45s var(--mola); }
@@ -365,6 +396,7 @@
             <button type="button" class="btn mini" data-ouvir="[data-enun], [data-opts]" data-ouvir-titulo="Questão" aria-pressed="false" title="Ouvir o enunciado e as alternativas (com um trecho selecionado, lê só o trecho)">🔊 Ouvir</button>
             <button type="button" class="btn mini" data-caneta aria-pressed="false" title="Rabiscar com a caneta (ou o mouse) por cima da questão: contas, setas, observações">✍ Caneta<span class="selo" data-caneta-selo hidden></span></button>
             <button type="button" class="btn mini" data-tinta-guardar hidden title="Tirar os rabiscos de agora da questão (fica limpa para a próxima vez que fizer) e guardar no histórico — dá para vê-los depois em &quot;Rabiscos de outras vezes&quot;">🙈 Guardar rabiscos</button>
+            <button type="button" class="btn mini" data-regra-modo aria-pressed="false" title="Regra primeiro: antes de marcar, escreva qual regra ou conceito resolve a questão (fica ligado nas próximas baterias até desligar)">🧠 Regra primeiro</button>
             <a class="btn mini" data-tec target="_blank" rel="noopener" title="Abrir esta questão no TEC Concursos">Ver no TEC ↗</a>
             <button type="button" class="btn mini" data-q-editar title="Corrigir o enunciado ou as alternativas, com imagens">✎ Editar questão</button>
         </div>
@@ -401,6 +433,14 @@
                 <button type="button" class="btn mini" data-qed-restaurar hidden title="Desfaz suas edições e volta ao texto importado do caderno">↺ Restaurar original</button>
             </div>
         </div>
+        <div class="regra-box" data-regra-box hidden>
+            <div data-regra-edit>
+                <label for="regra-txt">🧠 <b>Regra primeiro:</b> qual regra ou conceito resolve esta questão?</label>
+                <textarea id="regra-txt" data-regra-txt rows="2" maxlength="2000" placeholder="Ex.: responsabilidade do adquirente de fundo de comércio — art. 133 do CTN"></textarea>
+                <div class="acoes"><button type="button" class="btn mini main" data-regra-ok title="Ctrl+Enter">Liberar as alternativas</button><span class="muted small">As alternativas ficam travadas até você dizer a regra.</span></div>
+            </div>
+            <div class="regra-dita" data-regra-dita hidden><b>🧠 Regra que eu disse:</b> <span data-regra-dita-txt></span> <button type="button" class="btn mini" data-regra-mudar>✎</button></div>
+        </div>
         <div class="certeza" data-certeza>Certeza:
             <button type="button" data-c="sei">1 · Sei</button>
             <button type="button" data-c="acho">2 · Acho</button>
@@ -424,7 +464,23 @@
                     @endforeach
                 </div>
                 <p class="desc" data-motivo-desc></p>
+                <div class="confusao" data-confusao hidden>
+                    <label for="conf-achava">Eu achava que…</label>
+                    <textarea id="conf-achava" data-conf="achava" rows="2" maxlength="2000" placeholder="o que eu pensava na hora de marcar"></textarea>
+                    <label for="conf-verdade">Na verdade…</label>
+                    <textarea id="conf-verdade" data-conf="verdade" rows="2" maxlength="2000" placeholder="a regra certa, nas minhas palavras"></textarea>
+                    <div class="rodape"><span class="estado" data-conf-estado>Salva sozinho ao sair do campo.</span><a href="{{ route('concursos.confusoes.index') }}" target="_blank" rel="noopener">Caderno de confusões ↗</a></div>
+                </div>
             </div>
+            <div class="explicar" data-explicar hidden>
+                <label for="explicar-txt"><b>Antes do comentário:</b> explique por que o gabarito é <span data-explicar-gab></span>, com as suas palavras.</label>
+                <textarea id="explicar-txt" data-explicar-txt rows="3" maxlength="4000" placeholder="Qual regra resolve a questão e por que as outras estão erradas…"></textarea>
+                <div class="acoes">
+                    <button type="button" class="btn main mini" data-explicar-ok title="Ctrl+Enter">Ver o comentário e comparar</button>
+                    <button type="button" class="btn mini" data-explicar-nao>Não sei explicar — ver o comentário</button>
+                </div>
+            </div>
+            <div class="minha-exp" data-minha-exp hidden><span>Minha explicação (antes do comentário)</span><p data-minha-exp-txt></p></div>
             <div class="caixa-info" data-caixa></div>
             <div data-ponto></div>
             <details class="com" data-com-box><summary>Comentário <span class="fonte" data-com-fonte></span></summary>
@@ -636,6 +692,7 @@
         pintarSelos(q);
         pintarFavorita(q);
         pintarLacuna(q);
+        pintarRegra(q);
         $('[data-motivo]').hidden = true;
         pintarCronQ();
         if (teste) {
@@ -748,6 +805,7 @@
     const opt = l => $(`[data-opts] .opt[data-letra="${l}"]`);
     function escolher(letra, gravar = true) {
         if (respondida) return;
+        if (letra && regraTrava()) { chamarRegra(); return; }
         if (teste && gravar && letra === escolhida) letra = null; // no teste, clicar de novo desmarca (fica em branco)
         escolhida = letra;
         document.querySelectorAll('[data-opts] .opt').forEach(b => b.classList.toggle('escolhida', b.dataset.letra === letra));
@@ -1044,6 +1102,7 @@
         const sel = selosDe(q);
         if (Object.keys(sel).length) corpo.append('selos', JSON.stringify(sel));
         corpo.append('tempo', String(segQ.get(q.id) ?? 0));
+        if (regras.get(q.id)) corpo.append('regra', regras.get(q.id));
         parados.add(q.id); pintarCronQ();
         const resp = await fetch(q.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json', 'X-Aparelho': aparelho } });
         if (!resp.ok) { respondida = false; parados.delete(q.id); $('[data-responder-box]').hidden = false; alert('Não consegui registrar a resposta. Recarregue a página.'); return; }
@@ -1054,6 +1113,8 @@
     }
 
     function mostrarResultado(q, letra, r) {
+        if (r.regra && !regras.has(q.id)) regras.set(q.id, r.regra);
+        pintarRegra(q);
         document.querySelectorAll('.opt').forEach(b => {
             b.classList.add('travada'); b.classList.remove('escolhida');
             if (b.dataset.letra === r.gabarito) b.classList.add('certa');
@@ -1069,10 +1130,23 @@
             ? `${quando}${r.acertou ? 'acertou' : 'errou'}${letra && !r.acertou ? ` (marcou ${nome(letra)})` : ''}. Gabarito: ${nome(r.gabarito)}.`
             : r.acertou ? `Acertou! Gabarito: ${nome(r.gabarito)}` : `Errou. Você marcou ${nome(letra)}; o gabarito é ${nome(r.gabarito)}.`;
         $('[data-porque]').hidden = true;
-        grifarErros(q, letra, r.acertou);
         pintarMotivo(r);
         $('[data-caixa]').textContent = r.caixa ?? '';
         $('[data-caixa]').hidden = !r.caixa;
+        placar();
+        $('[data-retorno]').hidden = false;
+        $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
+        // Modo "explicar primeiro": comentário, grifos e resumo só depois de escrever a explicação.
+        if (rodada?.explicar && r.explicacao_url && !r.explicacao && !r.liberada) return pedirExplicacao(q, letra, r, nome);
+        revelar(q, letra, r);
+        $('[data-prox]').focus({ preventScroll: true });
+    }
+
+    function revelar(q, letra, r) {
+        $('[data-explicar]').hidden = true;
+        $('[data-minha-exp]').hidden = !r.explicacao;
+        $('[data-minha-exp-txt]').textContent = r.explicacao ?? '';
+        grifarErros(q, letra, r.acertou);
         const ponto = $('[data-ponto]');
         ponto.innerHTML = '';
         r.ponto = r.pontos?.[0] ?? null;
@@ -1088,11 +1162,89 @@
             ponto.insertAdjacentHTML('beforeend', `<div class="bloco"><span>No resumo</span><div><a href="${r.livro}">Ver o capítulo deste assunto</a></div></div>`);
         }
         mostrarComentario(q, r);
-        placar();
-        $('[data-retorno]').hidden = false;
-        $('[data-prox]').textContent = i + 1 < fila.length ? 'Próxima →' : 'Ver resultado';
+    }
+
+    // ---- Regra primeiro: as alternativas só destravam depois de escrever a regra/conceito ----
+    let regraModo = false;
+    try { regraModo = localStorage.getItem('refazer-regra-primeiro') === '1'; } catch (err) { /* sem armazenamento */ }
+    const regras = new Map(); // id da questão → regra escrita (vai junto com a resposta)
+    const regraTrava = () => regraModo && !teste && !respondida && !regras.get(fila[i]?.id);
+    function pintarRegra(q) {
+        const box = $('[data-regra-box]'), btn = $('[data-regra-modo]');
+        btn.hidden = !!teste;
+        btn.setAttribute('aria-pressed', String(regraModo));
+        const dita = regras.get(q.id) ?? '';
+        box.hidden = !!teste || (!regraModo && !dita) || (respondida && !dita);
+        box.classList.toggle('dita', !!dita);
+        $('[data-regra-edit]').hidden = !!dita;
+        $('[data-regra-dita]').hidden = !dita;
+        $('[data-regra-dita-txt]').textContent = dita;
+        $('[data-regra-mudar]').hidden = respondida;
+        if (!dita) $('[data-regra-txt]').value = '';
+        $('#quiz').classList.toggle('regra-travado', regraTrava());
+    }
+    function chamarRegra() {
+        const box = $('[data-regra-box]');
+        box.classList.remove('chamar'); void box.offsetWidth; box.classList.add('chamar');
+        $('[data-regra-txt]').focus({ preventScroll: true });
+    }
+    function liberarRegra() {
+        const q = fila[i], txt = $('[data-regra-txt]'), v = txt.value.trim();
+        if (!v) { chamarRegra(); return; }
+        regras.set(q.id, v);
+        pintarRegra(q);
+    }
+    $('[data-regra-ok]').addEventListener('click', liberarRegra);
+    $('[data-regra-txt]').addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); liberarRegra(); } });
+    $('[data-regra-mudar]').addEventListener('click', () => {
+        const q = fila[i], v = regras.get(q.id) ?? '';
+        regras.delete(q.id);
+        if (escolhida) escolher(null, false);
+        pintarRegra(q);
+        $('[data-regra-txt]').value = v; $('[data-regra-txt]').focus();
+    });
+    $('[data-regra-modo]').addEventListener('click', () => {
+        regraModo = !regraModo;
+        try { localStorage.setItem('refazer-regra-primeiro', regraModo ? '1' : '0'); } catch (err) { /* sem armazenamento */ }
+        if (regraModo && escolhida && !regras.get(fila[i].id)) escolher(null, false);
+        pintarRegra(fila[i]);
+        if (regraTrava()) chamarRegra();
+    });
+
+    let explicando = null; // {q, letra, r} esperando a explicação
+    function pedirExplicacao(q, letra, r, nome) {
+        explicando = { q, letra, r };
+        $('[data-ponto]').innerHTML = '';
+        $('[data-minha-exp]').hidden = true;
+        com.box.hidden = true;
+        $('[data-explicar-gab]').textContent = nome(r.gabarito);
+        const txt = $('[data-explicar-txt]');
+        txt.value = ''; txt.disabled = false;
+        $('[data-explicar]').hidden = false;
+        txt.focus({ preventScroll: true });
+    }
+    async function liberarComentario(comTexto) {
+        const e = explicando; if (!e) return;
+        const txt = $('[data-explicar-txt]'), texto = comTexto ? txt.value.trim() : '';
+        if (comTexto && !texto) { txt.focus(); return; }
+        txt.disabled = true;
+        if (texto) {
+            const corpo = new FormData(); corpo.append('_token', token); corpo.append('explicacao', texto);
+            try {
+                const resp = await fetch(e.r.explicacao_url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+                if (!resp.ok) throw new Error();
+                e.r.explicacao = (await resp.json()).explicacao;
+            } catch (err) { txt.disabled = false; alert('Não consegui salvar a explicação.'); return; }
+        }
+        e.r.liberada = true;
+        explicando = null;
+        if (fila[i] !== e.q) return;
+        revelar(e.q, e.letra, e.r);
         $('[data-prox]').focus({ preventScroll: true });
     }
+    $('[data-explicar-ok]').addEventListener('click', () => liberarComentario(true));
+    $('[data-explicar-nao]').addEventListener('click', () => liberarComentario(false));
+    $('[data-explicar-txt]').addEventListener('keydown', ev => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); liberarComentario(true); } });
 
     // Depois de responder: grifa em vermelho o que torna cada alternativa errada e explica, uma a uma,
     // por que está errada e como ficaria certa (gerado uma vez pelo Gemini e guardado na questão). Em
@@ -1611,13 +1763,44 @@
         box.querySelectorAll('button[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === r.motivo));
         const on = box.querySelector('button.on');
         $('[data-motivo-desc]').textContent = on ? on.dataset.desc : '';
+        pintarConfusao(r);
     }
+    // ---- Confusão conceitual: "eu achava" / "na verdade" (vai para o Caderno de confusões) ----
+    function pintarConfusao(r) {
+        const box = $('[data-confusao]'), c = r.confusao;
+        const escrita = !!(c && (c.achava || c.verdade));
+        box.hidden = !c || (r.motivo !== 'confusao' && !escrita);
+        if (box.hidden) return;
+        box.querySelectorAll('textarea[data-conf]').forEach(t => { if (document.activeElement !== t) t.value = c[t.dataset.conf] ?? ''; });
+        const est = $('[data-conf-estado]');
+        est.className = 'estado'; est.textContent = 'Salva sozinho ao sair do campo.';
+    }
+    async function salvarConfusao() {
+        const r = motivoR, c = r?.confusao;
+        if (!c) return;
+        const box = $('[data-confusao]'), est = $('[data-conf-estado]');
+        const novo = {};
+        box.querySelectorAll('textarea[data-conf]').forEach(t => { novo[t.dataset.conf] = t.value.trim() || null; });
+        if (novo.achava === (c.achava ?? null) && novo.verdade === (c.verdade ?? null)) return;
+        const corpo = new FormData(); corpo.append('_token', token);
+        corpo.append('achava', novo.achava ?? ''); corpo.append('verdade', novo.verdade ?? '');
+        est.className = 'estado'; est.textContent = 'Salvando…';
+        try {
+            const resp = await fetch(c.url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+            if (!resp.ok) throw new Error();
+            Object.assign(c, await resp.json());
+            if (motivoR === r) { est.className = 'estado ok'; est.textContent = '✓ Salvo no Caderno de confusões.'; }
+        } catch (err) { if (motivoR === r) { est.className = 'estado falhou'; est.textContent = 'Não consegui salvar — tente de novo.'; } }
+    }
+    $('[data-confusao]').addEventListener('focusout', salvarConfusao);
+    window.addEventListener('pagehide', salvarConfusao);
     $('[data-motivo]').addEventListener('click', async e => {
         const b = e.target.closest('button[data-m]');
         if (!b || !motivoR?.motivo_url) return;
         const r = motivoR, antes = r.motivo;
         r.motivo = antes === b.dataset.m ? null : b.dataset.m;
         pintarMotivo(r);
+        if (r.motivo === 'confusao' && !r.confusao?.achava) $('[data-conf="achava"]').focus();
         const corpo = new FormData(); corpo.append('_token', token); if (r.motivo) corpo.append('motivo', r.motivo);
         try {
             const resp = await fetch(r.motivo_url, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });

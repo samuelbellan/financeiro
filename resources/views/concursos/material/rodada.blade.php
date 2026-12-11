@@ -33,6 +33,16 @@
     .motivo-sel.vazio { color: var(--muted); }
     .motivo-sel.salvo { border-color: var(--ok); }
     .motivo-sel.falhou { border-color: var(--no); }
+    small.dito { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted); white-space: pre-line; max-width: 46ch; }
+    small.dito b { color: var(--accent); font-weight: 600; }
+    tr.conf-linha[hidden] { display: none; }
+    tr.conf-linha td { padding-top: 0; border-top: 0; }
+    .conf-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px 0 10px; }
+    .conf-campos label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 3px; }
+    .conf-campos textarea { width: 100%; box-sizing: border-box; min-height: 40px; resize: vertical; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13.5px; }
+    .conf-campos textarea.salvo { border-color: var(--ok); }
+    .conf-campos textarea.falhou { border-color: var(--no); }
+    @media (max-width: 700px) { .conf-campos { grid-template-columns: 1fr; } }
 @endsection
 
 @section('content')
@@ -131,7 +141,10 @@
             @foreach ($itens as $it)
                 <tr>
                     <td class="n"><a href="{{ $it['ver'] }}" title="Abrir a questão nesta bateria">{{ $it['n'] }}</a></td>
-                    <td><a class="ir" href="{{ $it['ver'] }}" title="Abrir a questão nesta bateria (comentários, anotações…)">{{ $it['assunto'] }}</a></td>
+                    <td><a class="ir" href="{{ $it['ver'] }}" title="Abrir a questão nesta bateria (comentários, anotações…)">{{ $it['assunto'] }}</a>
+                        @if ($it['regra'])<small class="dito"><b>🧠 Regra:</b> {{ $it['regra'] }}</small>@endif
+                        @if ($it['explicacao'])<small class="dito"><b>✍ Explicação:</b> {{ $it['explicacao'] }}</small>@endif
+                    </td>
                     <td>
                         @if ($it['acertou'] === null)<span class="sit falta">{{ $teste ? 'em branco' : 'não fiz' }}</span>
                         @elseif ($it['acertou'])<span class="sit ok">✓ acertei</span>
@@ -143,7 +156,7 @@
                     <td class="opc n">{{ $it['seg'] ? $dur($it['seg']) : '—' }}</td>
                     <td class="opc">
                         @if ($it['motivo_url'])
-                            <select class="motivo-sel{{ $it['motivo_chave'] ? '' : ' vazio' }}" data-motivo-url="{{ $it['motivo_url'] }}" aria-label="Por que errei a questão {{ $it['n'] }}">
+                            <select class="motivo-sel{{ $it['motivo_chave'] ? '' : ' vazio' }}" data-n="{{ $it['n'] }}" data-motivo-url="{{ $it['motivo_url'] }}" aria-label="Por que errei a questão {{ $it['n'] }}">
                                 <option value="">—</option>
                                 @foreach (\App\Models\Concursos\MaterialTentativa::MOTIVOS as $k => [$nome, $desc])
                                     <option value="{{ $k }}" title="{{ $desc }}" @selected($it['motivo_chave'] === $k)>{{ $nome }}</option>
@@ -153,6 +166,17 @@
                     </td>
                     <td>@if ($it['favorita'])<span title="favorita" style="color:#b7791f">★</span> @endif @if ($it['tec'])<a href="{{ $it['tec'] }}" target="_blank" rel="noopener" title="Abrir no TEC">{{ $it['tec_n'] }}</a>@endif</td>
                 </tr>
+                @if ($it['confusao_url'])
+                    <tr class="conf-linha" data-conf-linha="{{ $it['n'] }}" @if ($it['motivo_chave'] !== 'confusao' && !$it['achava'] && !$it['verdade']) hidden @endif>
+                        <td></td>
+                        <td colspan="8">
+                            <div class="conf-campos" data-conf-url="{{ $it['confusao_url'] }}">
+                                <div><label for="ach-{{ $it['n'] }}">Eu achava que…</label><textarea id="ach-{{ $it['n'] }}" data-conf="achava" rows="2" maxlength="2000">{{ $it['achava'] }}</textarea></div>
+                                <div><label for="ver-{{ $it['n'] }}">Na verdade…</label><textarea id="ver-{{ $it['n'] }}" data-conf="verdade" rows="2" maxlength="2000">{{ $it['verdade'] }}</textarea></div>
+                            </div>
+                        </td>
+                    </tr>
+                @endif
             @endforeach
         </tbody>
     </table>
@@ -203,10 +227,31 @@
                 antes = sel.value;
                 sel.classList.toggle('vazio', !sel.value);
                 sel.classList.add('salvo');
+                const linha = document.querySelector(`[data-conf-linha="${sel.dataset.n}"]`);
+                if (linha && sel.value === 'confusao') { linha.hidden = false; linha.querySelector('textarea').focus(); }
+                else if (linha && ![...linha.querySelectorAll('textarea')].some(t => t.value.trim())) linha.hidden = true;
             } catch (err) {
                 sel.value = antes; sel.classList.add('falhou');
                 alert('Não consegui salvar a causa do erro.');
             }
+        });
+    });
+
+    // Confusão conceitual: "eu achava" / "na verdade" salvam ao sair do campo (Caderno de confusões)
+    document.querySelectorAll('[data-conf-url]').forEach(box => {
+        const campos = [...box.querySelectorAll('textarea[data-conf]')];
+        let salvo = campos.map(t => t.value.trim()).join('\u0000');
+        box.addEventListener('focusout', async () => {
+            const agora = campos.map(t => t.value.trim()).join('\u0000');
+            if (agora === salvo) return;
+            const corpo = new FormData(); corpo.append('_token', token);
+            campos.forEach(t => corpo.append(t.dataset.conf, t.value.trim()));
+            campos.forEach(t => t.classList.remove('salvo', 'falhou'));
+            try {
+                const r = await fetch(box.dataset.confUrl, { method: 'POST', body: corpo, headers: { 'Accept': 'application/json' } });
+                if (!r.ok) throw new Error(r.status);
+                salvo = agora; campos.forEach(t => t.classList.add('salvo'));
+            } catch (err) { campos.forEach(t => t.classList.add('falhou')); }
         });
     });
 })();
