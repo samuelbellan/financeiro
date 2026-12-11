@@ -507,7 +507,8 @@ class ConcursosLivroTest extends TestCase
             'audios' => [],
         ]])->assertOk()->assertJsonStructure(['salvo']);
 
-        $notas = $cap->fresh()->minhas_notas;
+        $notas = $cap->fresh()->minhas_notas['folhas'][0]; // formato antigo: vai para a primeira folha
+        $this->assertSame('Anotações', $notas['titulo']);
         $this->assertSame('quadriculado', $notas['papel']);
         $this->assertSame(900, $notas['altura']);
         $this->assertSame(['azul', 'preto'], array_column($notas['tracos'], 'c'));
@@ -522,14 +523,55 @@ class ConcursosLivroTest extends TestCase
         // Texto colado com formatação: fica o negrito, a lista e a tabela; estilo e script saem.
         $this->actingAs($this->user)->putJson($url, ['notas' => ['textos' => [['id' => 'n3', 'x' => 40, 'y' => 0, 'w' => 900, 't' => 'IVA',
             'h' => '<p style="color:red"><strong class="x">IVA</strong> indireto<script>alert(1)</script></p><ul><li onclick="x()">Item</li></ul><table><tr><td>a</td></tr></table>']]]])->assertOk();
-        $this->assertSame('<p><strong>IVA</strong> indireto</p><ul><li>Item</li></ul><table><tr><td>a</td></tr></table>', $cap->fresh()->minhas_notas['textos'][0]['h']);
+        $this->assertSame('<p><strong>IVA</strong> indireto</p><ul><li>Item</li></ul><table><tr><td>a</td></tr></table>', $cap->fresh()->minhas_notas['folhas'][0]['textos'][0]['h']);
 
-        // Folha vazia: apaga.
-        $this->actingAs($this->user)->putJson($url, ['notas' => null])->assertOk();
-        $this->assertNull($cap->fresh()->minhas_notas);
+        // Folha vazia: continua existindo (com o título), sem marcar a aba.
+        $this->actingAs($this->user)->putJson($url, ['notas' => null])->assertOk()->assertJson(['tem' => false]);
+        $this->assertSame([], $cap->fresh()->minhas_notas['folhas'][0]['textos']);
 
         // Outro usuário não mexe.
         $this->actingAs(User::factory()->create())->putJson($url, ['notas' => ['textos' => [['t' => 'invasão']]]])->assertNotFound();
+    }
+
+    public function test_minhas_anotacoes_tem_folhas_com_titulo_e_sincronizam_entre_aparelhos(): void
+    {
+        $material = Material::create(['user_id' => $this->user->id, 'slug' => 'fo', 'titulo' => 'Matemática Financeira']);
+        $cap = $material->capitulos()->create(['titulo' => 'Sistemas de Amortização', 'ordem' => 1]);
+        $url = route('concursos.material.capitulos.minhas-notas', $cap);
+        $novas = route('concursos.material.capitulos.minhas-notas.novas', $cap);
+        $pc = ['X-Aparelho' => 'pc'];
+        $tablet = ['X-Aparelho' => 'tablet'];
+
+        // PC cria "SAC" com texto e "PRICE" vazia (a folha vazia fica, pelo título).
+        $sac = $this->actingAs($this->user)->putJson($url, ['folha' => ['id' => 'sac', 'titulo' => '  SAC  ', 'textos' => [['id' => 't1', 'x' => 40, 'y' => 0, 'w' => 500, 't' => 'Amortização constante']]], 'base_em' => 0], $pc)
+            ->assertOk()->assertJson(['tem' => true])->json('em');
+        $price = $this->actingAs($this->user)->putJson($url, ['folha' => ['id' => 'price', 'titulo' => 'PRICE'], 'base_em' => 0], $pc)
+            ->assertOk()->assertJsonPath('lista.1.titulo', 'PRICE')->json('em');
+        $this->assertGreaterThan($sac, $price);
+
+        // O tablet busca: vê as duas folhas; depois disso, nada novo.
+        $r = $this->actingAs($this->user)->getJson($novas . '?desde=0', $tablet)->assertOk();
+        $this->assertSame(['SAC', 'PRICE'], array_column($r->json('lista'), 'titulo'));
+        $this->assertSame('pc', $r->json('folhas.0.ap'));
+        $this->actingAs($this->user)->getJson($novas . '?desde=' . $price, $tablet)->assertOk()->assertJson(['nada' => true]);
+
+        // O tablet escreve em PRICE; o PC recebe só ela.
+        $this->actingAs($this->user)->putJson($url, ['folha' => ['id' => 'price', 'titulo' => 'PRICE', 'tracos' => [['c' => 'azul', 'p' => [10, 20, 0.5, 30, 40, 0.5]]]], 'base_em' => $price], $tablet)->assertOk();
+        $r = $this->actingAs($this->user)->getJson($novas . '?desde=' . $price, $pc)->assertOk();
+        $this->assertSame(['price'], array_column($r->json('folhas'), 'id'));
+        $this->assertSame('tablet', $r->json('folhas.0.ap'));
+
+        // O PC, ainda na versão antiga de PRICE, tenta gravar: recusa com a versão atual para juntar.
+        $this->actingAs($this->user)->putJson($url, ['folha' => ['id' => 'price', 'titulo' => 'PRICE', 'textos' => [['id' => 'x', 'x' => 0, 'y' => 0, 'w' => 100, 't' => 'PMT']]], 'base_em' => $price], $pc)
+            ->assertStatus(409)->assertJsonPath('folha.tracos.0.c', 'azul');
+
+        // A página leva as folhas; apagar uma folha tira só ela.
+        $this->actingAs($this->user)->get(route('concursos.material.capitulo', [$material, $cap]))->assertOk()->assertSee('Amortiza', false)->assertSee('PRICE', false);
+        $this->actingAs($this->user)->putJson($url, ['apagar' => 'sac'], $pc)->assertOk();
+        $this->assertSame(['price'], array_column($cap->fresh()->minhas_notas['folhas'], 'id'));
+
+        // Outro usuário não lê.
+        $this->actingAs(User::factory()->create())->getJson($novas . '?desde=0')->assertNotFound();
     }
 
     public function test_citacao_busca_impressao_e_lei_aponta_o_capitulo(): void

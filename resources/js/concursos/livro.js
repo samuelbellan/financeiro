@@ -56,6 +56,7 @@ function montarAbasAula() {
             painelNotas.hidden = false;
             notasMontadas = import('./livro/minhas-notas.js').then(m => m.montarMinhasNotas(painelNotas, {
                 dados: dados.editor?.minhasNotas ?? null,
+                capitulo: dados.editor?.capituloId,
                 urls: dados.editor?.urls ?? {},
                 csrf: dados.csrf,
                 marca: document.querySelector('[data-notas-marca]'),

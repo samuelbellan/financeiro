@@ -298,8 +298,49 @@ class Documento
 
     public const PAPEIS = ['pautado', 'quadriculado', 'pontilhado', 'liso'];
 
+    public const FOLHAS_MAX = 40;
+
     /**
-     * Aba "Minhas anotações" do capítulo: uma folha livre em unidades da largura 1000.
+     * Aba "Minhas anotações" do capítulo, guardada como { folhas: [folha] } (cada folha com título, ex.: "SAC"
+     * e "PRICE"). Aceita também o formato antigo, de folha única, que vira a primeira folha ("Anotações").
+     * Cada folha leva em (ms da última gravação) e ap (aparelho que gravou), postos pelo servidor.
+     */
+    public function folhasDe(mixed $guardado): array
+    {
+        if (!is_array($guardado) || !$guardado) {
+            return [];
+        }
+        if (!array_key_exists('folhas', $guardado)) { // formato antigo: a folha única
+            return [$this->limparFolha($guardado + ['id' => 'f1', 'titulo' => 'Anotações']) + ['em' => 0, 'ap' => '']];
+        }
+        $folhas = [];
+        foreach (array_slice(is_array($guardado['folhas']) ? $guardado['folhas'] : [], 0, self::FOLHAS_MAX) as $f) {
+            if (is_array($f)) {
+                $folhas[] = $this->limparFolha($f) + ['em' => (int) ($f['em'] ?? 0), 'ap' => (string) ($f['ap'] ?? '')];
+            }
+        }
+
+        return $folhas;
+    }
+
+    /**
+     * Uma folha: { id, titulo, papel, altura, tracos, textos, imagens, audios } (ver limparMinhasNotas).
+     * Diferente da folha antiga, uma folha vazia continua existindo (o título já organiza).
+     */
+    public function limparFolha(mixed $d): array
+    {
+        $d = is_array($d) ? $d : [];
+        $conteudo = $this->limparMinhasNotas($d) ?? ['papel' => in_array($d['papel'] ?? null, self::PAPEIS, true) ? $d['papel'] : 'pautado',
+            'altura' => (int) max(900, min(20000, is_numeric($d['altura'] ?? null) ? (int) $d['altura'] : 1400)),
+            'tracos' => [], 'textos' => [], 'imagens' => [], 'audios' => []];
+        $id = preg_match('/^[a-z0-9-]{1,40}$/', (string) ($d['id'] ?? '')) ? (string) $d['id'] : 'f' . bin2hex(random_bytes(5));
+        $titulo = trim(preg_replace('/\s+/u', ' ', strip_tags((string) ($d['titulo'] ?? ''))));
+
+        return ['id' => $id, 'titulo' => mb_substr($titulo !== '' ? $titulo : 'Sem título', 0, 80)] + $conteudo;
+    }
+
+    /**
+     * Conteúdo de uma folha livre em unidades da largura 1000.
      * { papel, altura, tracos: [traço], textos: [{ id, x, y, w, t, h?, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }.
      * Imagem: a = id em material_anexos (o controlador confere se é do livro), r = altura/largura.
      * Devolve null quando a folha está vazia.
