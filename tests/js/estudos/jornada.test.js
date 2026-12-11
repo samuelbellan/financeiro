@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOSSES, bossSvg, renderBoss2D, renderBoss3D, renderBossStage } from '../../../resources/js/estudos/bosses.js';
+import { BOSSES, bossSvg, renderBoss2D, renderBoss3D } from '../../../resources/js/estudos/bosses.js';
+import { BOSS_FALAS, bossFala, bossHumor } from '../../../resources/js/estudos/boss-falas.js';
 import { BOSS_HP, bossMaxHp, jornadaState, normalizeJornada, objectiveProgressMs } from '../../../resources/js/estudos/jornada.js';
 import { addDays } from '../../../resources/js/estudos/metrics.js';
 
@@ -90,23 +91,35 @@ describe('jornadaState', () => {
 });
 
 describe('bosses', () => {
-    it('há um desenho para cada boss da jornada', () => {
+    it('cada boss tem retrato, cena e falas próprias', () => {
         expect(BOSSES).toHaveLength(BOSS_HP.length);
         for (const boss of BOSSES) {
-            expect(boss.svg).toContain('__ID__');
-            expect(boss.core).toHaveLength(2);
+            const num = String(boss.numero).padStart(2, '0');
+            expect(boss.retrato).toBe(`/bosses/miniaturas/boss-${num}-q.webp`);
+            expect(boss.cena).toBe(`/bosses/miniaturas/boss-${num}.webp`);
+            expect(boss.lore).not.toBe('');
+            for (const estado of ['provoca', 'ferido', 'quase', 'derrota']) {
+                expect(BOSS_FALAS[boss.numero][estado].length).toBeGreaterThan(0);
+            }
         }
     });
 
-    it('cada desenho ganha ids próprios e mostra dano, nocaute e silhueta', () => {
-        const a = bossSvg(0);
-        const b = bossSvg(0);
-        expect(a).not.toContain('__ID__');
-        expect(a.match(/id="(bs\d+-)/)[1]).not.toBe(b.match(/id="(bs\d+-)/)[1]);
-        expect(bossSvg(2, { hp: 1, maxHp: 7 })).toContain('b-slash');
-        expect(bossSvg(2, { hp: 7, maxHp: 7 })).not.toContain('b-slash');
-        expect(bossSvg(3, { defeated: true })).toContain('is-defeated');
-        expect(bossSvg(4, { locked: true })).toContain('Boss desconhecido');
+    it('o retrato mostra vida, nocaute e boss ainda à frente', () => {
+        expect(bossSvg(0)).toContain('/bosses/miniaturas/boss-01-q.webp');
+        expect(bossSvg(2, { hp: 1, maxHp: 4 })).toContain('--hp:25%');
+        expect(bossSvg(2)).not.toContain('bp-ring');
+        expect(bossSvg(3, { defeated: true })).toContain('bp-ko');
+        expect(bossSvg(4, { locked: true })).toContain('ainda à frente');
+    });
+
+    it('as falas seguem a vida do boss e evitam repetir a anterior', () => {
+        expect(bossHumor(4, 4)).toBe('provoca');
+        expect(bossHumor(2, 4)).toBe('ferido');
+        expect(bossHumor(1, 4)).toBe('quase');
+        expect(bossHumor(0, 4)).toBe('derrota');
+        const [primeira] = BOSS_FALAS[1].provoca;
+        for (let i = 0; i < 20; i++) expect(bossFala(1, 'provoca', primeira)).not.toBe(primeira);
+        expect(BOSS_FALAS[1].provoca).toContain(bossFala(1, 'provoca'));
     });
 
     it('progressão possui 31 bosses; os prontos (01, 06, 07, 22) em 3D e o resto em 2D', () => {
@@ -126,26 +139,16 @@ describe('bosses', () => {
             expect(html3d).toContain(`orientation="0deg 0deg ${b.orientacao_yaw_graus}deg"`);
             expect(html3d).toContain('loading="lazy"');
             expect(html3d).toContain('camera-controls');
-
-            const stageHtml = renderBossStage(b);
-            expect(stageHtml).toContain('<model-viewer');
         }
         expect(BOSSES[0].orientacao_yaw_graus).toBe(345); // cada boss tem o seu ângulo de frente
 
         const pendentes = BOSSES.filter((_, i) => !prontoIndices.includes(i));
         expect(pendentes).toHaveLength(31 - prontoIndices.length);
-        for (const b of pendentes) {
-            expect(b.status_3d).toBe('pendente');
-            expect(b.is3D).toBe(false);
-
-            const html2d = renderBoss2D(b);
-            expect(html2d).toContain('arena-2d-card');
-            expect(html2d).not.toContain('<model-viewer');
-            expect(html2d).toContain(b.nome);
-
-            const stageHtml = renderBossStage(b);
-            expect(stageHtml).not.toContain('<model-viewer');
-            expect(stageHtml).toContain('arena-2d-card');
+        for (const b of BOSSES) {
+            const html = renderBoss2D(b);
+            expect(html).toContain(b.cena);
+            expect(html).not.toContain('<model-viewer');
+            expect(html).toContain(b.nome);
         }
     });
 });
