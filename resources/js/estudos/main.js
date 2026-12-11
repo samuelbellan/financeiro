@@ -7,10 +7,11 @@ import {
 } from 'chart.js';
 import { playBossHitSound, playFocusEndSound, playLevelUpSound, playRestDueSound, playRestSoonSound } from './audio.js';
 import { AVATARS, AVATAR_LIMITES_MIN, avatarStage, avatarSvg } from './avatars.js';
-import { BOSSES, bossSvg, renderBossStage, renderBoss3D, renderBoss2D } from './bosses.js';
+import { BOSSES, bossSvg, renderBoss3D, renderBoss2D } from './bosses.js';
+import { bossFala, bossHumor } from './boss-falas.js';
 import { ensureUser, getMeta, loadAll, saveLocal, saveLocalMany, setMeta, uuid } from './db.js';
 import { planImport } from './importer.js';
-import { BOSS_HP, cycleMark, JORNADA_PADRAO, jornadaState, normalizeJornada, objectiveProgressMs } from './jornada.js';
+import { bossMaxHp, cycleMark, JORNADA_PADRAO, jornadaState, normalizeJornada, objectiveProgressMs } from './jornada.js';
 import {
     averagePace, manualPace, paceWeeklyMs, projectDate, reachedOn, requiredPerDay, totalMs as historyTotalMs, weekdayPace,
 } from './projection.js';
@@ -44,7 +45,7 @@ const state = {
     tab: 'timer',
     timelineDay: null,
     timelineSel: new Set(), // blocos marcados na linha do tempo, para somar; limpa ao trocar de dia
-    statsMode: 'week',
+    statsMode: 'day',
     statsAnchor: null,
     trendSubject: null,
     // Calculadora de projeção: simulação avulsa (não é salva; só o alvo vai para os settings).
@@ -60,7 +61,9 @@ const state = {
     widgetHintSeen: false,
     widgetPending: false,
     jornadaMet: null, // objetivo de hoje já cumprido (para detectar o golpe ao vivo)
-    jornadaFx: null, // 'hit' ou 'ko': animação a tocar no próximo render
+    jornadaFx: null, // 'enter': o próximo boss entra na arena no próximo render
+    jornadaFala: null, // { boss, texto }: fala atual do boss na arena
+    jornadaVer3D: false, // bosses com modelo 3D: mostrar o modelo em vez da ilustração
 };
 
 let charts = [];
@@ -2530,15 +2533,6 @@ function objectiveOptions(selected) {
         + (subjects.length ? `<optgroup label="Matéria">${subjects.map((x) => opt(`materia:${x.id}`, x.nome)).join('')}</optgroup>` : '');
 }
 
-/** Vida do boss: segmentos (um por golpe) até 20 de vida; acima disso, barra contínua. */
-function hpBar(current) {
-    const aria = `role="meter" aria-label="Vida do boss" aria-valuemin="0" aria-valuemax="${current.maxHp}" aria-valuenow="${current.hp}"`;
-    if (current.maxHp > 20) {
-        return `<div class="hp solid" ${aria}><span style="width:${(current.hp / current.maxHp) * 100}%"></span></div>`;
-    }
-    return `<div class="hp" style="--n:${current.maxHp}" ${aria}>${Array.from({ length: current.maxHp }, (_, i) => `<i class="${i < current.hp ? 'on' : ''}"></i>`).join('')}</div>`;
-}
-
 function chargeText(met, remainingMs) {
     return met ? '⚔ Golpe de hoje desferido!' : `Faltam ${formatDuration(remainingMs)} para o golpe de hoje`;
 }
@@ -2574,69 +2568,141 @@ function jornadaForm(j) {
     </form>`;
 }
 
+// Golpe "assistido": o dia cumprido já conta na conta da jornada, mas a animação do golpe espera você tocar em
+// ⚔ Atacar. O dia já assistido fica guardado neste aparelho (perder isso só faz o botão voltar a aparecer).
+const GOLPE_KEY = 'estudos_jornada_golpe_visto';
+const golpeVisto = () => { try { return localStorage.getItem(GOLPE_KEY) || ''; } catch { return ''; } };
+const marcarGolpeVisto = (day) => { try { localStorage.setItem(GOLPE_KEY, day); } catch { /* sem armazenamento */ } };
+
+const ATOS = [
+    { nome: 'Ato I · Terras Selvagens', de: 0, ate: 9 },
+    { nome: 'Ato II · Reinos Sombrios', de: 10, ate: 19 },
+    { nome: 'Ato III · O Abismo', de: 20, ate: 29 },
+    { nome: 'Chefe final', de: 30, ate: 30 },
+];
+
+/**
+ * O que a arena mostra agora. Quando o golpe de hoje ainda não foi assistido, o palco volta um passo:
+ * o boss aparece com 1 de vida a mais (ou, se o golpe de hoje o derrotou, ele ainda de pé com 1 de vida).
+ */
+function arenaView(j) {
+    const { current, defeated } = j;
+    const day = today();
+    const lastKo = defeated.at(-1);
+    const koHoje = lastKo?.day === day;
+    const pendente = j.today.met && golpeVisto() !== day && !(current.isManual && current.index !== current.progressIndex);
+    if (pendente && koHoje) {
+        const maxHp = bossMaxHp(lastKo.index, lastKo.cycle);
+        return { index: lastKo.index, cycle: lastKo.cycle, hp: 1, maxHp, hpDepois: 0, pendente: true, ko: true, proximo: current.index };
+    }
+    if (pendente) return { index: current.index, cycle: current.cycle, hp: Math.min(current.maxHp, current.hp + 1), maxHp: current.maxHp, hpDepois: current.hp, pendente: true, ko: false };
+    return { index: current.index, cycle: current.cycle, hp: current.hp, maxHp: current.maxHp, hpDepois: current.hp, pendente: false, ko: false };
+}
+
+function hpBarView(hp, maxHp) {
+    const aria = `role="meter" aria-label="Vida do boss" aria-valuemin="0" aria-valuemax="${maxHp}" aria-valuenow="${hp}"`;
+    if (maxHp > 20) return `<div class="hp solid" data-hp ${aria}><span style="width:${(hp / maxHp) * 100}%"></span></div>`;
+    return `<div class="hp" data-hp style="--n:${maxHp}" ${aria}>${Array.from({ length: maxHp }, (_, i) => `<i class="${i < hp ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+
 function renderJornada() {
     const j = jornadaState(daily(), state.settings.jornada, today());
     if (!j) {
         return `<section class="arena intro" style="--boss:${BOSSES.at(-1).cor}">
             <h2>Jornada dos Bosses</h2>
-            <p>Cada dia em que você cumpre o seu objetivo é um golpe no chefão da vez. Derrote os ${BOSSES.length} vilões do estudo,
-                da Preguiça ao Dragão da Banca.</p>
-            <div class="lineup">${BOSSES.map((_, i) => bossSvg(i, { size: 60, locked: i > 0 })).join('')}</div>
+            <p>Cada dia em que você cumpre o seu objetivo carrega um golpe contra o chefão da vez. Derrote os ${BOSSES.length} vilões do estudo,
+                do Caçador da Floresta à Entidade Astral, o dia da prova.</p>
+            <div class="lineup">${BOSSES.map((_, i) => bossSvg(i, { size: 52, locked: i > 0 })).join('')}</div>
         </section>
         <h3>Escolha seu objetivo</h3>
         ${jornadaForm(null)}`;
     }
     state.jornadaMet = j.today.met;
     const { current, defeated } = j;
-    const boss = BOSSES[current.index];
+    const view = arenaView(j);
+    const boss = BOSSES[view.index];
     const fx = state.jornadaFx;
+    const humor = bossHumor(view.hp, view.maxHp);
+    if (!state.jornadaFala || state.jornadaFala.boss !== boss.numero) {
+        state.jornadaFala = { boss: boss.numero, texto: fx === 'enter' ? bossFala(boss.numero, 'provoca') : bossFala(boss.numero, humor) };
+    }
     const lastKo = defeated.at(-1);
-    const victory = lastKo?.day === today() ? `<section class="victory ${fx === 'ko' ? 'fx-ko' : ''}" style="--boss:${BOSSES[lastKo.index].cor}">
-        <span class="victory-boss">${bossSvg(lastKo.index, { size: 88, defeated: true })}</span>
+    const victory = lastKo?.day === today() && !view.pendente ? `<section class="victory ${fx === 'enter' ? 'fx-ko' : ''}" style="--boss:${BOSSES[lastKo.index].cor}">
+        <span class="victory-boss">${bossSvg(lastKo.index, { size: 64, defeated: true })}</span>
         <span><b>Vitória!</b> Você derrotou ${esc(BOSSES[lastKo.index].nome)} hoje, com ${lastKo.hits.length} dias de objetivo cumprido.</span>
     </section>` : '';
 
+    const running = Boolean(runningSession());
+    const ver3D = boss.is3D && state.jornadaVer3D;
+    const stage = ver3D
+        ? `<div class="arena-3d">${renderBoss3D(boss, { height: 260, cls: 'arena-model-viewer' })}</div>`
+        : `<button type="button" class="foe" data-action="jornada-provocar" aria-label="Provocar ${esc(boss.nome)}">
+            <img class="foe-img" src="${boss.retrato}" alt="${esc(boss.nome)}" draggable="false">
+            <span class="foe-wounds" data-wounds="${humor}"></span>
+        </button>`;
+
+    const acao = view.pendente
+        ? `<button type="button" class="btn-attack" data-action="jornada-atacar">⚔ Desferir o golpe de hoje</button>`
+        : j.today.met
+            ? `<p class="arena-done">✔ Golpe de hoje desferido. Volte amanhã para o próximo.</p>`
+            : chargeBar(j);
+
     const lastDefeat = (i) => defeated.filter((d) => d.index === i).at(-1);
-    const map = BOSSES.map((b, i) => {
+    const node = (b, i) => {
         const ko = lastDefeat(i);
         const isCurrent = i === current.index;
-        const known = isCurrent || ko;
-        const status = isCurrent ? `<b>${current.hp}/${current.maxHp} HP</b>` : ko ? `Derrotado ${formatDay(ko.day, { day: '2-digit', month: '2-digit' })}` : `${BOSS_HP[i]} HP`;
-        const badge3d = b.is3D ? '<span class="boss-badge-pill is-3d">3D</span>' : '<span class="boss-badge-pill is-2d">2D</span>';
-        return `<li class="${isCurrent ? 'current' : ko ? 'defeated' : 'locked'}" style="--boss:${b.cor}" data-action="inspect-boss" data-index="${i}" title="Clique para inspecionar ${esc(b.nome)}">
-            ${bossSvg(i, { size: 56, defeated: !isCurrent && Boolean(ko), locked: !known, hp: isCurrent ? current.hp : null, maxHp: current.maxHp })}
-            <span class="name">${known ? esc(b.nome) : `Boss ${b.numero}`}</span>
-            <div class="boss-map-meta">${badge3d} <small>${status}</small></div>
+        const known = isCurrent || ko || i <= current.progressIndex;
+        const status = isCurrent ? `${current.hp}/${current.maxHp} HP` : ko ? `KO ${formatDay(ko.day, { day: '2-digit', month: '2-digit' })}` : `${bossMaxHp(i, current.cycle)} HP`;
+        return `<li class="${isCurrent ? 'current' : ko ? 'defeated' : known ? 'known' : 'locked'}" style="--boss:${b.cor}" data-action="inspect-boss" data-index="${i}" title="${esc(b.nome)}">
+            ${bossSvg(i, { size: 64, defeated: !isCurrent && Boolean(ko), locked: !known, hp: isCurrent ? current.hp : null, maxHp: current.maxHp })}
+            <span class="name">${esc(b.nome)}</span>
+            <small>${status}${b.is3D ? ' · 3D' : ''}</small>
         </li>`;
-    }).join('');
+    };
+    const map = ATOS.map((ato) => `<div class="ato">
+        <h4>${esc(ato.nome)}</h4>
+        <ol class="boss-map">${BOSSES.slice(ato.de, ato.ate + 1).map((b, k) => node(b, ato.de + k)).join('')}</ol>
+    </div>`).join('');
+
+    const combo = j.combo >= 2 ? `<span class="combo" title="Dias seguidos cumprindo o objetivo">🔥 Combo ×${j.combo}</span>` : '';
 
     return `${victory}
-        <section class="arena ${fx === 'hit' ? 'fx-hit' : ''} ${fx === 'ko' ? 'fx-enter' : ''}" style="--boss:${boss.cor}">
+        <section class="arena battle ${fx === 'enter' ? 'fx-enter' : ''} ${view.pendente ? 'is-charged' : ''} ${running ? 'is-studying' : ''}" style="--boss:${boss.cor};--cena:url('${boss.cena}')"
+            data-arena data-hp-depois="${view.hpDepois}" data-ko="${view.ko ? 1 : 0}" data-boss="${boss.numero}">
+            <div class="arena-bg" aria-hidden="true"></div>
             <div class="arena-header-controls">
                 <button type="button" class="btn-boss-nav" data-action="prev-boss" title="Boss anterior" aria-label="Boss anterior">‹</button>
                 <div class="arena-nav-center">
-                    <p class="arena-tag">${bossLabel(current)}${current.isManual ? ' · Escolha manual' : (current.cycle ? ` · ciclo ${current.cycle + 1}, bosses mais fortes` : '')}</p>
+                    <p class="arena-tag">${esc(boss.ato)} · ${bossLabel({ ...current, index: view.index, cycle: view.cycle })}${current.isManual ? ' · escolha manual' : (view.cycle ? ` · ciclo ${view.cycle + 1}` : '')}</p>
                     <div class="boss-select-wrap">
                         <select class="boss-picker-select" data-action="pick-boss" aria-label="Trocar boss da arena">
-                            ${BOSSES.map((b, i) => `<option value="${i}" ${i === current.index ? 'selected' : ''}>
-                                ${String(b.numero).padStart(2, '0')}. ${esc(b.nome)} ${b.is3D ? '★ [3D]' : ''}
-                            </option>`).join('')}
+                            ${BOSSES.map((b, i) => `<option value="${i}" ${i === current.index ? 'selected' : ''}>${String(b.numero).padStart(2, '0')}. ${esc(b.nome)}${b.is3D ? ' ★ 3D' : ''}</option>`).join('')}
                         </select>
                     </div>
                 </div>
                 <button type="button" class="btn-boss-nav" data-action="next-boss" title="Próximo boss" aria-label="Próximo boss">›</button>
             </div>
-            <h2>${esc(boss.nome)}</h2>
-            <p class="arena-title">${esc(boss.titulo)}</p>
-            ${current.isManual ? `<p class="arena-manual-alert"><span>Boss selecionado manualmente.</span> <button type="button" class="link" data-action="reset-boss-auto">Voltar para automático (Boss ${current.progressIndex + 1})</button></p>` : ''}
-            <div class="arena-stage">
-                <p class="taunt">${esc(boss.fala)}</p>
-                <div class="arena-boss">${renderBossStage(boss, { hp: current.hp, maxHp: current.maxHp, fx })}</div>
-                ${fx === 'hit' ? '<span class="dmg" aria-hidden="true">−1</span>' : ''}
+            ${current.isManual ? `<p class="arena-manual-alert"><span>Boss escolhido à mão.</span> <button type="button" class="link" data-action="reset-boss-auto">Voltar ao automático (Boss ${current.progressIndex + 1})</button></p>` : ''}
+            <div class="battlefield">
+                <div class="hero">
+                    ${avatarBlock(todayTotals().totalMs, 92, false)}
+                    <small class="hero-tag">Você ${combo}</small>
+                </div>
+                <div class="vs" aria-hidden="true">VS</div>
+                <div class="foe-wrap">
+                    <p class="speech" data-speech aria-live="polite">${esc(state.jornadaFala.texto)}</p>
+                    ${stage}
+                    <div class="fx-layer" data-fx aria-hidden="true"></div>
+                </div>
             </div>
-            <div class="hp-row"><span>HP</span>${hpBar(current)}<b>${current.hp}/${current.maxHp}</b></div>
-            ${chargeBar(j)}
-            <p class="arena-goal">Objetivo: ${esc(objectiveLabel(j.jornada.objetivo))} ≥ ${formatDuration(j.today.goalMs)} por dia · cada dia cumprido é 1 golpe</p>
+            <div class="foe-plate">
+                <h2>${esc(boss.nome)}</h2>
+                <p class="arena-title">“${esc(boss.lore)}”</p>
+                <div class="hp-row"><span>HP</span>${hpBarView(view.hp, view.maxHp)}<b data-hp-text>${view.hp}/${view.maxHp}</b></div>
+            </div>
+            <div class="arena-action">${acao}</div>
+            <p class="arena-goal">Objetivo: ${esc(objectiveLabel(j.jornada.objetivo))} ≥ ${formatDuration(j.today.goalMs)} por dia · cada dia cumprido é 1 golpe
+                ${boss.is3D ? ` · <button type="button" class="link" data-action="jornada-3d">${ver3D ? 'Ver ilustração' : 'Ver em 3D'}</button>` : ''}</p>
         </section>
         ${cards([
             ['Golpes desferidos', String(j.totalHits)],
@@ -2644,15 +2710,132 @@ function renderJornada() {
             ['Combo atual', `${j.combo} ${j.combo === 1 ? 'dia' : 'dias'}`],
             ['Melhor combo', `${j.bestCombo} ${j.bestCombo === 1 ? 'dia' : 'dias'}`],
         ])}
-        ${current.hits.length ? `<h3>Golpes em ${esc(boss.nome)}</h3><div class="chips hits">${current.hits
+        ${current.hits.length ? `<h3>Golpes em ${esc(BOSSES[current.index].nome)}</h3><div class="chips hits">${current.hits
             .map((d) => `<button type="button" data-action="goto-day" data-day="${d}">⚔ ${formatDay(d)}</button>`).join('')}</div>` : ''}
         <h3>Mapa da jornada</h3>
-        <ol class="boss-map">${map}</ol>
+        <div class="jornada-mapa">${map}</div>
         <h3>Objetivo</h3>
         ${jornadaForm(j.jornada)}`;
 }
 
-// Atualiza a carga do golpe de hoje a cada segundo; ao cumprir o objetivo, toca o golpe (e o nocaute).
+/** Faíscas e números flutuando no ponto (x, y) do palco do boss. */
+function arenaBurst(layer, x, y, { text = '', cls = '', sparks = 8 } = {}) {
+    if (!layer) return;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < sparks; i++) {
+        const s = document.createElement('i');
+        s.className = `spark ${cls}`;
+        const ang = (Math.PI * 2 * i) / sparks + Math.random() * 0.6;
+        const dist = 30 + Math.random() * 40;
+        s.style.cssText = `left:${x}px;top:${y}px;--dx:${(Math.cos(ang) * dist).toFixed(0)}px;--dy:${(Math.sin(ang) * dist).toFixed(0)}px`;
+        frag.appendChild(s);
+    }
+    if (text) {
+        const t = document.createElement('b');
+        t.className = `float-txt ${cls}`;
+        t.textContent = text;
+        t.style.cssText = `left:${x}px;top:${y}px`;
+        frag.appendChild(t);
+    }
+    layer.appendChild(frag);
+    setTimeout(() => layer.querySelectorAll('.spark, .float-txt').forEach((el) => {
+        if (el.getAnimations().every((a) => a.playState === 'finished')) el.remove();
+    }), 1400);
+}
+
+function replayClass(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+}
+
+const POKE_TXT = ['Tsk!', 'Hah!', 'Ei!', '?!', 'Grr', 'Hmpf'];
+
+// Toque no boss: ele reage e responde, mas o dano só vem dos dias de estudo.
+function jornadaProvocar(event) {
+    const arena = root.querySelector('[data-arena]');
+    if (!arena || arena.classList.contains('is-attacking')) return;
+    const foe = arena.querySelector('.foe');
+    const layer = arena.querySelector('[data-fx]');
+    const rect = layer.getBoundingClientRect();
+    const x = (event.clientX || rect.left + rect.width / 2) - rect.left;
+    const y = (event.clientY || rect.top + rect.height / 2) - rect.top;
+    replayClass(foe, 'poke');
+    arenaBurst(layer, x, y, { text: POKE_TXT[Math.floor(Math.random() * POKE_TXT.length)], cls: 'poke', sparks: 5 });
+    const numero = Number(arena.dataset.boss);
+    const hpEl = arena.querySelector('[data-hp]');
+    const hp = Number(hpEl.getAttribute('aria-valuenow'));
+    const max = Number(hpEl.getAttribute('aria-valuemax'));
+    const met = state.jornadaMet;
+    let texto = bossFala(numero, bossHumor(hp, max), state.jornadaFala?.texto);
+    if (!met && Math.random() < 0.35) texto = 'Cócegas. Cumpra sua meta de hoje se quiser me ferir.';
+    state.jornadaFala = { boss: numero, texto };
+    const speech = arena.querySelector('[data-speech]');
+    speech.textContent = texto;
+    replayClass(speech, 'pop');
+}
+
+// ⚔ Atacar: corte, tremor, número de dano e a vida caindo. Se for o golpe final, o nocaute e o próximo boss.
+function jornadaAtacar() {
+    const arena = root.querySelector('[data-arena]');
+    if (!arena || arena.classList.contains('is-attacking')) return;
+    marcarGolpeVisto(today());
+    arena.classList.add('is-attacking');
+    arena.classList.remove('is-charged');
+    const ko = arena.dataset.ko === '1';
+    const numero = Number(arena.dataset.boss);
+    const hpDepois = Number(arena.dataset.hpDepois);
+    const layer = arena.querySelector('[data-fx]');
+    const foe = arena.querySelector('.foe, .arena-3d');
+    const rect = layer.getBoundingClientRect();
+    const btn = arena.querySelector('.btn-attack');
+    if (btn) btn.disabled = true;
+
+    replayClass(arena, 'fx-slash');
+    setTimeout(() => {
+        if (state.settings.retro_sound) playBossHitSound(ko);
+        replayClass(arena, 'fx-shake');
+        foe && replayClass(foe, 'hurt');
+        arenaBurst(layer, rect.width / 2, rect.height * 0.45, { text: ko ? 'K.O.!' : '−1', cls: ko ? 'crit' : 'dmg', sparks: ko ? 16 : 10 });
+        const hpEl = arena.querySelector('[data-hp]');
+        const max = Number(hpEl.getAttribute('aria-valuemax'));
+        hpEl.setAttribute('aria-valuenow', String(hpDepois));
+        const segs = hpEl.querySelectorAll('i');
+        if (segs.length) segs.forEach((s, i) => { if (i >= hpDepois && s.classList.contains('on')) { s.classList.remove('on'); s.classList.add('break'); } });
+        else hpEl.querySelector('span').style.width = `${(hpDepois / max) * 100}%`;
+        arena.querySelector('[data-hp-text]').textContent = `${hpDepois}/${max}`;
+        const texto = bossFala(numero, ko ? 'derrota' : bossHumor(hpDepois, max));
+        state.jornadaFala = { boss: numero, texto };
+        const speech = arena.querySelector('[data-speech]');
+        speech.textContent = texto;
+        replayClass(speech, 'pop');
+        arena.querySelector('.arena-action').innerHTML = ko ? '' : '<p class="arena-done">✔ Golpe de hoje desferido. Volte amanhã para o próximo.</p>';
+    }, 380);
+
+    if (!ko) {
+        setTimeout(() => arena.classList.remove('is-attacking'), 1200);
+        return;
+    }
+    setTimeout(() => {
+        arena.classList.add('fx-defeat');
+        const banner = document.createElement('div');
+        banner.className = 'ko-banner';
+        banner.innerHTML = `<b>VITÓRIA!</b><small>${esc(BOSSES[numero - 1].nome)} foi derrotado</small>`;
+        arena.appendChild(banner);
+        const confetes = document.createElement('div');
+        confetes.className = 'confetti';
+        confetes.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="--x:${Math.random() * 100}%;--d:${(Math.random() * 0.8).toFixed(2)}s;--r:${Math.floor(Math.random() * 360)}deg;--c:${['#FFD166', '#EF476F', '#06D6A0', '#4F86F7', '#fff'][i % 5]}"></i>`).join('');
+        arena.appendChild(confetes);
+    }, 1300);
+    setTimeout(() => {
+        state.jornadaFx = 'enter';
+        state.jornadaFala = null;
+        if (state.tab === 'jornada' && !dialog.open) render();
+        root.querySelector('[data-arena]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 4200);
+}
+
+// Atualiza a carga do golpe de hoje a cada segundo; ao cumprir o objetivo, o golpe fica pronto para ser desferido.
 function tickJornada(stats) {
     const j = normalizeJornada(state.settings.jornada);
     if (!j || today() < j.inicio) return;
@@ -2665,12 +2848,9 @@ function tickJornada(stats) {
     const justHit = state.jornadaMet === false && met;
     state.jornadaMet = met;
     if (!justHit) return;
-    const after = jornadaState(daily(), state.settings.jornada, today());
-    const ko = after.defeated.at(-1)?.day === today();
-    state.jornadaFx = ko ? 'ko' : 'hit';
-    if (state.settings.retro_sound) playBossHitSound(ko);
-    // A animação toca na aba Jornada; no modo foco, espera o foco fechar.
-    if (!state.focusOpen && state.tab === 'jornada' && !dialog.open) render();
+    if (state.settings.retro_sound) playLevelUpSound();
+    // Na aba Jornada, o botão ⚔ aparece; no modo foco, espera o foco fechar.
+    if (!state.focusOpen && state.tab === 'jornada' && !dialog.open && !root.querySelector('.is-attacking')) render();
 }
 
 // ── Diálogos ─────────────────────────────────────────────────────────────────
@@ -2999,27 +3179,16 @@ function openPostMetaDialog(initialOrdem = null) {
     loadMeta(initialOrdem);
 }
 
-function openBossInspectionDialog(boss, currentBossIndex = null) {
-    const is3d = boss.is3D;
+function openBossInspectionDialog(boss, currentBossIndex = null, locked = false) {
+    const is3d = boss.is3D && !locked;
     const isCurrentlyActive = (boss.numero - 1) === currentBossIndex;
-    const body = is3d ? `
-        <div class="boss-dialog-viewer">
-            ${renderBoss3D(boss, { height: 280, cls: 'boss-detail-viewer' })}
-            <p class="center muted hint">Arraste para girar · Use toque ou scroll para aproximar</p>
-            <dl class="boss-specs">
-                <dt>Triângulos</dt><dd>${boss.triangulos ? boss.triangulos.toLocaleString('pt-BR') : '~40.000'}</dd>
-                <dt>Tamanho</dt><dd>${boss.tamanho_bytes ? (boss.tamanho_bytes / 1024 / 1024).toFixed(1) + ' MB' : '~1.2 MB'}</dd>
-                ${boss.observacao ? `<dt>Observação</dt><dd>${esc(boss.observacao)}</dd>` : ''}
-            </dl>
-        </div>` : `
-        <div class="boss-dialog-2d">
-            <div class="arena-2d-card" style="--boss:${boss.cor}">
-                <span class="boss-badge-2d">${String(boss.numero).padStart(2, '0')}</span>
-                <b>${esc(boss.nome)}</b>
-                <small>${esc(boss.ato)}</small>
-                <p class="muted">Ilustração original em 2D. Modelo 3D em geração pelo Hunyuan3D-2.</p>
-            </div>
-        </div>`;
+    const body = locked
+        ? `${renderBoss2D(boss, { cls: 'boss-dialog-scene' })}<p class="boss-dialog-quote">🔒 Ainda à frente na jornada. Derrote os anteriores para chegar até ele.</p>`
+        : `${renderBoss2D(boss, { cls: 'boss-dialog-scene' })}
+        <p class="boss-dialog-quote">“${esc(bossFala(boss.numero, 'provoca'))}”</p>
+        ${is3d ? `<details class="boss-dialog-3d"><summary>Ver modelo 3D</summary>
+            ${renderBoss3D(boss, { height: 260, cls: 'boss-detail-viewer' })}
+            <p class="center muted hint">Arraste para girar · toque ou role para aproximar</p></details>` : ''}`;
 
     const actionBtn = isCurrentlyActive
         ? '<span class="boss-active-pill">✓ Boss atual na arena</span>'
@@ -3027,9 +3196,9 @@ function openBossInspectionDialog(boss, currentBossIndex = null) {
 
     openDialog(`
         <div class="boss-dialog-header" style="--boss:${boss.cor}">
-            <div class="eyebrow"><b>Boss ${String(boss.numero).padStart(2, '0')}</b> <span>${esc(boss.ato)}</span> ${is3d ? '<span class="boss-badge-pill is-3d">Modelo 3D</span>' : '<span class="boss-badge-pill is-2d">2D</span>'}</div>
+            <div class="eyebrow"><b>Boss ${String(boss.numero).padStart(2, '0')}</b> <span>${esc(boss.ato)}</span> ${is3d ? '<span class="boss-badge-pill is-3d">Modelo 3D</span>' : ''}</div>
             <h2>${esc(boss.nome)}</h2>
-            ${boss.lore ? `<p class="lore">“${esc(boss.lore)}”</p>` : ''}
+            ${boss.lore && !locked ? `<p class="lore">“${esc(boss.lore)}”</p>` : ''}
         </div>
         ${body}
         <div class="actions center" style="margin-top:14px; gap:8px;">
@@ -3335,6 +3504,10 @@ root.addEventListener('click', async (event) => {
     const tab = event.target.closest('[data-tab]');
     if (tab) {
         state.tab = tab.dataset.tab;
+        if (state.tab === 'stats') {
+            state.statsMode = 'day';
+            state.statsAnchor = null;
+        }
         return render();
     }
     const button = event.target.closest('[data-action]');
@@ -3465,11 +3638,15 @@ root.addEventListener('click', async (event) => {
             const dday = state.ddays.find((d) => d.id === id);
             if (confirm(`Excluir "${dday.titulo}"?`)) { await persist('ddays', { ...dday, deleted_at: iso(nowMs()) }); render(); }
         },
+        'jornada-atacar': () => jornadaAtacar(),
+        'jornada-provocar': () => jornadaProvocar(event),
+        'jornada-3d': () => { state.jornadaVer3D = !state.jornadaVer3D; render(); },
         'inspect-boss': () => {
             const idx = Number(button.dataset.index);
             const b = BOSSES[idx];
             const j = jornadaState(daily(), state.settings.jornada, today());
-            if (b) openBossInspectionDialog(b, j?.current?.index);
+            const locked = Boolean(j) && idx > j.current.progressIndex && idx !== j.current.index && !j.defeated.some((d) => d.index === idx);
+            if (b) openBossInspectionDialog(b, j?.current?.index, locked);
         },
         'prev-boss': async () => {
             const j = state.settings.jornada;
