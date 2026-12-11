@@ -92,6 +92,7 @@
         .menu a { flex: none; padding: 7px 12px; border-radius: 99px; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; transition: color .15s, background-color .15s; }
         .menu a:hover { color: var(--ink); background: var(--card); }
         .menu a[aria-current=page] { color: var(--accent-ink); background: var(--accent); }
+        .menu a .n-menu { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 99px; background: var(--no); color: #fff; font-size: 11.5px; line-height: 18px; text-align: center; }
         .menu .tema { flex: none; margin-left: auto; border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 99px; padding: 6px 12px; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
         .menu .tema:hover { color: var(--ink); }
         .menu .tema:active { transform: scale(.94); }
@@ -117,6 +118,7 @@
                 'concursos.simulados' => ['Simulados', 'concursos.simulado'],
                 'concursos.material.index' => ['Resumos', 'concursos.material.'],
                 'concursos.revisoes' => ['Revisões', 'concursos.revisoes'],
+                'concursos.revisao-guiada.index' => ['Revisão guiada', 'concursos.revisao-guiada.'],
                 'concursos.flashcards.index' => ['Flashcards', 'concursos.flashcards.'],
                 'concursos.confusoes.index' => ['Confusões', 'concursos.confusoes.'],
                 'concursos.leis.index' => ['Leis', 'concursos.leis.'],
@@ -128,7 +130,7 @@
             ];
             if (!auth()->user()?->temPlanoConcursos()) {
                 // Sem o planejamento dirigido, o módulo é só material de resumo, revisões, flashcards e lei seca.
-                $itensMenu = array_intersect_key($itensMenu, array_flip(['concursos.material.index', 'concursos.revisoes', 'concursos.flashcards.index', 'concursos.confusoes.index', 'concursos.leis.index', 'concursos.midias.audios', 'concursos.midias.videos', 'concursos.busca.index', 'concursos.meu-uso']));
+                $itensMenu = array_intersect_key($itensMenu, array_flip(['concursos.material.index', 'concursos.revisoes', 'concursos.revisao-guiada.index', 'concursos.flashcards.index', 'concursos.confusoes.index', 'concursos.leis.index', 'concursos.midias.audios', 'concursos.midias.videos', 'concursos.busca.index', 'concursos.meu-uso']));
             }
             if (auth()->user()?->is_admin || auth()->user()?->is_owner) {
                 $itensMenu['concursos.curadoria'] = ['Curadoria', 'concursos.curadoria'];
@@ -137,11 +139,13 @@
             $rotaAtual = request()->route()?->getName() ?? '';
             // Refazer questões de uma matéria pertence a Revisões, não a Resumos.
             if (str_starts_with($rotaAtual, 'concursos.material.refazer')) { $rotaAtual = 'concursos.revisoes'; }
+            // Número ao lado do item: revisões guiadas novas da Guruja ainda por fazer.
+            $numerosMenu = auth()->check() ? ['concursos.revisao-guiada.index' => \App\Services\Concursos\RevisoesGuiadas::pendentes(auth()->id())] : [];
         @endphp
         <nav class="menu" aria-label="Módulo de concursos">
             @foreach ($itensMenu as $rota => [$nome, $prefixo])
                 @if (Route::has($rota))
-                    <a href="{{ route($rota) }}" @if (str_starts_with($rotaAtual, $prefixo)) aria-current="page" @endif>{{ $nome }}</a>
+                    <a href="{{ route($rota) }}" @if (str_starts_with($rotaAtual, $prefixo)) aria-current="page" @endif>{{ $nome }}@if (!empty($numerosMenu[$rota]))<span class="n-menu" title="{{ $numerosMenu[$rota] }} por fazer">{{ $numerosMenu[$rota] }}</span>@endif</a>
                 @endif
             @endforeach
             <button type="button" class="tema" onclick="trocarTema(event)" title="Trocar tema (automático, claro, escuro)" aria-label="Trocar tema"></button>

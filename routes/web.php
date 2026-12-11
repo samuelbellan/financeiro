@@ -296,6 +296,23 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::get('/confusoes/semana', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'semana'])->name('confusoes.semana');
         Route::post('/confusoes/{tentativa}', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'salvar'])->whereNumber('tentativa')->name('confusoes.salvar');
         Route::post('/confusoes/{tentativa}/relida', [\App\Http\Controllers\Concursos\ConfusoesController::class, 'relida'])->whereNumber('tentativa')->name('confusoes.relida');
+        // Glossário da matéria (termos e siglas) e a revisão dos erros de um caderno (+ mesmo assunto)
+        Route::get('/material/{material}/glossario', [\App\Http\Controllers\Concursos\GlossarioController::class, 'index'])->whereNumber('material')->name('glossario.index');
+        Route::post('/material/{material}/glossario', [\App\Http\Controllers\Concursos\GlossarioController::class, 'criar'])->whereNumber('material')->name('glossario.criar');
+        Route::put('/material/{material}/glossario/{termo}', [\App\Http\Controllers\Concursos\GlossarioController::class, 'salvar'])->whereNumber(['material', 'termo'])->name('glossario.salvar');
+        Route::delete('/material/{material}/glossario/{termo}', [\App\Http\Controllers\Concursos\GlossarioController::class, 'apagar'])->whereNumber(['material', 'termo'])->name('glossario.apagar');
+        Route::get('/material/questoes/{questao}/glossario', [\App\Http\Controllers\Concursos\GlossarioController::class, 'daQuestao'])->whereNumber('questao')->name('glossario.questao');
+        Route::get('/material/{material}/cadernos/{caderno}/revisar-erros', \App\Http\Controllers\Concursos\RevisaoErrosController::class)->whereNumber('material')->where('caderno', '[0-9]{1,20}')->name('material.revisar-erros');
+        // Revisão guiada: a orientação da Guruja (reforços da meta) ou colada, passo a passo
+        Route::get('/revisao-guiada', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'index'])->name('revisao-guiada.index');
+        Route::post('/revisao-guiada', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'criar'])->name('revisao-guiada.criar');
+        Route::post('/revisao-guiada/guruja', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'atualizar'])->name('revisao-guiada.atualizar');
+        Route::get('/revisao-guiada/{revisao}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'show'])->whereNumber('revisao')->name('revisao-guiada.show');
+        Route::put('/revisao-guiada/{revisao}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'salvar'])->whereNumber('revisao')->name('revisao-guiada.salvar');
+        Route::delete('/revisao-guiada/{revisao}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'apagar'])->whereNumber('revisao')->name('revisao-guiada.apagar');
+        Route::post('/revisao-guiada/{revisao}/passos/{passo}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'passo'])->whereNumber(['revisao', 'passo'])->name('revisao-guiada.passo');
+        Route::post('/revisao-guiada/{revisao}/sugerir-termos', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'sugerirTermos'])->whereNumber('revisao')->name('revisao-guiada.sugerir-termos');
+        Route::post('/revisao-guiada/{revisao}/sugestoes/descartar', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'descartarSugestao'])->whereNumber('revisao')->name('revisao-guiada.descartar-sugestao');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');

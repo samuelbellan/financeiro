@@ -176,6 +176,8 @@
                                 <a class="btn mini main" href="{{ $cad('todas') }}">Fazer ({{ $c['total'] }})</a>
                             @endif
                             <div class="links">
+                                @if ($rg = \App\Models\Concursos\RevisaoGuiada::porCaderno($material->id)[$c['id']] ?? null)<a href="{{ route('concursos.revisao-guiada.show', $rg) }}" title="A orientação de revisão deste caderno, passo a passo">📋 Revisão guiada{{ $rg->concluida_em ? ' ✓' : ' (' . $rg->progresso()['feitos'] . '/' . $rg->progresso()['total'] . ')' }}</a>@endif
+                                @if ($c['erradas'] || $l['feitas'])<a href="{{ route('concursos.material.revisar-erros', [$material, $c['id']]) }}" title="Revisão da Guruja: os erros deste caderno primeiro, depois as questões dos mesmos assuntos (de outros cadernos) que você ainda erra">Erros + mesmo assunto</a>@endif
                                 @if ($c['erradas'] || ($r && $r['aberta']))<a href="{{ $cad('todas') }}">Refazer tudo</a>@endif
                                 <a href="{{ $cad('todas', 'teste') }}" title="Gabarito só no fim, com cronômetro">Teste</a>
                                 @if (!$c['app'] || $l['feitas'])<a href="{{ $cad('todas', 'ver') }}" title="Só visualizar as já resolvidas, com o resultado">Ver</a>@endif
