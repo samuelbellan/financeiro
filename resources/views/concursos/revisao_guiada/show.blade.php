@@ -38,6 +38,10 @@
     .lado .a label { color: var(--no); } .lado .v label { color: var(--ok); }
     .lado textarea, .esquema textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; min-height: 46px; resize: vertical; line-height: 1.45; }
     .lado .a textarea { border-left: 3px solid var(--no); } .lado .v textarea { border-left: 3px solid var(--ok); }
+    .peg { margin-top: 8px; }
+    .peg label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 2px; color: var(--warn); }
+    .peg textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 8px; padding: 6px 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 14px; min-height: 46px; resize: vertical; line-height: 1.45; }
+    .peg textarea.salvo { box-shadow: 0 0 0 2px var(--ok-soft); } .peg textarea.falhou { box-shadow: 0 0 0 2px var(--no-soft); }
     .esquema { margin-top: 12px; }
     .esquema label { font-weight: 700; font-size: 13.5px; display: block; margin-bottom: 4px; }
     .esquema textarea { min-height: 140px; font-family: ui-monospace, Consolas, monospace; font-size: 13.5px; }
@@ -103,8 +107,10 @@
                 @case('refazer')
                     @if ($refazer['url'])
                         <div class="acoes">
-                            <a class="btn main" href="{{ $refazer['url'] }}">↻ Refazer os erros ({{ $refazer['n'] }})</a>
-                            <span class="nota">{{ $erros->count() }} da bateria primeiro{{ $refazer['extra'] > 0 ? ', depois ' . $refazer['extra'] . ' do mesmo assunto que você ainda erra' : '' }}.</span>
+                            <a class="btn main" href="{{ $refazer['url'] }}?so=bateria">↻ Refazer os erros da bateria ({{ $erros->count() }})</a>
+                            @if ($refazer['extra'] > 0)
+                                <a class="btn" href="{{ $refazer['url'] }}" title="Os {{ $erros->count() }} da bateria primeiro e depois as questões dos mesmos assuntos, de outros cadernos, que você ainda erra">+ com os do mesmo assunto ({{ $refazer['n'] }})</a>
+                            @endif
                         </div>
                         @if ($refazer['refeitas'])<p class="nota">Desde que a revisão começou: refez {{ $refazer['refeitas'] }} de {{ $erros->count() }} · acertou {{ $refazer['acertei'] }}.</p>@endif
                     @else
@@ -165,6 +171,11 @@
                 @case('tempo')
                     <p class="nota">Tempo que você levou em cada erro (da mais demorada para a mais rápida) e a certeza que marcou.</p>
                     <div class="erros">@foreach ($erros->sortByDesc('tempo') as $e)@include('concursos.revisao_guiada._erro', ['e' => $e, 'comTempo' => true])@endforeach</div>
+                    @break
+
+                @case('pegadinha')
+                    <p class="nota">Ao refazer cada uma, anote aqui o que te pegou. Fica salvo nesta revisão.</p>
+                    <div class="erros">@forelse ($erros as $e)@include('concursos.revisao_guiada._erro', ['e' => $e, 'pegadinha' => true])@empty<p class="vazio">Sem erros carregados.</p>@endforelse</div>
                     @break
 
                 @case('praticar')
@@ -236,6 +247,7 @@
         const enviar = () => post(box.dataset.lado, { achava: a.value, verdade: v.value });
         autosalvar(a, enviar); autosalvar(v, enviar);
     });
+    document.querySelectorAll('[data-nota]').forEach(ta => autosalvar(ta, () => post(ta.dataset.nota, { [ta.dataset.campo]: ta.value })));
     const esq = document.querySelector('[data-esquema]');
     if (esq) autosalvar(esq, () => post(esq.dataset.esquema, { esquema: esq.value }, 'PUT'));
 

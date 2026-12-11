@@ -313,6 +313,7 @@ Route::middleware(['auth', 'modulos'])->group(function () {
         Route::post('/revisao-guiada/{revisao}/passos/{passo}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'passo'])->whereNumber(['revisao', 'passo'])->name('revisao-guiada.passo');
         Route::post('/revisao-guiada/{revisao}/sugerir-termos', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'sugerirTermos'])->whereNumber('revisao')->name('revisao-guiada.sugerir-termos');
         Route::post('/revisao-guiada/{revisao}/sugestoes/descartar', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'descartarSugestao'])->whereNumber('revisao')->name('revisao-guiada.descartar-sugestao');
+        Route::post('/revisao-guiada/{revisao}/notas/{questao}', [\App\Http\Controllers\Concursos\RevisaoGuiadaController::class, 'nota'])->whereNumber(['revisao', 'questao'])->name('revisao-guiada.nota');
         Route::put('/material/questoes/{questao}', [\App\Http\Controllers\Concursos\RefazerController::class, 'salvarQuestao'])->whereNumber('questao')->name('material.questoes.salvar');
         Route::post('/material/pontos/{ponto}/errei', [\App\Http\Controllers\Concursos\MaterialController::class, 'errei'])->whereNumber('ponto')->name('material.pontos.errei');
         Route::post('/material/pontos/{ponto}/status', [\App\Http\Controllers\Concursos\MaterialController::class, 'status'])->whereNumber('ponto')->name('material.pontos.status');

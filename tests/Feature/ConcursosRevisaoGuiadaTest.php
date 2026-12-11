@@ -97,14 +97,66 @@ class ConcursosRevisaoGuiadaTest extends TestCase
 
         $this->actingAs($this->user)->get(route('concursos.revisao-guiada.show', $rev))
             ->assertOk()
-            ->assertSee('Refazer os erros (3)')
-            ->assertSee('depois 1 do mesmo assunto')
+            ->assertSee('Refazer os erros da bateria (2)')
+            ->assertSee('com os do mesmo assunto (3)')
             ->assertSee('Enunciado PLN 1.')
             ->assertSee('Meu esquema lado a lado');
 
         // Sincronizar de novo não duplica.
         $this->actingAs($this->user)->get(route('concursos.revisao-guiada.index'));
         $this->assertSame(1, RevisaoGuiada::count());
+    }
+
+    public function test_caderno_pelo_assunto_em_destaque_e_so_os_erros_da_bateria(): void
+    {
+        // Duas baterias de 3 questões com 1 erro (mesmo placar): vence a dos erros em "Pontuação" (o destaque).
+        $mk = function (string $cad, string $assunto, bool $errou, string $data) {
+            $n = $this->seq++;
+
+            return MaterialQuestao::create([
+                'material_id' => $this->material->id, 'secao_id' => $this->secao->id, 'chave' => "p{$n}", 'tipo' => 'CE', 'enunciado' => "E{$n}",
+                'alternativas' => [['letra' => 'C', 'texto' => 'Certo'], ['letra' => 'E', 'texto' => 'Errado']], 'gabarito' => 'C', 'assunto' => $assunto, 'ordem' => $n,
+                'resultado_tec' => $errou ? 'errada' : 'certa',
+                'cadernos_tec' => [['id' => $cad, 'nome' => "Cad {$cad}", 'data' => $data, 'errou' => $errou, 'feita' => true]],
+            ]);
+        };
+        $velha = [$mk('100', 'Pontuação', true, '2026-10-01'), $mk('100', 'Crase', false, '2026-10-01'), $mk('100', 'Crase', false, '2026-10-01')];
+        $nova = [$mk('200', 'Concordância', true, '2026-11-01'), $mk('200', 'Pontuação', false, '2026-11-01'), $mk('200', 'Crase', false, '2026-11-01')];
+        $outra = $mk('300', 'Pontuação', true, '2026-09-01'); // mesmo assunto, outro caderno
+        $instr = '<p>Seus erros foram principalmente em <strong>Pontuação</strong>.</p><ol><li>Refaça as questões que você errou.</li></ol>';
+        $servico = app(\App\Services\Concursos\RevisoesGuiadas::class);
+        $this->assertSame('100', $servico->cadernoDo($this->material, 'Ortografia, sintaxe e pontuação', 3, 2, $instr));
+
+        $this->actingAs($this->user)->get(route('concursos.material.revisar-erros', [$this->material, '100', 'so' => 'bateria']));
+        $this->assertSame([$velha[0]->id], array_map('intval', \App\Models\Concursos\MaterialRodada::sole()->questoes));
+        $this->actingAs($this->user)->get(route('concursos.material.revisar-erros', [$this->material, '100']));
+        $this->assertSame([$velha[0]->id, $outra->id], array_map('intval', \App\Models\Concursos\MaterialRodada::latest('id')->first()->questoes));
+    }
+
+    public function test_anota_pegadinha_e_lado_a_lado_de_erro_so_do_tec(): void
+    {
+        $q = MaterialQuestao::create([
+            'material_id' => $this->material->id, 'secao_id' => $this->secao->id, 'chave' => 'tec1', 'tipo' => 'CE', 'enunciado' => 'Vírgula antes do e.',
+            'alternativas' => [['letra' => 'C', 'texto' => 'Certo'], ['letra' => 'E', 'texto' => 'Errado']], 'gabarito' => 'C', 'assunto' => 'Pontuação', 'ordem' => 99,
+            'resultado_tec' => 'errada', 'cadernos_tec' => [['id' => '777', 'nome' => 'C29', 'data' => '2026-11-26', 'errou' => true, 'feita' => true]],
+        ]);
+        $rev = RevisaoGuiada::create(['user_id' => $this->user->id, 'material_id' => $this->material->id, 'caderno_tec' => '777', 'titulo' => 'C29',
+            'instrucao' => '<ol><li>Refaça.</li><li>Ao refazer, identifique a pegadinha.</li><li>Confira se coloca lado a lado.</li></ol>',
+            'passos' => RevisaoGuiada::interpretar('<ol><li>Refaça.</li><li>Ao refazer, identifique a pegadinha.</li><li>Confira se coloca lado a lado.</li></ol>')['passos']]);
+
+        $this->actingAs($this->user)->postJson(route('concursos.revisao-guiada.nota', [$rev, $q->id]), ['pegadinha' => 'sujeitos diferentes'])->assertOk();
+        $this->actingAs($this->user)->postJson(route('concursos.revisao-guiada.nota', [$rev, $q->id]), ['achava' => 'nunca vírgula antes do e', 'verdade' => 'pode, com sujeitos diferentes'])->assertOk();
+        $this->assertSame(['pegadinha' => 'sujeitos diferentes', 'achava' => 'nunca vírgula antes do e', 'verdade' => 'pode, com sujeitos diferentes'], $rev->fresh()->notas[$q->id]);
+
+        $this->actingAs($this->user)->get(route('concursos.revisao-guiada.show', $rev))->assertOk()
+            ->assertSee('Refazer os erros da bateria (1)')
+            ->assertSee('O que me pegou')
+            ->assertSee('pode, com sujeitos diferentes');
+
+        // Apagar os campos tira a anotação; questão de outra matéria não entra.
+        $this->actingAs($this->user)->postJson(route('concursos.revisao-guiada.nota', [$rev, $q->id]), ['pegadinha' => '', 'achava' => '', 'verdade' => ''])->assertOk();
+        $this->assertSame([], $rev->fresh()->notas);
+        $this->actingAs($this->user)->postJson(route('concursos.revisao-guiada.nota', [$rev, 999999]), ['pegadinha' => 'x'])->assertNotFound();
     }
 
     public function test_reforco_ja_concluido_na_guruja_entra_como_concluida(): void

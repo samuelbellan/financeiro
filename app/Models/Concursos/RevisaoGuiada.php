@@ -18,6 +18,7 @@ class RevisaoGuiada extends ConcursosModel
         'guruja_concluido' => 'boolean',
         'concluida_em' => 'datetime',
         'sugestoes' => 'array',
+        'notas' => 'array',
         'sugestoes_em' => 'datetime',
     ];
 

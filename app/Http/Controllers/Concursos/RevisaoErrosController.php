@@ -26,13 +26,17 @@ class RevisaoErrosController extends Controller
         abort_if($doCaderno->isEmpty(), 404);
         $nome = collect($doCaderno->first()->cadernos_tec)->firstWhere('id', $caderno)['nome'] ?? $caderno;
 
-        $ids = self::ordem($todas, $doCaderno, $caderno);
+        // ?so=bateria: só os erros do caderno (revisão mais curta); sem ele, + os do mesmo assunto que ainda erro.
+        $soBateria = $request->query('so') === 'bateria';
+        $ids = $soBateria
+            ? self::erradasDoCaderno($doCaderno, $caderno)->pluck('id')->map(fn ($id) => (int) $id)->all()
+            : self::ordem($todas, $doCaderno, $caderno);
         if ($ids === []) {
-            return back()->with('status', 'Você não errou nenhuma questão deste caderno nem dos assuntos dele.');
+            return back()->with('status', $soBateria ? 'Você não errou nenhuma questão deste caderno.' : 'Você não errou nenhuma questão deste caderno nem dos assuntos dele.');
         }
 
         // Recarregar ou clicar de novo volta para a mesma rodada enquanto as questões forem as mesmas.
-        $titulo = mb_substr('Erros · ' . $nome . ' + mesmo assunto', 0, 250);
+        $titulo = mb_substr('Erros · ' . $nome . ($soBateria ? '' : ' + mesmo assunto'), 0, 250);
         $abertas = MaterialRodada::where('material_id', $material->id)->where('user_id', $request->user()->id)
             ->where('tipo', 'montada')->whereNull('terminada_em')->where('titulo', $titulo)->get();
         $rodada = $abertas->first(fn (MaterialRodada $r) => array_map('intval', $r->questoes ?? []) === $ids);

@@ -39,7 +39,7 @@ class RevisoesGuiadas
                 $material = $this->materialDa($userId, (string) ($r['disciplina'] ?? ''));
                 $rev->fill([
                     'material_id' => $material?->id,
-                    'caderno_tec' => $material ? $this->cadernoDo($material, (string) $r['titulo'], $r['questoes_resolvidas'] ?? null, $r['acertos'] ?? null) : null,
+                    'caderno_tec' => $material ? $this->cadernoDo($material, (string) $r['titulo'], $r['questoes_resolvidas'] ?? null, $r['acertos'] ?? null, (string) $r['instrucao']) : null,
                     'titulo' => mb_substr((string) $r['titulo'], 0, 300),
                     'disciplina' => $r['disciplina'] ?? null,
                     'feitos' => [],
@@ -110,12 +110,15 @@ class RevisoesGuiadas
 
     /**
      * O caderno do TEC da bateria: mesmo número de questões e de acertos do reforço pesa mais; depois,
-     * os assuntos das questões parecidos com o título; no empate, o mais recente.
+     * os assuntos em destaque na orientação ("seus erros foram principalmente em <strong>Pontuação</strong>")
+     * entre os assuntos das questões ERRADAS do caderno; depois, o título; no empate, o mais recente.
      */
-    public function cadernoDo(Material $material, string $titulo, ?int $questoes, ?int $acertos): ?string
+    public function cadernoDo(Material $material, string $titulo, ?int $questoes, ?int $acertos, ?string $instrucao = null): ?string
     {
         $tema = trim(preg_replace('/^\[[^\]]*\]\s*/u', '', $titulo));
         $norm = fn (?string $s) => mb_strtolower(Str::ascii((string) $s));
+        preg_match_all('/<strong[^>]*>(.*?)<\/strong>/isu', (string) $instrucao, $m);
+        $dicas = collect($m[1] ?? [])->map(fn ($d) => trim($norm(html_entity_decode(strip_tags($d)))))->filter(fn ($d) => mb_strlen($d) >= 4)->unique()->values();
         $porCaderno = [];
         foreach (MaterialQuestao::with('tentativas')->where('material_id', $material->id)->get() as $q) {
             foreach ($q->cadernos_tec ?? [] as $c) {
@@ -128,8 +131,15 @@ class RevisoesGuiadas
         foreach ($porCaderno as $id => $info) {
             $qs = collect($info['qs']);
             $total = $qs->count();
-            $erradas = $qs->filter(fn ($p) => !empty($p[1]['errou']) || $p[0]->tentativas->contains('acertou', false))->count();
+            $errPares = $qs->filter(fn ($p) => !empty($p[1]['errou']) || $p[0]->tentativas->contains('acertou', false));
+            $erradas = $errPares->count();
             $pontos = 0;
+            // Assunto em destaque na orientação entre os erros do caderno: o sinal mais forte depois do placar.
+            if ($dicas->isNotEmpty() && $erradas) {
+                $assErr = $errPares->map(fn ($p) => $norm($p[0]->assuntoTec()))->filter();
+                $bate = $assErr->filter(fn ($a) => $dicas->contains(fn ($d) => str_contains($a, $d) || str_contains($d, $a)))->count();
+                $pontos += 5 * $bate / $erradas;
+            }
             if ($questoes && $total === (int) $questoes) {
                 $pontos += 3;
                 if ($acertos !== null && $total - $erradas === (int) $acertos) {

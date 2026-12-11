@@ -70,7 +70,7 @@ class RevisaoGuiadaController extends Controller
         $rev = RevisaoGuiada::create([
             'user_id' => $userId,
             'material_id' => $material?->id,
-            'caderno_tec' => $material ? ($d['caderno_tec'] ?? null ?: $servico->cadernoDo($material, $d['titulo'], null, null)) : null,
+            'caderno_tec' => $material ? ($d['caderno_tec'] ?? null ?: $servico->cadernoDo($material, $d['titulo'], null, null, $d['instrucao'])) : null,
             'titulo' => $d['titulo'],
             'instrucao' => nl2br(e($d['instrucao']), false),
             'passos' => $p['passos'],
@@ -86,7 +86,10 @@ class RevisaoGuiadaController extends Controller
         $p = RevisaoGuiada::interpretar($revisao->instrucao);
         ['erros' => $erros, 'refazer' => $refazer] = $servico->erros($revisao);
         $desde = $revisao->created_at;
-        $itens = $erros->map(fn (MaterialQuestao $q) => $this->erro($q, $desde))->values();
+        $itens = $erros->map(fn (MaterialQuestao $q) => $this->erro($q, $desde) + [
+            'nota' => $revisao->notas[$q->id] ?? [],
+            'nota_url' => route('concursos.revisao-guiada.nota', [$revisao, $q->id]),
+        ])->values();
         $assuntos = $erros->map(fn ($q) => $q->assuntoTec())->filter()->unique()->values();
         $termos = $revisao->material_id
             ? GlossarioTermo::where('user_id', $request->user()->id)->where('material_id', $revisao->material_id)
@@ -183,6 +186,33 @@ class RevisaoGuiadaController extends Controller
         $revisao->forceFill(['sugestoes' => $termos, 'sugestoes_em' => now()])->save();
 
         return response()->json(['termos' => $termos]);
+    }
+
+    /** Anotação de uma questão errada da revisão: o que me pegou, eu achava, o correto (vazio apaga). */
+    public function nota(Request $request, RevisaoGuiada $revisao, int $questao): JsonResponse
+    {
+        $this->dono($request, $revisao);
+        abort_unless(MaterialQuestao::where('material_id', $revisao->material_id)->whereKey($questao)->exists(), 404);
+        $d = $request->validate([
+            'pegadinha' => ['sometimes', 'nullable', 'string', 'max:4000'],
+            'achava' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'verdade' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+        $notas = $revisao->notas ?? [];
+        $atual = $notas[$questao] ?? [];
+        foreach ($d as $campo => $texto) {
+            $atual[$campo] = trim((string) $texto) ?: null;
+        }
+        $atual = array_filter($atual, fn ($v) => $v !== null);
+        if ($atual) {
+            $notas[$questao] = $atual;
+        } else {
+            unset($notas[$questao]);
+        }
+        $revisao->notas = $notas;
+        $revisao->save();
+
+        return response()->json(['nota' => $atual]);
     }
 
     /** Tira uma sugestão da lista guardada ("não preciso desta"). */
