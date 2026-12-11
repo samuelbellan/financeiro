@@ -2,8 +2,12 @@
 // à cabeça. Caneta (e marca-texto) em qualquer lugar, caixas de texto que se arrastam, imagens
 // (enviar, colar ou soltar na folha) que se movem e redimensionam, e notas faladas transcritas.
 // Tudo em unidades da largura da folha (1000), então o desenho e os objetos escalam juntos com a tela.
-// Formato validado de novo no servidor (Documento::limparMinhasNotas): manter igual.
-//   { papel, altura, tracos: [{ c, p, w? }], textos: [{ id, x, y, w, t, h?, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }
+// O capítulo tem várias folhas com título (ex.: "SAC" e "PRICE"), em abas acima da barra.
+// Formato validado de novo no servidor (Documento::limparFolha): manter igual.
+//   folha: { id, titulo, papel, altura, tracos: [{ c, p, w? }], textos: [{ id, x, y, w, t, h?, c?, g? }], imagens: [{ id, a, x, y, w, r }], audios }
+// PC ⇄ tablet: cada folha é salva sozinha logo depois de mexer; com a aba aberta, a página busca a cada
+// segundo o que o outro aparelho salvou (LivroController::minhasNotasNovas) e redesenha. Se os dois mexem
+// na mesma folha ao mesmo tempo, o servidor recusa (409) e esta página junta as duas versões (juntar()).
 import './minhas-notas.css';
 import { LARGURA, caminho, svgEl, tamanho } from '../tinta.js';
 import { segurarCaneta } from '../segurar.js';
@@ -28,6 +32,55 @@ const FERRAMENTAS = {
 };
 
 const vazia = n => !n.tracos.length && !n.textos.length && !n.imagens.length && !n.audios.length;
+const BUSCAR_MS = 1000;    // de quanto em quanto busca o que o outro aparelho salvou
+const SALVAR_MS = 500;     // espera depois de mexer para salvar
+const SEGUIR_MS = 20000;   // parado há tanto tempo, vai junto para a folha que o outro aparelho está mexendo
+
+/** Folha com todos os campos (sem a versão em/ap, que fica em meta). */
+function normal(f, titulo = 'Anotações') {
+    return {
+        id: /^[a-z0-9-]{1,40}$/.test(f?.id ?? '') ? f.id : novoId(),
+        titulo: String(f?.titulo ?? '').trim() || titulo,
+        papel: PAPEIS[f?.papel] ? f.papel : (PAPEIS[ler('mn-papel')] ? ler('mn-papel') : 'pautado'),
+        altura: Math.max(ALTURA_MIN, Math.min(ALTURA_MAX, +f?.altura || ALTURA_MIN)),
+        tracos: structuredClone(f?.tracos ?? []),
+        textos: structuredClone(f?.textos ?? []),
+        imagens: structuredClone(f?.imagens ?? []),
+        audios: structuredClone(f?.audios ?? []),
+    };
+}
+
+/**
+ * Junta o que este aparelho mudou (local, desde base) com a versão do servidor (remota): traços que este
+ * aparelho fez ou apagou valem; textos, imagens e áudios por id (o que mudou aqui vale, o resto vem de lá).
+ */
+function juntar(base, local, remota) {
+    base ??= { tracos: [], textos: [], imagens: [], audios: [] };
+    const chave = t => JSON.stringify(t);
+    const bT = new Set(base.tracos.map(chave)), lT = new Set(local.tracos.map(chave)), rT = new Set(remota.tracos.map(chave));
+    const tracos = remota.tracos.filter(t => !(bT.has(chave(t)) && !lT.has(chave(t))))
+        .concat(local.tracos.filter(t => !bT.has(chave(t)) && !rT.has(chave(t))));
+    const porId = campo => {
+        const b = new Map(base[campo].map(o => [o.id, chave(o)]));
+        const l = new Map(local[campo].map(o => [o.id, o]));
+        const saida = [], vistos = new Set();
+        for (const o of remota[campo]) {
+            vistos.add(o.id);
+            const lo = l.get(o.id);
+            if (b.has(o.id) && !lo) continue;                                      // apagado aqui
+            saida.push(lo && chave(lo) !== b.get(o.id) ? lo : o);                  // mudado aqui vale
+        }
+        for (const [id, lo] of l) if (!vistos.has(id) && !b.has(id)) saida.push(lo); // novo aqui
+        return saida;
+    };
+    const mudouAqui = k => chave(local[k]) !== chave(base[k]);
+    return {
+        titulo: mudouAqui('titulo') ? local.titulo : remota.titulo,
+        papel: mudouAqui('papel') ? local.papel : remota.papel,
+        altura: Math.max(local.altura, remota.altura),
+        tracos, textos: porId('textos'), imagens: porId('imagens'), audios: porId('audios'),
+    };
+}
 
 /**
  * Monta a folha no painel. opc: { dados, urls: { minhasNotas, anexo, verAnexo }, marca (bolinha da aba),
@@ -35,14 +88,17 @@ const vazia = n => !n.tracos.length && !n.textos.length && !n.imagens.length && 
  */
 export function montarMinhasNotas(painel, opc) {
     const { urls } = opc;
-    const nota = {
-        papel: PAPEIS[opc.dados?.papel] ? opc.dados.papel : (PAPEIS[ler('mn-papel')] ? ler('mn-papel') : 'pautado'),
-        altura: Math.max(ALTURA_MIN, Math.min(ALTURA_MAX, +opc.dados?.altura || ALTURA_MIN)),
-        tracos: structuredClone(opc.dados?.tracos ?? []),
-        textos: structuredClone(opc.dados?.textos ?? []),
-        imagens: structuredClone(opc.dados?.imagens ?? []),
-        audios: structuredClone(opc.dados?.audios ?? []),
-    };
+    const aparelho = ler('aparelho-id') || (() => { const a = Math.random().toString(36).slice(2, 12); guardar('aparelho-id', a); return a; })();
+    // folhas: o que a tela mostra; meta: por folha, a última versão que o servidor tem (base) e sua marca (em).
+    const recebidas = Array.isArray(opc.dados) ? opc.dados : (opc.dados ? [opc.dados] : []);
+    const folhas = recebidas.map(f => normal(f));
+    const meta = new Map(recebidas.map((f, i) => [folhas[i].id, { base: normal(f), em: +f.em || 0 }]));
+    if (!folhas.length) folhas.push(normal({ id: novoId() }));
+    const chaveAtiva = `mn-folha-${opc.capitulo ?? location.pathname}`;
+    let nota = folhas.find(f => f.id === ler(chaveAtiva)) ?? folhas[0];
+    let desde = Math.max(0, ...recebidas.map(f => +f.em || 0));
+    const novidades = new Set(); // folhas mudadas no outro aparelho que ainda não foram vistas aqui
+    let mexeuEm = 0;             // última vez que este aparelho mexeu (para ir junto quando parado)
     let ferramenta = FERRAMENTAS[ler('mn-ferramenta')] ? ler('mn-ferramenta') : 'caneta';
     let cor = CORES.includes(ler('mn-cor')) ? ler('mn-cor') : 'azul';
     let espessura = [1, 2, 3].includes(+ler('mn-letra')) ? +ler('mn-letra') : 2; // tamanho da letra do texto novo
@@ -53,6 +109,7 @@ export function montarMinhasNotas(painel, opc) {
 
     // ---- estrutura ----
     painel.replaceChildren();
+    const barraFolhas = el('div', { class: 'mn-folhas', role: 'tablist', 'aria-label': 'Folhas das anotações' });
     const ferr = el('div', { class: 'mn-ferr', role: 'toolbar', 'aria-label': 'Ferramentas das anotações' });
     const status = el('span', { class: 'mn-status', role: 'status', 'aria-live': 'polite' });
     const listaAudios = el('div', { class: 'mn-audios', hidden: true });
@@ -63,9 +120,9 @@ export function montarMinhasNotas(painel, opc) {
     const vivo = svgEl('path');
     svg.append(gTracos, vivo);
     folha.append(objetos, svg);
-    const dica = el('p', { class: 'mn-dica' }, 'Folha livre deste capítulo: escreva com a caneta, toque com o T para digitar, cole ou solte imagens e grave notas faladas. Salva sozinha.');
+    const dica = el('p', { class: 'mn-dica' }, 'Folhas livres deste capítulo (crie uma por assunto no “+ Nova folha”): escreva com a caneta, toque com o T para digitar, cole ou solte imagens e grave notas faladas. Salva sozinha e aparece no outro aparelho (PC ou tablet) em instantes.');
     const arquivo = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true });
-    painel.append(ferr, dica, listaAudios, el('div', { class: 'mn-rolo' }, folha), arquivo);
+    painel.append(barraFolhas, ferr, dica, listaAudios, el('div', { class: 'mn-rolo' }, folha), arquivo);
     // A barra gruda logo abaixo do topo do capítulo (que também é grudado).
     const topo = document.querySelector('[data-topo-fixo]');
     if (topo) new ResizeObserver(() => painel.style.setProperty('--topo-fixo-altura', `${topo.offsetHeight}px`)).observe(topo);
@@ -115,7 +172,7 @@ export function montarMinhasNotas(painel, opc) {
 
     const gInserir = grupo('Inserir');
     botao(gInserir, '🖼 Imagem', 'Pôr uma imagem (também dá para colar com Ctrl+V ou soltar o arquivo na folha)', () => arquivo.click());
-    const gravador = montarGravador({ status, nota, aoMudar: () => { mostrarAudios(); agendar(); } });
+    const gravador = montarGravador({ status, nota: { get audios() { return nota.audios; } }, aoMudar: () => { mostrarAudios(); agendar(); } });
     if (!gravador.disponivel) gravador.botao.title = 'Gravação indisponível aqui (precisa do endereço https e do microfone liberado)';
     gInserir.append(...gravador.elementos);
 
@@ -136,8 +193,8 @@ export function montarMinhasNotas(painel, opc) {
     selPapel.addEventListener('change', () => { nota.papel = selPapel.value; guardar('mn-papel', nota.papel); pintarPapel(); agendar(); });
     gFolha.append(selPapel);
     botao(gFolha, '+ folha', 'Aumentar a folha', () => { nota.altura = Math.min(ALTURA_MAX, nota.altura + 700); ajustar(); agendar(); });
-    botao(gFolha, '🗑', 'Limpar a folha toda', () => {
-        if (vazia(nota) || !confirm('Apagar tudo desta folha (traços, textos, imagens e áudios)?')) return;
+    botao(gFolha, '🗑', 'Limpar esta folha (traços, textos, imagens e áudios)', () => {
+        if (vazia(nota) || !confirm(`Apagar tudo da folha “${nota.titulo}” (traços, textos, imagens e áudios)?`)) return;
         marcar();
         Object.assign(nota, { tracos: [], textos: [], imagens: [], audios: [], altura: ALTURA_MIN });
         tudo();
@@ -187,43 +244,220 @@ export function montarMinhasNotas(painel, opc) {
         tudo();
     }
 
-    // ---- salvar ----
-    let timer = null, salvando = false, sujo = false;
+    // ---- folhas (abas com título) ----
+    function pintarAbas() {
+        barraFolhas.replaceChildren(...folhas.map(f => {
+            const ativa = f === nota;
+            const b = el('button', { type: 'button', role: 'tab', class: 'mn-aba' + (novidades.has(f.id) ? ' novidade' : ''), 'aria-selected': String(ativa),
+                title: ativa ? 'Toque de novo para renomear' : `Abrir a folha “${f.titulo}”` }, f.titulo);
+            b.addEventListener('click', () => ativa ? renomear() : trocarFolha(f));
+            return b;
+        }));
+        const nova = el('button', { type: 'button', class: 'mn-aba-acao', title: 'Criar outra folha, com título (ex.: uma para SAC e outra para PRICE)' }, '+ Nova folha');
+        nova.addEventListener('click', novaFolha);
+        const ren = el('button', { type: 'button', class: 'mn-aba-acao', title: 'Renomear esta folha', 'aria-label': 'Renomear esta folha' }, '✎');
+        ren.addEventListener('click', renomear);
+        const apg = el('button', { type: 'button', class: 'mn-aba-acao mn-apagar-folha', title: 'Apagar esta folha', 'aria-label': 'Apagar esta folha' }, '✕');
+        apg.addEventListener('click', apagarFolha);
+        barraFolhas.append(nova, ren, apg);
+    }
+    function trocarFolha(f) {
+        if (f === nota) return;
+        document.activeElement?.closest?.('.mn-texto') && document.activeElement.blur();
+        selecionar(null);
+        desfazer.length = 0;
+        refazer.length = 0;
+        nota = f;
+        novidades.delete(f.id);
+        guardar(chaveAtiva, f.id);
+        repintar();
+        pintarAbas();
+        const r = folha.getBoundingClientRect();
+        const topoTela = document.querySelector('[data-topo-fixo]')?.offsetHeight ?? 0;
+        if (r.top < topoTela) window.scrollTo({ top: window.scrollY + painel.getBoundingClientRect().top - topoTela - 8 });
+    }
+    function novaFolha() {
+        const titulo = prompt('Título da nova folha (ex.: PRICE):', `Folha ${folhas.length + 1}`);
+        if (titulo === null) return;
+        if (folhas.length >= 40) { status.textContent = 'Este capítulo já tem folhas demais (40).'; return; }
+        const f = normal({ id: novoId(), titulo: titulo.trim() || `Folha ${folhas.length + 1}`, papel: nota.papel });
+        folhas.push(f);
+        trocarFolha(f);
+        agendar(); // salva já: o título aparece no outro aparelho mesmo com a folha vazia
+    }
+    function renomear() {
+        const titulo = prompt('Título desta folha:', nota.titulo);
+        if (titulo === null || !titulo.trim() || titulo.trim() === nota.titulo) return;
+        nota.titulo = titulo.trim().slice(0, 80);
+        pintarAbas();
+        agendar();
+    }
+    async function apagarFolha() {
+        const f = nota;
+        if (!confirm(`Apagar a folha “${f.titulo}” inteira?${vazia(f) ? '' : ' Tudo o que está nela some.'}`)) return;
+        sujas.delete(f.id);
+        const i = folhas.indexOf(f);
+        folhas.splice(i, 1);
+        if (!folhas.length) folhas.push(normal({ id: novoId() }));
+        trocarFolha(folhas[Math.max(0, i - 1)]);
+        if ((meta.get(f.id)?.em ?? 0) > 0 || salvas.has(f.id)) {
+            await esperarLivre();
+            const r = await enviar({ apagar: f.id });
+            if (r.ok) depoisDeSalvar(r.dados); else status.textContent = 'Não consegui apagar a folha no servidor; recarregue a página.';
+        }
+        meta.delete(f.id);
+    }
+
+    // ---- salvar (uma folha por vez) ----
+    const sujas = new Set();  // folhas com mudança ainda não salva
+    const salvas = new Set(); // folhas que já foram ao servidor nesta página
+    let timer = null, salvando = false, buscando = false;
     function agendar() {
-        sujo = true;
+        sujas.add(nota.id);
+        mexeuEm = Date.now();
         status.textContent = 'Editando…';
         clearTimeout(timer);
-        timer = setTimeout(salvar, 1200);
+        timer = setTimeout(salvar, SALVAR_MS);
     }
-    const corpo = () => ({ notas: vazia(nota) ? null : { ...nota, textos: nota.textos.filter(t => t.t.trim()) } });
+    const corpoDe = f => ({ ...structuredClone(f), textos: f.textos.filter(t => t.t.trim()).map(t => structuredClone(t)) });
+    const cabecalhos = () => ({ 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': document.querySelector('input[name=_token]')?.value ?? opc.csrf, 'X-Aparelho': aparelho });
+    async function enviar(body, keepalive = false) {
+        try {
+            const texto = JSON.stringify(body);
+            const r = await fetch(urls.minhasNotas, { method: 'PUT', body: texto, credentials: 'same-origin', keepalive: keepalive && texto.length < 60000, headers: cabecalhos() });
+            return { ok: r.ok, status: r.status, dados: await r.json().catch(() => null) };
+        } catch (e) {
+            return { ok: false, status: 0, dados: null };
+        }
+    }
+    const esperarLivre = async () => { while (salvando || buscando) await new Promise(r => setTimeout(r, 60)); };
+    function depoisDeSalvar(d) {
+        if (opc.salvo) opc.salvo.textContent = `Anotações salvas às ${d.salvo}`;
+        if (opc.marca) opc.marca.hidden = !d.tem;
+    }
     async function salvar() {
         clearTimeout(timer);
-        if (salvando) { timer = setTimeout(salvar, 800); return; }
-        if (!sujo) return;
-        sujo = false;
+        if (salvando || buscando) { timer = setTimeout(salvar, 150); return; }
+        if (!sujas.size) return;
         salvando = true;
         status.textContent = 'Salvando…';
-        const r = await api(urls.minhasNotas, { method: 'PUT', body: corpo(), silencioso: true });
+        let falhou = false, ultimo = null;
+        for (const id of [...sujas]) {
+            const f = folhas.find(x => x.id === id);
+            sujas.delete(id);
+            if (!f) continue;
+            const corpo = corpoDe(f);
+            const r = await enviar({ folha: corpo, base_em: meta.get(id)?.em ?? 0 });
+            if (r.status === 409 && r.dados?.folha) { // o outro aparelho salvou esta folha antes: junta e salva de novo
+                receber(r.dados.folha, true);
+                sujas.add(id);
+                continue;
+            }
+            if (!r.ok) { sujas.add(id); falhou = true; break; }
+            meta.set(id, { base: normal(corpo), em: r.dados.em });
+            salvas.add(id);
+            ultimo = r.dados;
+        }
         salvando = false;
-        if (!r) {
-            sujo = true;
+        pintarAbas();
+        if (ultimo) depoisDeSalvar(ultimo);
+        if (falhou) {
             status.textContent = 'Não salvou; tento de novo em instantes…';
             timer = setTimeout(salvar, 5000);
             return;
         }
-        if (!sujo) status.textContent = `Salvo às ${r.salvo}`;
-        if (opc.salvo) opc.salvo.textContent = `Anotações salvas às ${r.salvo}`;
-        if (opc.marca) opc.marca.hidden = vazia(nota);
+        if (sujas.size) { timer = setTimeout(salvar, 50); return; }
+        if (ultimo) status.textContent = `Salvo às ${ultimo.salvo}`;
     }
     window.addEventListener('pagehide', () => {
-        if (!sujo) return;
-        const body = JSON.stringify(corpo());
-        fetch(urls.minhasNotas, {
-            method: 'PUT', body, credentials: 'same-origin', keepalive: body.length < 60000,
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('input[name=_token]')?.value ?? opc.csrf },
-        }).catch(() => {});
+        for (const id of sujas) {
+            const f = folhas.find(x => x.id === id);
+            if (f) enviar({ folha: corpoDe(f), base_em: meta.get(id)?.em ?? 0 }, true);
+        }
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && sujo) salvar(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && sujas.size) salvar();
+        if (document.visibilityState === 'visible') buscar();
+    });
+
+    // ---- o que o outro aparelho salvou ----
+    const pendentes = new Map(); // folha aberta chegou no meio de um traço/arrasto: aplica ao soltar
+    /** Folha vinda do servidor (busca ou 409). juntarSempre: há mudança daqui ainda não salva. */
+    function receber(rf, juntarSempre = false) {
+        const m = meta.get(rf.id);
+        if (m && m.em === rf.em && !juntarSempre) return false;
+        const remota = normal(rf);
+        const f = folhas.find(x => x.id === rf.id);
+        if (!f) {
+            folhas.push(remota);
+            meta.set(rf.id, { base: normal(rf), em: rf.em });
+            novidades.add(rf.id);
+            return true;
+        }
+        if (f === nota && gesto) { pendentes.set(rf.id, rf); return false; }
+        const novo = juntarSempre || sujas.has(f.id) ? juntar(m?.base, f, remota) : remota;
+        Object.assign(f, novo, { id: f.id });
+        meta.set(f.id, { base: normal(rf), em: rf.em });
+        if (f === nota) {
+            desfazer.length = 0; // o "desfazer" daqui não deve apagar o que veio de lá
+            refazer.length = 0;
+            repintar();
+            status.textContent = `Atualizado do outro aparelho às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        } else {
+            novidades.add(f.id);
+        }
+        return true;
+    }
+    function aplicarPendentes() {
+        if (gesto || !pendentes.size) return;
+        const lista = [...pendentes.values()];
+        pendentes.clear();
+        lista.forEach(rf => receber(rf));
+        pintarAbas();
+    }
+    async function buscar() {
+        if (buscando || salvando || document.hidden || !abaAberta() || !urls.minhasNotasNovas) return;
+        aplicarPendentes();
+        buscando = true;
+        let d = null;
+        try {
+            const r = await fetch(`${urls.minhasNotasNovas}?desde=${desde}`, { credentials: 'same-origin', headers: { Accept: 'application/json', 'X-Aparelho': aparelho } });
+            d = r.ok ? await r.json() : null;
+        } catch (e) { /* sem conexão: tenta no próximo */ }
+        buscando = false;
+        if (!d || d.nada) return;
+        let mudouOutra = null;
+        for (const rf of d.folhas ?? []) if (receber(rf) && rf.id !== nota.id && rf.ap !== aparelho) mudouOutra = rf.id;
+        // Folhas apagadas no outro aparelho (as daqui ainda não salvas ficam).
+        const ids = new Set((d.lista ?? []).map(x => x.id));
+        for (const f of [...folhas]) {
+            if (ids.has(f.id) || sujas.has(f.id) || !((meta.get(f.id)?.em ?? 0) > 0)) continue;
+            folhas.splice(folhas.indexOf(f), 1);
+            meta.delete(f.id);
+            if (f === nota) { if (!folhas.length) folhas.push(normal({ id: novoId() })); trocarFolha(folhas[0]); }
+        }
+        // A folha vazia que a aba mostra quando o capítulo não tem nenhuma some quando já há folha salva.
+        for (const f of [...folhas]) {
+            if (!ids.size || ids.has(f.id) || meta.has(f.id) || sujas.has(f.id) || salvas.has(f.id) || !vazia(f) || folhas.length < 2) continue;
+            folhas.splice(folhas.indexOf(f), 1);
+            if (f === nota) trocarFolha(folhas.find(x => ids.has(x.id)) ?? folhas[0]);
+        }
+        // Mesma ordem do servidor; as daqui ainda não salvas ficam onde estão.
+        const ordem = new Map((d.lista ?? []).map((x, i) => [x.id, i]));
+        const salvasNaOrdem = folhas.filter(f => ordem.has(f.id)).sort((a, b) => ordem.get(a.id) - ordem.get(b.id));
+        folhas.splice(0, folhas.length, ...folhas.map(f => ordem.has(f.id) ? salvasNaOrdem.shift() : f));
+        desde = Math.max(desde, ...(d.lista ?? []).map(x => x.em));
+        if (opc.marca && !sujas.size) opc.marca.hidden = !d.tem;
+        // Parado aqui (só olhando) e o outro aparelho mexe em outra folha: vai junto, como o acompanhar das questões.
+        const f = mudouOutra && folhas.find(x => x.id === mudouOutra);
+        if (f && !sujas.size && !gesto && Date.now() - mexeuEm > SEGUIR_MS && !document.activeElement?.closest?.('.mn-texto')) {
+            trocarFolha(f);
+            status.textContent = `Abri “${f.titulo}”, que mudou no outro aparelho.`;
+        }
+        pintarAbas();
+    }
+    setInterval(buscar, BUSCAR_MS);
 
     // ---- medidas ----
     const k = () => LARGURA / (folha.clientWidth || LARGURA); // unidades por px
@@ -365,13 +599,16 @@ export function montarMinhasNotas(painel, opc) {
         objetos.querySelectorAll('[data-id]').forEach(n => n.classList.toggle('sel', n.dataset.id === selecionado));
     }
 
-    function tudo() {
+    function repintar() {
         pintarPapel();
         desenhar();
         pintarObjetos();
         ajustar();
         mostrarAudios();
         pintarBarra();
+    }
+    function tudo() {
+        repintar();
         agendar();
     }
 
@@ -583,6 +820,7 @@ export function montarMinhasNotas(painel, opc) {
         if (!gesto || e.pointerId !== gesto.id) return;
         const g = gesto;
         gesto = null;
+        setTimeout(aplicarPendentes, 0);
         vivo.removeAttribute('d');
         if (g.tipo === 'toque') {
             if (e.type === 'pointercancel') return;
@@ -633,14 +871,11 @@ export function montarMinhasNotas(painel, opc) {
     }
 
     // ---- início ----
-    pintarPapel();
-    desenhar();
-    pintarObjetos();
-    mostrarAudios();
-    pintarBarra();
-    ajustar();
+    pintarAbas();
+    repintar();
     requestAnimationFrame(ajustar);
-    if (opc.marca) opc.marca.hidden = vazia(nota);
+    if (opc.marca) opc.marca.hidden = folhas.every(vazia);
     status.textContent = vazia(nota) ? '' : 'Tudo salvo';
+    buscar();
     return { salvar };
 }

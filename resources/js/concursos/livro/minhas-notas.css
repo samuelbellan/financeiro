@@ -1,5 +1,5 @@
 /* Aba "Minhas anotações" do capítulo (livro/minhas-notas.js). */
-.minhas-notas { --mn-linha: color-mix(in srgb, var(--accent) 18%, transparent); --mn-margem: color-mix(in srgb, #dc2626 35%, transparent); }
+.minhas-notas { --mn-linha: color-mix(in srgb, var(--accent) 18%, transparent); --mn-margem: color-mix(in srgb, #dc2626 60%, transparent); }
 
 .mn-ferr {
     position: sticky; top: var(--topo-fixo-altura, 0px); z-index: 20;
@@ -27,6 +27,16 @@
 .mn-cor.vermelho { background: #dc2626; } .mn-cor.verde { background: #16a34a; }
 .mn-limpar { color: var(--muted) !important; }
 
+/* Folhas do capítulo (abas com título) */
+.mn-folhas { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; margin: 0 2px 6px; font: 600 13px/1.2 Inter, system-ui, sans-serif; }
+.mn-folhas button { border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; min-height: 36px; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+.mn-folhas button:hover { background: var(--bg); }
+.mn-folhas .mn-aba { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.mn-folhas .mn-aba[aria-selected=true] { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
+.mn-folhas .mn-aba.novidade::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #16a34a; vertical-align: middle; }
+.mn-folhas .mn-aba-acao { border-style: dashed; color: var(--muted); }
+.mn-folhas .mn-apagar-folha:hover { color: #dc2626; border-color: #dc2626; }
+
 .mn-dica { margin: 0 2px 10px; color: var(--muted); font-size: 13px; }
 .mn-audios { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .mn-audios .np-audio { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--card); }
@@ -38,20 +48,23 @@
     background-color: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden;
     touch-action: pan-x pan-y; user-select: none; -webkit-user-select: none;
 }
-.mn-folha[data-papel=pautado] {
+.mn-folha[data-papel=pautado]::before {
     background-image:
-        linear-gradient(to right, transparent calc(6cqw - 1px), var(--mn-margem) calc(6cqw - 1px), var(--mn-margem) 6cqw, transparent 6cqw),
+        linear-gradient(to right, transparent calc(6cqw - 1.5px), var(--mn-margem) calc(6cqw - 1.5px), var(--mn-margem) calc(6cqw + 1.5px), transparent calc(6cqw + 1.5px)),
         repeating-linear-gradient(to bottom, transparent 0, transparent calc(3.6cqw - 1px), var(--mn-linha) calc(3.6cqw - 1px), var(--mn-linha) 3.6cqw);
 }
-.mn-folha[data-papel=quadriculado] {
+.mn-folha[data-papel=quadriculado]::before {
     background-image:
         repeating-linear-gradient(to bottom, transparent 0, transparent calc(3.6cqw - 1px), var(--mn-linha) calc(3.6cqw - 1px), var(--mn-linha) 3.6cqw),
         repeating-linear-gradient(to right, transparent 0, transparent calc(3.6cqw - 1px), var(--mn-linha) calc(3.6cqw - 1px), var(--mn-linha) 3.6cqw);
 }
-.mn-folha[data-papel=pontilhado] {
+.mn-folha[data-papel=pontilhado]::before {
     background-image: radial-gradient(circle at center, color-mix(in srgb, var(--ink) 28%, transparent) .18cqw, transparent .22cqw);
     background-size: 3.6cqw 3.6cqw; background-position: -1.8cqw -1.8cqw;
 }
+/* O papel fica num ::before: o cqw do fundo da própria .mn-folha seria medido pela janela (ela é o
+   container), e a pauta e a margem saíam fora do lugar no PC; no ::before vale a largura da folha. */
+.mn-folha::before { content: ''; position: absolute; inset: 0; pointer-events: none; }
 .mn-folha.soltando { outline: 3px dashed var(--accent); outline-offset: -6px; }
 .mn-folha[data-ferramenta=caneta], .mn-folha[data-ferramenta=marca] { cursor: crosshair; }
 .mn-folha[data-ferramenta=borracha] { cursor: cell; }
@@ -117,6 +130,6 @@
 :root[data-theme=dark] .mn-folha { --mn-linha: color-mix(in srgb, var(--accent) 22%, transparent); }
 
 @media print {
-    .mn-ferr, .mn-dica, .mn-audios .np-audio-acoes, .mn-pega, .mn-x, .mn-lado, .mn-canto { display: none !important; }
+    .mn-folhas, .mn-ferr, .mn-dica, .mn-audios .np-audio-acoes, .mn-pega, .mn-x, .mn-lado, .mn-canto { display: none !important; }
     .mn-folha { border: 0; }
 }

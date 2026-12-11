@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -87,7 +88,7 @@ class LivroController extends Controller
                 'versao' => $this->versao($capitulo),
                 'anotacoes' => $anotacoes->map(fn ($a) => $this->dadosAnotacao($a))->values()->all(),
                 'grifosQ' => (object) $grifosQ,
-                'minhasNotas' => $capitulo->minhas_notas,
+                'minhasNotas' => $this->documento->folhasDe($capitulo->minhas_notas),
                 'caixas' => Documento::CAIXAS,
                 'status' => MaterialPonto::STATUS,
                 'urls' => [
@@ -98,6 +99,7 @@ class LivroController extends Controller
                     'anexo' => route('concursos.material.anexos.store', $material),
                     'verAnexo' => route('concursos.material.anexos.show', 0, false),
                     'minhasNotas' => route('concursos.material.capitulos.minhas-notas', $capitulo),
+                    'minhasNotasNovas' => route('concursos.material.capitulos.minhas-notas.novas', $capitulo),
                     'citacao' => route('concursos.material.citacao'),
                     'questoes' => route('concursos.material.questoes', $material),
                     'refazer' => $refazer,
@@ -344,23 +346,108 @@ class LivroController extends Controller
         return response()->json($this->dadosAnotacao($a));
     }
 
-    /** Aba "Minhas anotações": guarda a folha inteira (caneta, textos, imagens e notas faladas). */
+    /** Marca (ms) da última gravação das anotações do capítulo: a busca do outro aparelho só lê o banco se mudou. */
+    private static function chaveNotas(int $capituloId): string
+    {
+        return "concursos.minhas-notas.{$capituloId}";
+    }
+
+    /**
+     * Aba "Minhas anotações": grava uma folha (caneta, textos, imagens, notas faladas, título) ou apaga uma.
+     * Corpo: { folha, base_em } (base_em = versão da folha em que o aparelho se baseou; se outro aparelho
+     * gravou depois, devolve 409 com a folha atual para o aparelho juntar as duas e gravar de novo),
+     * { apagar: id }, ou { notas } (formato antigo, de folha única: vai para a primeira folha).
+     */
     public function salvarMinhasNotas(Request $request, MaterialCapitulo $capitulo): JsonResponse
     {
         $this->doAluno($request, $capitulo->material);
         abort_if(strlen((string) $request->getContent()) > 6_000_000, 413, 'Anotações grandes demais.');
-        $request->validate(['notas' => ['present', 'nullable', 'array']]);
+        $request->validate([
+            'folha' => ['nullable', 'array'],
+            'base_em' => ['nullable', 'integer', 'min:0'],
+            'apagar' => ['nullable', 'string', 'max:40'],
+            'notas' => ['nullable', 'array'],
+        ]);
+        abort_unless($request->has('folha') || $request->filled('apagar') || $request->exists('notas'), 422, 'Nada para salvar.');
+        $aparelho = mb_substr((string) $request->header('X-Aparelho', ''), 0, 40);
+        $agora = 0;
 
-        $notas = $this->documento->limparMinhasNotas($request->input('notas'));
-        if ($notas && $notas['imagens']) {
-            // Só imagens enviadas para este livro.
-            $doLivro = MaterialAnexo::where('material_id', $capitulo->material_id)
-                ->whereIn('id', array_column($notas['imagens'], 'a'))->pluck('id')->flip();
-            $notas['imagens'] = array_values(array_filter($notas['imagens'], fn ($im) => $doLivro->has($im['a'])));
+        $resposta = DB::connection($capitulo->getConnectionName())->transaction(function () use ($request, $capitulo, $aparelho, &$agora) {
+            $cap = MaterialCapitulo::whereKey($capitulo->id)->lockForUpdate()->firstOrFail();
+            $agora = AcompanharController::agoraMs(); // depois da trava: a marca cresce na ordem das gravações
+            $folhas = $this->documento->folhasDe($cap->minhas_notas);
+            $ids = array_column($folhas, 'id');
+
+            if ($request->filled('apagar')) {
+                $folhas = array_values(array_filter($folhas, fn ($f) => $f['id'] !== $request->input('apagar')));
+            } else {
+                if ($request->has('folha')) {
+                    $bruta = $request->input('folha');
+                } else { // formato antigo: a folha única é a primeira
+                    $bruta = ($request->input('notas') ?? []) + ['id' => $folhas[0]['id'] ?? 'f1', 'titulo' => $folhas[0]['titulo'] ?? 'Anotações'];
+                }
+                $folha = $this->documento->limparFolha($bruta);
+                $i = array_search($folha['id'], $ids, true);
+                if ($i !== false && $request->has('folha') && (int) $request->input('base_em', 0) !== $folhas[$i]['em']) {
+                    return ['conflito' => true, 'folha' => $folhas[$i]];
+                }
+                abort_if($i === false && count($folhas) >= Documento::FOLHAS_MAX, 422, 'Folhas demais neste capítulo.');
+                if ($folha['imagens']) { // só imagens enviadas para este livro
+                    $doLivro = MaterialAnexo::where('material_id', $capitulo->material_id)
+                        ->whereIn('id', array_column($folha['imagens'], 'a'))->pluck('id')->flip();
+                    $folha['imagens'] = array_values(array_filter($folha['imagens'], fn ($im) => $doLivro->has($im['a'])));
+                }
+                $folha += ['em' => $agora, 'ap' => $aparelho];
+                if ($i === false) {
+                    $folhas[] = $folha;
+                } else {
+                    $folhas[$i] = $folha;
+                }
+            }
+            $cap->update(['minhas_notas' => $folhas ? ['folhas' => array_values($folhas)] : null]);
+
+            return ['ok' => true, 'salvo' => now()->format('H:i'), 'em' => $agora, 'tem' => self::temNotas($folhas),
+                'lista' => array_map(fn ($f) => ['id' => $f['id'], 'titulo' => $f['titulo'], 'em' => $f['em']], array_values($folhas))];
+        });
+        if (!empty($resposta['conflito'])) {
+            return response()->json($resposta, 409);
         }
-        $capitulo->update(['minhas_notas' => $notas]);
+        Cache::forever(self::chaveNotas($capitulo->id), $agora);
 
-        return response()->json(['ok' => true, 'salvo' => now()->format('H:i')]);
+        return response()->json($resposta);
+    }
+
+    /**
+     * O que mudou nas anotações depois de `desde` (ms): a lista de folhas (id, título, versão) e o conteúdo
+     * das que mudaram. O outro aparelho (PC ou tablet) busca a cada segundo com a aba aberta.
+     */
+    public function minhasNotasNovas(Request $request, MaterialCapitulo $capitulo): JsonResponse
+    {
+        $this->doAluno($request, $capitulo->material);
+        $desde = (int) $request->validate(['desde' => ['required', 'integer', 'min:0']])['desde'];
+        $marca = Cache::get(self::chaveNotas($capitulo->id));
+        if ($marca !== null && $marca <= $desde) {
+            return response()->json(['nada' => true]);
+        }
+        $folhas = $this->documento->folhasDe($capitulo->minhas_notas);
+
+        return response()->json([
+            'lista' => array_map(fn ($f) => ['id' => $f['id'], 'titulo' => $f['titulo'], 'em' => $f['em']], $folhas),
+            'folhas' => array_values(array_filter($folhas, fn ($f) => $f['em'] > $desde)),
+            'tem' => self::temNotas($folhas),
+        ]);
+    }
+
+    /** Alguma folha tem conteúdo (marca a aba). */
+    public static function temNotas(array $folhas): bool
+    {
+        foreach ($folhas as $f) {
+            if ($f['tracos'] || $f['textos'] || $f['imagens'] || $f['audios']) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function enviarAnexo(Request $request, Material $material): JsonResponse

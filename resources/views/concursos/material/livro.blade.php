@@ -714,7 +714,7 @@
                 @if ($ondeErro['mostrar'] || $ondeErro['total'] || $ondeErro['vinculados'])
                     <button type="button" role="tab" id="aba-onde-erro" data-aba="onde-erro" aria-controls="painel-onde-erro" aria-selected="false" title="Flashcards das questões que você errou neste assunto">✗ Onde erro<span class="aba-conta" data-onde-erro-conta @if (!$ondeErro['hoje']) hidden @endif aria-label="cards para hoje">{{ $ondeErro['hoje'] }}</span></button>
                 @endif
-                <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (empty($capitulo->minhas_notas)) hidden @endif aria-label="(com anotações)"></span></button>
+                <button type="button" role="tab" id="aba-notas" data-aba="notas" aria-controls="painel-notas" aria-selected="false">✍ Minhas anotações<span class="aba-marca" data-notas-marca @if (!\App\Http\Controllers\Concursos\LivroController::temNotas($dadosEditor['minhasNotas'])) hidden @endif aria-label="(com anotações)"></span></button>
             </div>
             <article class="pagina" id="painel-resumo" role="tabpanel" aria-labelledby="aba-resumo">
                 <h1 data-titulo-capitulo>{{ $capitulo->titulo }}</h1>
