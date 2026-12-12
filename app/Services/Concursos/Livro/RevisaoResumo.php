@@ -137,6 +137,9 @@ class RevisaoResumo
         }
         $capId = (int) ($p['capitulo_id'] ?? $lacuna->capitulo_id);
         $cap = $capId ? MaterialCapitulo::find($capId) : null;
+        if ($cap?->teoria_id) {
+            $cap = MaterialCapitulo::find($cap->teoria_id) ?? $cap; // capítulo de questões: escreve na teoria dele
+        }
         if (! $cap) {
             throw new RuntimeException('sem capítulo de teoria: informe capitulo_id');
         }

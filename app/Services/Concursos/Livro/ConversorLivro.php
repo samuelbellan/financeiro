@@ -24,7 +24,7 @@ class ConversorLivro
     /** Profundidade máxima da árvore no sumário (raiz, …, assunto). */
     private const NIVEIS = 3;
 
-    public function __construct(private readonly Documento $documento)
+    public function __construct(private readonly Documento $documento, private readonly TeoriaPorNome $teoriaPorNome)
     {
     }
 
@@ -98,8 +98,12 @@ class ConversorLivro
             $assunto = $this->assunto($material, $nome);
         }
         if (!$assunto) {
-            // Sem o assunto na árvore do TEC: capítulo solto com o nome inteiro (não cortado na vírgula).
-            return $this->capitulo($material, null, 't-' . Str::limit(Str::slug($inteiro), 70, ''), $inteiro);
+            // Sem o assunto na árvore do TEC: capítulo solto com o nome inteiro (não cortado na vírgula),
+            // ligado à teoria de mesmo nome ("Instrumentos Financeiros" → "CPC 48 - Instrumentos Financeiros").
+            $cap = $this->capitulo($material, null, 't-' . Str::limit(Str::slug($inteiro), 70, ''), $inteiro);
+            $this->teoriaPorNome->vincular($cap);
+
+            return $cap;
         }
 
         $cadeia = [$assunto];
@@ -145,6 +149,8 @@ class ConversorLivro
             ?? MaterialCapitulo::whereKey($cap->parent_id)->value('teoria_id');
         if ($teoria) {
             $cap->update(['teoria_id' => $teoria]);
+        } else {
+            $this->teoriaPorNome->vincular($cap);
         }
     }
 
