@@ -3,6 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <script>
+    // Celular: reconhecido pela tela física (não pela largura da página), porque em "versão para
+    // computador", no app instalado ou em WebView a página pode vir diagramada a ~980 px e reduzida,
+    // com letra miúda. Aí a página volta à largura do aparelho e a caneta sai (tinta-area.js).
+    (function () {
+        var lado = Math.min(screen.width, screen.height);
+        if (!(lado > 0 && lado < 600 && matchMedia('(pointer: coarse)').matches)) return;
+        var raiz = document.documentElement;
+        raiz.classList.add('celular');
+        var larga = function () { return raiz.clientWidth > lado * 1.2; };
+        if (!larga()) return;
+        var meta = document.querySelector('meta[name=viewport]');
+        meta.setAttribute('content', 'width=' + lado + ', initial-scale=1.0, viewport-fit=cover');
+        // Se o navegador ignorar a meta (versão para computador), encolhe a diagramação com zoom.
+        requestAnimationFrame(function () { if (larga()) raiz.style.zoom = String(Math.round(raiz.clientWidth / lado * 1000) / 1000); });
+    })();
+    </script>
     <title>@yield('title', 'Questões') · Concursos</title>
     @auth
         {{-- Nota falada (nota-ponto.js): para onde mandar o áudio gravado na nota. --}}
